@@ -37,6 +37,8 @@ export class Input {
 
   constructor(el: HTMLElement) {
     window.addEventListener('keydown', (e) => {
+      // Somebody is typing their name, which may well have a W in it.
+      if (e.target instanceof HTMLInputElement) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const dir = LEFT.has(e.code) ? -1 : RIGHT.has(e.code) ? 1 : 0;
       if (dir || JUMP.has(e.code) || e.code === 'ArrowDown') e.preventDefault();
