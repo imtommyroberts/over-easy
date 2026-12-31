@@ -18,7 +18,8 @@ import { PretendGitHub } from './pretend.ts';
 const root = join(import.meta.dirname, '..');
 const read = (path: string): string => readFileSync(join(root, path), 'utf8');
 const file = read(TEXT_FILE);
-const layout = read(LAYOUT_FILE);
+/** The frozen climbs, so that moving a bird in the real ones cannot fail a test about GitHub. */
+const layout = `export const COURSE = 1;\n${read('test/course.ts')}`;
 const [OWL, NAME] = ['The owl/First meeting', 'The names of the climbs/First climb'];
 
 test('the editor can read every text, and writes back what it read', () => {

@@ -1,4 +1,4 @@
-import { clamp, mod } from '../../engine/math.ts';
+import { clamp, mod, TAU } from '../../engine/math.ts';
 import { CLEAR, Surface } from '../../engine/surface.ts';
 import { art, bend, column, faded, ledge, stand, strand, stretch, turn } from '../art/art.ts';
 import type { LedgeId, SpriteId } from '../art/art.ts';
@@ -56,6 +56,7 @@ export class Props {
       case 'bucket': return bucket(s, p, x, y);
       case 'pendulum': return pendulum(s, p, x, y);
       case 'gear': return gear(s, x, y, p.w, t);
+      case 'step': return this.wheel(s, p, x, y);
       case 'kite': return kite(s, p, x, y, t);
       case 'basket': return basket(s, x, y, p.w);
       case 'balloon': return balloon(s, x, y, p.w, this.give(p, t));
@@ -66,6 +67,14 @@ export class Props {
         return;
       }
     }
+  }
+
+  /** A step on the great wheel. The first of them brings the wheel. */
+  private wheel(s: Surface, p: Plat, x: number, y: number): void {
+    if (p.path?.kind !== 'round') return;
+    const { period, phase } = p.path;
+    if (phase === 0) turn(s, 'The town/Great wheel/Rim', p.x + p.w / 2, p.y + 2, (TAU * this.sim.t) / period);
+    ledge(s, 'The town/Gear/Step', x, y, p.w);
   }
 
   private brittle(s: Surface, p: Plat, t: number): void {
@@ -117,7 +126,7 @@ export class Props {
     for (const x of [p.x, p.x + p.w]) turn(s, 'The town/Washing line/Wheel', x, p.y + 3, (p.run * this.sim.t) / 5);
     for (let i = 0; i < p.w - 14; i += 21) {
       const x = p.x + 7 + mod(i + p.run * this.sim.t, p.w - 14);
-      stand(s, 'The town/Washing line/Peg', x + 1.5, Math.round(this.sim.topAt(p, x)) + 2);
+      stand(s, 'The town/Washing line/Peg', x + 0.5, Math.round(this.sim.topAt(p, x)) + 4, { flip: p.run < 0 });
     }
   }
 }

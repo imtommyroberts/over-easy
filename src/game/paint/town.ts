@@ -160,25 +160,37 @@ export function paintSign(s: Surface, p: Plat, post: number | null, field: numbe
 
 /** Where the town clock hangs: inside the bell tower, if there is one. */
 export function clockFace(level: Level): { x: number; y: number } | null {
-  const [l, r] = towerWalls(level.plats);
-  return l && r ? { x: (l.x + r.x + r.w) / 2, y: l.y + clockDrop(l) } : null;
+  const t = insideTower(level.plats);
+  return t && { x: t.clockX, y: t.clockY };
 }
-/** How far below the top of its wall the clock is. */
-const clockDrop = (wall: Plat): number => Math.round(wall.h * 0.554);
-const towerWalls = (plats: readonly Plat[]): (Plat | undefined)[] => (['l', 'r'] as const).map((side) => plats.find((p) => p.look === 'tower' && p.side === side));
+
+/** The space between the walls of the tower, however many pieces they are in. Null if there is not a wall on each side. */
+function insideTower(plats: readonly Plat[]): { left: number; right: number; top: number; bottom: number; clockX: number; clockY: number } | null {
+  const walls = plats.filter((p) => p.look === 'tower');
+  const l = walls.filter((p) => p.side === 'l');
+  const r = walls.filter((p) => p.side === 'r');
+  if (!l.length || !r.length) return null;
+  const left = Math.max(...l.map((p) => p.x + p.w));
+  const right = Math.min(...r.map((p) => p.x));
+  const top = Math.min(...walls.map((p) => p.y));
+  const bottom = Math.max(...walls.map((p) => p.y + p.h));
+  // The great wheel goes round the clock.
+  const hub = plats.find((p) => p.path?.kind === 'round' && p.x > left && p.x < right && p.y > top && p.y < bottom);
+  return { left, right, top, bottom, clockX: hub ? hub.x + hub.w / 2 : (left + right) / 2, clockY: hub ? hub.y + 2 : top + Math.round((bottom - top) * 0.554) };
+}
 
 /** The bell tower: two brick walls with the works of a clock in between. */
 export function paintTower(s: Surface, plats: readonly Plat[], sec: Section): void {
-  const [l, r] = towerWalls(plats);
-  if (l && r) {
-    const cx = (l.x + r.x + r.w) / 2;
-    const top = l.y;
+  const inside = insideTower(plats);
+  if (inside) {
+    const { left, right, top, bottom, clockX, clockY } = inside;
+    const cx = (left + right) / 2;
     // Spire first: it is behind everything, and its tip is the weathervane at the next checkpoint.
     const eave = top - 34;
     if (eave > sec.top) stand(s, 'The town/Bell tower/Spire', cx + 1, eave);
     stand(s, 'The town/Bell tower/Belfry', cx, top);
-    fill(s, 'The town/Bell tower/Back wall', l.x + l.w, top, r.x - l.x - l.w, l.h);
-    stand(s, 'The town/Clock/Face', cx, top + clockDrop(l) + 37);
+    fill(s, 'The town/Bell tower/Back wall', left, top, right - left, bottom - top);
+    stand(s, 'The town/Clock/Face', clockX, clockY + 37);
   }
   for (const p of plats) if (p.look === 'tower') {
     fill(s, 'The town/Bell tower/Side wall', p.x, p.y, p.w, p.h);

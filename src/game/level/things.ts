@@ -5,6 +5,7 @@
  */
 import { LAYERS } from '../art/layers.ts';
 import type { LayerKey } from '../art/layers.ts';
+import { WHEEL } from './builder.ts';
 import type { Builder } from './builder.ts';
 import { FIELD } from './types.ts';
 import type { DecorLayer } from './types.ts';
@@ -59,7 +60,7 @@ const choice = (key: string, label: string, options: readonly (readonly [string 
 const words = (key: string, label: string, start: string): Field => ({ key, label, start, min: 0, max: 0, step: 1 });
 
 const X = number('x', 'Across', 140, -40, 330);
-const H = number('h', 'Height', 0, 0, 2100);
+const H = number('h', 'Height', 0, 0, 2400);
 const W = (start: number, min = 14, max = 180): Field => number('w', 'Width', start, min, max);
 const SEED = number('seed', 'Variation', 0, 0, 999);
 const SIDE = choice('side', 'Grows from its', [['l', 'left end'], ['r', 'right end']]);
@@ -129,6 +130,8 @@ add(1, 'Ledges that move', 'shutter', 'Shutter', [X, H, W(26), WALL, number('ope
 add(1, 'Ledges that move', 'bucket', 'Bucket lift', [X, H, W(20, 14, 40), number('rise', 'Goes up by', 100, 20, 300), PERIOD(8), PHASE], (b, n) => b.mover('bucket', n.x!, n.h!, n.w!, { kind: 'lift', rise: n.rise!, period: n.period!, phase: n.phase! }), strip(14, 14));
 add(1, 'Ledges that move', 'pendulum', 'Pendulum', [X, H, W(24, 18, 40), ...SWAY(24, 2, 3.2)], (b, n) => b.mover('pendulum', n.x!, n.h!, n.w!, sway(n)), strip(22));
 add(1, 'Ledges that move', 'gear', 'Gear', [X, H, W(26, 20, 40), ...SWAY(18, 4, 3)], (b, n) => b.mover('gear', n.x!, n.h!, n.w!, sway(n)), strip(30));
+add(1, 'Ledges that move', 'wheel', 'Great wheel', [{ ...X, label: 'Hub at' }, { ...H, label: 'Height of the hub' }, W(24, 18, 40), number('count', 'Steps', 4, 1, 8), PERIOD(9)],
+  (b, n) => b.wheel(n.x!, n.h!, n.w!, n.count!, n.period!), (n) => ({ x: n.x! - WHEEL - n.w! / 2, top: n.h! + WHEEL + 4, w: WHEEL * 2 + n.w!, tall: WHEEL * 2 + 10 }));
 add(1, 'Dangers', 'cuckoo', 'Cuckoo', [{ ...X, label: 'Wall at' }, H, choice('side', 'Door in the wall on its', [['l', 'left'], ['r', 'right']]), PERIOD(2.6, 'Seconds between calls'), PHASE],
   (b, n, s) => b.cuckoo(side(s), n.x!, n.h!, n.period!, n.phase!), (n, s) => ({ x: s.side === 'r' ? n.x! - 14 : n.x! - 12, top: n.h! + 18, w: 26, tall: 17 }), { foot: (n) => n.h! });
 
@@ -170,7 +173,7 @@ add(-1, 'Decoration', 'decor', 'Decoration', [{ ...X, min: -SIDE_ROOM, max: FIEL
   { foot: (n, s) => (s.layer === 'back' || s.layer === 'front' ? n.h! : -Infinity) });
 
 // The hollow trunk and the bell tower are part of the scenery around them, so the editor leaves them be.
-const PART = [X, H, W(14, 14, 14), number('tall', 'Tall', 200, 60, 500), SIDE];
+const PART = [X, H, W(14, 14, 14), number('tall', 'Tall', 200, 20, 500), SIDE];
 add(0, 'Fixed', 'bark', 'Hollow trunk', PART, (b, n, s) => b.block('bark', n.x!, n.h!, n.w!, n.tall!, side(s)), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
 add(1, 'Fixed', 'tower', 'Bell tower', PART, (b, n, s) => b.block('tower', n.x!, n.h!, n.w!, n.tall!, side(s)), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
 

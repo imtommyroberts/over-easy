@@ -198,7 +198,8 @@ export class Bot {
       else if (h.lift) goal = clamp((h.lift.x0 + h.lift.x1) / 2, ax, ax + a.w);
       else if (bx > e.x) goal = Math.min(ax + a.w + 3, bx + 4);
       else if (bx + b.w < e.x) goal = Math.max(ax - 3, bx + b.w - 4);
-      if (moving || absent()) goal = clamp(goal, ax + 3, ax + a.w - 3);
+      // Waiting for something is done from well inside the edge.
+      if (moving || absent() || !this.clear(b)) goal = clamp(goal, ax + 3, ax + a.w - 3);
       return Math.abs(goal - e.x) < 1.5 ? 0 : Math.sign(goal - e.x);
     };
     const next = (): boolean => {
@@ -261,7 +262,11 @@ export class Bot {
       }
       let jump = held < hold;
       let x: number;
-      if (h.shaft && e.y > target.y - 6 && e.y - BODY.height < h.shaft.bottom && e.y > h.shaft.top - 2) {
+      // Kicking to and fro without getting any higher: let go, and start again from the bottom.
+      if (h.shaft && s.t - t1 > limit * 1.5) {
+        x = 0;
+        jump = false;
+      } else if (h.shaft && e.y > target.y - 6 && e.y - BODY.height < h.shaft.bottom && e.y > h.shaft.top - 2) {
         // Climb: hold toward the next wall, press as we touch it.
         if (wallDir === 0) wallDir = e.x < (h.shaft.left + h.shaft.right) / 2 ? 1 : -1;
         x = wallDir;
@@ -326,7 +331,12 @@ export class Bot {
     }
     const e = s.egg;
     const x = s.px[id]!;
-    e.x = p.look === 'floor' ? this.rng.range(30, 290) : this.rng.range(x + 3, x + p.w - 3);
+    const thorns = this.on(p).filter((h) => h.look === 'bramble');
+    // Not in the brambles: nobody can stand there.
+    for (let i = 0; i < 20; i++) {
+      e.x = p.look === 'floor' ? this.rng.range(30, 290) : this.rng.range(x + 3, x + p.w - 3);
+      if (!thorns.some((h) => e.x > h.x - BODY.half && e.x < h.x + h.w + BODY.half)) break;
+    }
     e.x = clamp(e.x, 6, 314);
     e.vx = e.mercy = e.carry = e.stun = e.lock = e.buffer = e.coyote = 0;
     e.ground = -1;
@@ -343,6 +353,7 @@ export class Bot {
 export function laneOf(plats: readonly Plat[], id: number): number {
   const p = plats[id];
   if (p?.path?.kind === 'fall') return plats.find((q) => q.path?.kind === 'fall' && q.x === p.x && q.y === p.y)!.id;
+  if (p?.path?.kind === 'round') return plats.find((q) => q.path?.kind === 'round' && q.x === p.x && q.y === p.y)!.id;
   if (p?.path?.kind !== 'loop') return id;
   const { speed } = p.path;
   return plats.find((q) => q.path?.kind === 'loop' && q.y === p.y && q.path.speed === speed)!.id;
@@ -410,6 +421,7 @@ export function hopsFrom(a: Plat, all: readonly Plat[], shafts: readonly Shaft[]
 function heights(p: Plat): [number, number] {
   if (p.path?.kind === 'lift') return [p.y - p.path.rise, p.y];
   if (p.path?.kind === 'fall') return [p.y, p.y + p.path.drop];
+  if (p.path?.kind === 'round') return [p.y - p.path.r, p.y + p.path.r];
   if (p.path?.kind === 'loop') return [p.y - p.path.climb * 0.8, p.y - p.path.climb * 0.2];
   return [p.y, p.y];
 }
@@ -417,6 +429,7 @@ function heights(p: Plat): [number, number] {
 function extent(p: Plat): [number, number] {
   if (p.look === 'floor') return [0, 320];
   if (p.path?.kind === 'sway') return [p.x - Math.abs(p.path.ax), p.x + p.w + Math.abs(p.path.ax)];
+  if (p.path?.kind === 'round') return [p.x - p.path.r, p.x + p.w + p.path.r];
   if (p.path?.kind === 'loop') return [10, 310];
   return [p.x, p.x + p.w];
 }

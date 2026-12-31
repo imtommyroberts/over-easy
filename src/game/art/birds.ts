@@ -38,6 +38,9 @@ export const SPARROW = {
   flapDown: bordered('Birds/Sparrow/Wings down'),
 };
 
+/** The jay who drops acorns. */
+export const JAY = { watch: bordered('Birds/Jay/Watching'), drop: bordered('Birds/Jay/Letting go') };
+
 /** Hats for the townsfolk, placed on a sparrow's head. */
 export const HATS = {
   bowler: art('Birds/Hats/Bowler'),
