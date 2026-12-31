@@ -23,6 +23,7 @@ import { PALETTES } from './palettes.ts';
 import { drawForeground } from './paint/decor.ts';
 import { drawDust } from './paint/dust.ts';
 import { drawHazard, drawUpdraft } from './paint/hazards.ts';
+import { cloudy, COVER } from './paint/kit.ts';
 import { Props } from './paint/props.ts';
 import { inSlow, paintScenery } from './paint/scenery.ts';
 import type { Scenery } from './paint/scenery.ts';
@@ -206,6 +207,15 @@ export class Game {
   private get nestY(): number {
     return this.level.sections[2]!.top;
   }
+  /** The middle of the nest. */
+  private get nestX(): number {
+    const p = this.level.plats.find((q) => q.goal === 2)!;
+    return p.x + p.w / 2;
+  }
+  /** On the title and at the end, when the nest is the middle of the picture. */
+  private get atHome(): boolean {
+    return this.mode === 'title' || this.mode === 'ending' || (this.mode === 'talk' && this.hatch.step > 0);
+  }
   private titleCamera(): number {
     return this.nestY - Math.max(this.view.h * 0.68, 142);
   }
@@ -246,7 +256,7 @@ export class Game {
     this.finale = null;
     this.sim.respawn(0);
     this.sim.limp = true;
-    this.puppet = { ...this.sim.egg, x: 160, y: this.nestY, ground: 0, face: 1 };
+    this.puppet = { ...this.sim.egg, x: this.nestX, y: this.nestY, ground: 0, face: 1 };
     this.actor.reset();
     this.actor.pose.cracks = 0;
     this.camY = { pos: this.titleCamera(), vel: 0 };
@@ -487,8 +497,8 @@ export class Game {
     const e = this.sim.egg;
     this.puppet = { ...e, ground: 0 };
     this.out.tune(0);
-    this.stork = { x: 470, y: this.nestY - 150, dir: -1, on: true, leaving: 0, flap: 0, holding: false, better: false };
-    this.rideFrom = { x: 470, y: this.nestY - 150 };
+    this.rideFrom = { x: this.nestX + 310, y: this.nestY - 150 };
+    this.stork = { ...this.rideFrom, dir: -1, on: true, leaving: 0, flap: 0, holding: false, better: false };
     // The climb is over as far as the next visit is concerned. `this.save` keeps the numbers for the card.
     this.save.best = quicker(this.save.time, quicker(this.save.best, this.out.load().best));
     this.out.save({ ...emptySave(), best: this.save.best, met: true });
@@ -497,13 +507,14 @@ export class Game {
   private ending(): void {
     const p = this.puppet!;
     const st = this.stork;
-    p.x = approach(p.x, 152, 40 * DT);
-    p.vx = Math.abs(p.x - 152) > 1 ? 40 * Math.sign(152 - p.x) : 0;
+    const seat = this.nestX - 8;
+    p.x = approach(p.x, seat, 40 * DT);
+    p.vx = Math.abs(p.x - seat) > 1 ? 40 * Math.sign(seat - p.x) : 0;
     p.y = this.nestY;
     p.face = 1;
     const u = clamp((this.modeT - 0.5) / 1.8, 0, 1);
     if (u < 1) {
-      st.x = lerp(this.rideFrom.x, 196, easeOut(u));
+      st.x = lerp(this.rideFrom.x, this.nestX + 36, easeOut(u));
       st.y = lerp(this.rideFrom.y, this.nestY - 30, smoothstep(u));
       return;
     }
@@ -513,7 +524,7 @@ export class Game {
       this.out.play('land', 0.5);
       this.out.tune(4);
       this.tuneAt = this.t + 0.35;
-      const who: Speaker = { x: 186, y: this.nestY - 12, voice: VOICES.stork };
+      const who: Speaker = { x: this.nestX + 26, y: this.nestY - 12, voice: VOICES.stork };
       const lines = script.storkLines(this.save.rides);
       const at = this.modeT;
       this.speak(who, lines.map((text) => ({ text })), () => {
@@ -557,7 +568,7 @@ export class Game {
       });
     }
     if (h.t > 2 && Math.random() < 0.05) {
-      this.dust.add({ x: 60 + Math.random() * 200, y: this.camY.pos - 4, vx: 6, vy: 22, life: 8, kind: 'feather', colour: WHITE, front: true });
+      this.dust.add({ x: this.nestX - 100 + Math.random() * 200, y: this.camY.pos - 4, vx: 6, vy: 22, life: 8, kind: 'feather', colour: WHITE, front: true });
     }
   }
 
@@ -678,6 +689,8 @@ export class Game {
         const p = this.level.plats[ev.plat]!;
         if (k > 0.12) this.out.play(p.kind === 'rope' ? 'rope' : 'land', k);
         this.puff(ev.x, ev.y, Math.round(2 + k * 7));
+        // A cloud gives a little of itself away.
+        if (cloudy(p)) for (let i = 0; i < 6; i++) this.dust.add({ x: ev.x + i * 3 - 7.5, y: ev.y - COVER, vx: (i - 2.5) * 13, vy: -14 - Math.random() * 22, gravity: 50, drag: 3, life: 0.35 + Math.random() * 0.3, size: 4, colour: FILL, front: true });
         if (k > 0.9) this.kickCamera(0.22);
         if (p.look === 'goose' && Math.random() < 0.5) {
           this.out.play('honk');
@@ -817,16 +830,20 @@ export class Game {
 
   private wantX(): number {
     const { w } = this.view;
+    // As near to the middle as there is scenery for.
+    if (this.atHome) return clamp(this.nestX - w / 2, Math.min(-MARGIN, FIELD / 2 - w / 2), Math.max(FIELD + MARGIN - w, FIELD / 2 - w / 2));
     const centre = FIELD / 2 - w / 2;
     if (w >= FIELD + 8) return centre;
     const edge = 10;
-    return clamp(this.egg.x - w / 2, -edge, FIELD + edge - w);
+    // For the last few jumps a narrow screen looks ahead, as far as it can, to where the nest is.
+    const ahead = this.sim.section === 2 && this.egg.y < this.nestY + 130 ? Math.min(this.nestX + 40 - w, this.egg.x - 28) : -edge;
+    return clamp(Math.max(this.egg.x - w / 2, ahead), -edge, FIELD + edge - w);
   }
 
   private moveCamera(): void {
     const { h } = this.view;
     const e = this.egg;
-    smoothDamp(this.camX, this.wantX(), 0.25, DT);
+    smoothDamp(this.camX, this.wantX(), this.atHome ? 0.7 : 0.25, DT);
     smoothDamp(this.lean, this.calm ? 0 : (this.egg.x - FIELD / 2) * LEAN, 0.45, DT);
     this.shake = Math.max(0, this.shake - DT * 2.4);
 
@@ -911,12 +928,15 @@ export class Game {
     const seenTop = iy - 40;
     const seenBottom = iy + h + 40;
     for (const u of this.level.updrafts) if (u.y0 < seenBottom && u.y1 > seenTop) drawUpdraft(world, u, this.t);
-    for (const p of this.level.plats) {
+    const veils = this.level.plats.filter((p) => {
       const y = this.sim.py[p.id]!;
-      if (y > seenBottom + 60 || y < seenTop - 90) continue;
-      if (p.kind !== 'still') this.props.draw(world, p, this.t);
-    }
-    for (const q of this.level.hazards) if (q.y < seenBottom && q.y + q.h + q.drop > seenTop) drawHazard(world, q, this.sim.t);
+      if (p.kind === 'still' || y > seenBottom + 60 || y < seenTop - 90) return false;
+      if (cloudy(p)) return true;
+      this.props.draw(world, p, this.t);
+      return false;
+    });
+    const near = this.level.hazards.filter((q) => q.y < seenBottom && q.y + q.h + q.drop > seenTop);
+    for (const q of near) if (q.look !== 'spark') drawHazard(world, q, this.sim.t);
     this.drawClockHands(world, seenTop, seenBottom);
     this.drawFlags(world);
     this.cast.draw(world, this.t, iy, iy + h, this.talk?.who ?? null, this.talk?.talking ?? false);
@@ -943,6 +963,9 @@ export class Game {
     const front = L.front;
     front.window(sc.front, ix + MARGIN, iy - sc.top, CLEAR);
     front.at(-ix, -iy);
+    // Clouds, and what comes out of them, are in front of the egg.
+    for (const p of veils) this.props.draw(front, p, this.t);
+    for (const q of near) if (q.look === 'spark') drawHazard(front, q, this.sim.t);
     drawDust(front, this.dust, true);
     layers.push({ s: front, x: fx, y: fy });
 
@@ -1014,7 +1037,7 @@ export class Game {
     if (!this.stork.on) {
       const talking = this.talk?.talking && (this.t * 9) % 2 < 1;
       const a = talking ? STORK_STAND.talk : this.t % 3.3 < 0.13 ? STORK_STAND.blink : STORK_STAND.idle;
-      s.blit(a, 186 - a.w / 2, y - a.h + 3, { flip: true });
+      s.blit(a, this.nestX + 26 - a.w / 2, y - a.h + 3, { flip: true });
     }
     if (!this.chick) return;
     const h = this.hatch.t - 1.95;

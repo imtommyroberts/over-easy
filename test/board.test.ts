@@ -138,7 +138,8 @@ function home(board: Board | null): Game {
   g.update(press);
   run(g, 0.3);
   const e = g.sim.egg;
-  Object.assign(e, { x: 170, y: g.level.sections[2]!.top - 24, vx: 0, vy: 0, ground: -1 });
+  const nest = g.level.plats.find((p) => p.goal === 2)!;
+  Object.assign(e, { x: nest.x + nest.w / 2, y: nest.y - 24, vx: 0, vy: 0, ground: -1 });
   for (let i = 0; i < 120 * 30 && !g.finale; i++) g.update(i % 40 === 0 ? press : still);
   assert.ok(g.finale, 'the card came up');
   run(g, 1.5);

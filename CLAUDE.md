@@ -47,6 +47,7 @@ Everything else was the first agent's choice and is open to change: the title, t
 - Trees, houses, stars and clouds that repeat in the slow layers are placed by `paint/`. Everything else outside gameplay is a `decor` line in `layout.ts`, so the owner can move it.
 - A slow or fast piece is where its line says when that height is halfway up the screen. `inSlow` in `scenery.ts` does the sum.
 - Only LINE edges can be stood on, so nothing outside gameplay may use LINE. Keep the foreground to the sides, where it hides no more than about a third of a ledge, on a phone (230 wide) too.
+- Clouds that can be stood on are drawn in front of the egg and hide it up to the beak, because the owner wants the sky to feel harder without being harder. `COVER` in `paint/kit.ts` is how far. It is only for show: `sim.ts` knows nothing of it. Sparks come out of the top of the cloud that is drawn, and nothing may cover the egg's eyes.
 - Things in the slow layers whose foot could show need to fade out at the bottom, because the ground in front moves away from them.
 
 ## Levels
@@ -56,6 +57,7 @@ Everything else was the first agent's choice and is open to change: the title, t
 - `seed` only picks how a piece looks. Never use a platform's `id` for that: adding a ledge would change the look of everything after it.
 - `test/course.ts` is a frozen copy of the climbs for testing the rules, so that the owner's edits cannot fail unrelated tests. Do not update it to match. `test/level.test.ts` is the one that looks at the real climbs.
 - The owner wants three even steps to a climb, each building on the one before, and an end that needs all three. Every step opens with a sign and a bird, and every hazard has to be easy to see.
+- The owner wants the end of the sky to be tantalising, like the end of Jump King: simple jumps on small ledges, the nest in sight off to the right for a while before it is in reach, and a harsh fall from the last one. So the nest is right of the middle (`SUMMIT` in `level/index.ts`), its trunk is bare, and nothing between x 155 and the trunk may catch anyone above the foot of the tree.
 - Tests that need birds or ledges in known places use `test/course.ts` too. The heights of the climbs are in `level/index.ts`, and the scenery lines have to be spread out again when one changes.
 - What birds say can also be changed in the text editor. `carryWords` in `layoutfile.ts` puts those changes together with a climb that is being rearranged.
 - `src/editor/robot.ts` is both the editor's "Can it be climbed?" and that test. It uses `tools/planner.ts` and `tools/bot.ts`, so those must run in a browser.
@@ -77,8 +79,8 @@ Everything else was the first agent's choice and is open to change: the title, t
 ## Checking a change
 
 - Always `npm test`. It includes a robot finishing the whole game.
-- Levels or `tuning.ts`: also run `tools/playtest.ts` for each section and skill. Baseline share of runs inside 3:00: novice about 78 / 88 / 64%, decent and expert 99 to 100% throughout. Baseline median seconds: novice 139 / 123 / 160, decent 74 / 76 / 89, expert 59 / 63 / 70.
-- How hard a climb is, is judged by the novice's mistakes for its height: falls and knocks for each 1000 up, about 3.7 / 1.8 / 3.5 now. A climb made longer gets slower without getting harder, so do not judge it by the time.
+- Levels or `tuning.ts`: also run `tools/playtest.ts` for each section and skill. Baseline share of runs inside 3:00: novice about 78 / 88 / 64%, decent and expert 99 to 100% throughout. Baseline median seconds: novice 139 / 123 / 154, decent 74 / 76 / 90, expert 59 / 63 / 65.
+- How hard a climb is, is judged by the novice's mistakes for its height: falls and knocks for each 1000 up, about 3.7 / 1.8 / 3.3 now. A climb made longer gets slower without getting harder, so do not judge it by the time.
 - Over 4 seeds, novice shares moved by 6 points at most, novice medians by 13 s and the others by 7 s. Before believing a smaller change, run more seeds (fifth argument). `ROBOT STUCK` means the result is about the robot, not the level: fix `tools/bot.ts`.
 - Visuals: `tools/scenes.ts <dir>` photographs the checkpoints, stork and ending without a browser; `tools/strip.ts` draws a section. Look at the images.
 

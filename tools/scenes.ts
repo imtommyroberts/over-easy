@@ -27,7 +27,8 @@ function finish(g: Game): void {
   const s = g.level.sections[g.sim.section]!;
   g.update(press);
   run(g, 0.3);
-  e.x = 170;
+  const goal = g.level.plats.find((p) => p.goal === g.sim.section)!;
+  e.x = goal.x + goal.w / 2 + 10;
   e.y = s.top - 24;
   e.vx = e.vy = 0;
   e.ground = -1;

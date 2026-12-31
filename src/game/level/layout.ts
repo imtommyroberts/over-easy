@@ -9,7 +9,7 @@
  * climbing noticeably faster or slower, and everybody starts again on a fresh leaderboard. The editor does
  * this by itself when asked to.
  */
-export const COURSE = 2;
+export const COURSE = 3;
 
 export const LAYOUT = {
   /**
@@ -369,28 +369,32 @@ cloud x=205 h=1731 w=22
 feathers x=254 h=1811 drop=74 count=2 period=5.6
 cloud x=197 h=1787 w=22
 
-# The last tree in the world: all three at once, from about 1820 to the nest, and the wind that lives there.
-bough x=129 h=1818 w=29 side=r
-bough x=162 h=1850 w=33 side=l
-gust h=1836 tall=440 force=-40 period=4.8 phase=0.3
-storm x=225 h=1882 w=33 period=3.4 phase=0.1
-bough x=162 h=1914 w=31 side=l
-bough x=131 h=1946 w=27 side=r
-updraft x=77 h=1934 w=40 tall=92
-bough x=133 h=2016 w=25 side=r
-geese h=2052 speed=52 gap=120 offset=20 climb=0
-bough x=162 h=2088 w=27 side=l
-feathers x=208 h=2170 drop=74 count=2 period=5.6
-bough x=162 h=2146 w=25 side=l
-bough x=135 h=2178 w=23 side=r
-storm x=75 h=2210 w=33 period=3.3 phase=0.6
-bough x=135 h=2242 w=23 side=r
-bough x=162 h=2276 w=23 side=l
+# The last tree in the world. Its trunk is bare, so go up beside it: all three at once, from about 1820, and the wind that lives there.
+# Keep all of this to the left. Whoever misses the last jump should find nothing under it but the foot of the tree.
+bough x=211 h=1818 w=29 side=r
+gust h=1836 tall=310 force=-40 period=4.8 phase=0.3
+storm x=140 h=1850 w=33 period=3.4 phase=0.1
+cloud x=86 h=1882 w=24
+updraft x=32 h=1870 w=40 tall=92
+cloud x=86 h=1952 w=22
+kite x=128 h=1984 w=26 ax=10 ay=3 period=4.4 phase=0
+cloud x=78 h=2016 w=22
+feathers x=34 h=2096 drop=74 count=3 period=6.6
+cloud x=76 h=2070 w=26
+storm x=122 h=2106 w=33 period=3.3 phase=0.6
+cloud x=74 h=2139 w=24
+
+# The wind drops. One last ride, and there it is, over on the right. Three small jumps, and a very long way down.
+updraft x=22 h=2127 w=38 tall=92
+cloud x=74 h=2210 w=24
+cloud x=122 h=2243 w=14
+cloud x=160 h=2277 w=14
 
 # Who lives here, and what they say.
 bird x=128 h=126 face=-1 hat=none say="Warm air, that. Jump in, then lean out at the top."
 bird x=128 h=750 face=-1 hat=none say="Black clouds crackle. Then they bite."
 bird x=248 h=1540 face=-1 hat=none say="Feathers only go down. Do not stay for the ride."
+bird x=92 h=2139 face=1 hat=none say="Nearly home. Nobody has ever fallen from up there."
 
 # A sign where each step begins.
 decor x=110 h=126 art="The sky/Signpost/Warm air" face=1 layer=back

@@ -4,6 +4,7 @@ import type { Surface } from '../engine/surface.ts';
 import { stand } from './art/art.ts';
 import { HATS, MAYOR, OWL, ROOSTER, SPARROW, WOODPECKER } from './art/birds.ts';
 import type { Level } from './level/types.ts';
+import { cloudy, COVER } from './paint/kit.ts';
 import { say } from './script.ts';
 import type { Sim } from './sim.ts';
 import type { Speaker, Voice } from './talk.ts';
@@ -84,7 +85,9 @@ export class Cast {
     this.rooster = { x: 160, y: y3 - 25, face: 1, voice: VOICES.rooster };
     this.pecker = { x: 191, y: y1 - 318 };
 
-    for (const b of level.birds) this.town.push({ x: b.x, y: b.y, on: -1, face: b.face, hat: b.hat in HATS ? b.hat as keyof typeof HATS : null, line: b.line, quiet: 0 });
+    // Birds are light, and do not sink into a cloud as far as an egg does.
+    const above = (x: number, y: number): number => (level.plats.some((p) => cloudy(p) && p.y === y && x >= p.x && x <= p.x + p.w) ? COVER - 2 : 0);
+    for (const b of level.birds) this.town.push({ x: b.x, y: b.y - above(b.x, b.y), on: -1, face: b.face, hat: b.hat in HATS ? b.hat as keyof typeof HATS : null, line: b.line, quiet: 0 });
     const basket = level.plats.find((p) => p.look === 'basket');
     if (basket) this.town.push({ x: 24, y: 0, on: basket.id, face: -1, hat: 'cap', line: say('Birds in passing/Sparrow in the balloon'), quiet: 0 });
 

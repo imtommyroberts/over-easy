@@ -86,6 +86,7 @@ export const LEDGES = {
   'The town/Gear/Step': [26, 4],
   'The sky/Branch/Short': [26, 18],
   'The sky/Branch/Long': [34, 18],
+  'The sky/Cloud/Tiny': [14, 11],
   'The sky/Cloud/Small': [24, 12],
   'The sky/Cloud/Medium': [34, 14],
   'The sky/Cloud/Large': [50, 14],

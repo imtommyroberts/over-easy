@@ -7,7 +7,7 @@ import type { Plat } from '../level/types.ts';
 import type { Sim } from '../sim.ts';
 import { CRUMBLE } from '../tuning.ts';
 import { drawFeather, drawSapling, drawShutter } from './hazards.ts';
-import { looksOf } from './kit.ts';
+import { COVER, looksOf } from './kit.ts';
 
 /** Everything that moves, sags, squashes or falls apart, drawn fresh each frame in world space. */
 export class Props {
@@ -104,7 +104,7 @@ export class Props {
     if (present <= 0) return;
     const shake = !gone && wear > 0 ? Math.round(Math.sin(t * 70) * (1.6 - wear / CRUMBLE.hold)) : 0;
     const drop = !gone && wear > 0 && wear < 0.16 ? 1 : 0;
-    faded(s, m.art, p.x - 16 + shake, p.y - 32 + drop, present);
+    faded(s, m.art, p.x - 16 + shake, p.y - 32 + drop - (p.look === 'wisp' ? COVER : 0), present);
   }
 
   private washing(s: Surface, p: Plat, t: number): void {
