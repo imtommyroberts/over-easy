@@ -196,6 +196,8 @@ function frame(now: number): void {
   last = now;
   input.poll();
   game.device = input.device;
+  // Nobody is running anywhere while a bird talks.
+  input.anywhere = game.saying !== null;
   game.thumbs = input.device === 'touch' ? input.thumbs : null;
   game.muted = speakers.muted;
   game.focused = document.hasFocus();

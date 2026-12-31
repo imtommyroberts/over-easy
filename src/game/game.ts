@@ -15,7 +15,7 @@ import { Cast, VOICES } from './cast.ts';
 import { BEAT, danceStep } from './dance.ts';
 import { EggActor } from './eggactor.ts';
 import { Finale } from './finale.ts';
-import { clockText, drawAreaName, drawClock, drawCornerButtons, drawRail, drawThumbs } from './hud.ts';
+import { clockText, drawAreaName, drawClock, drawCornerButtons, drawPrompt, drawRail, drawThumbs } from './hud.ts';
 import { buildLevel } from './level/index.ts';
 import { FIELD } from './level/types.ts';
 import type { Level, Section } from './level/types.ts';
@@ -212,6 +212,11 @@ export class Game {
   /** The page of dialogue on screen, in full. */
   get saying(): string | null {
     return this.talk && !this.talk.over ? this.talk.text : null;
+  }
+  /** How to turn the owl's pages. By the time the other birds talk, the player knows. */
+  get prompt(): string | null {
+    if (this.saying === null || this.talk!.who !== this.cast.owl) return null;
+    return script.turnPage[this.device === 'keys' && !this.focused ? 'click' : this.device];
   }
   private get egg(): Egg {
     return this.puppet ?? this.sim.egg;
@@ -1048,6 +1053,7 @@ export class Game {
       const who = this.talk.who;
       const tip = who.voice === VOICES.stork ? { x: who.x - 12, y: who.y - 30 } : Cast.beakOf(who);
       this.talk.draw(s, tip.x - cx, tip.y - cy, w, h, this.t);
+      if (this.prompt) drawPrompt(s, w, h, this.prompt, this.thumbs !== null);
     }
     this.finale?.draw(s, w, this.nestY - this.camY.pos - 52, this.device, this.t);
     if (this.thumbs && climbing) drawThumbs(s, w, h, this.thumbs);
