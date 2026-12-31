@@ -99,6 +99,26 @@ cap x=70 h=1656 w=30 rise=112
 bird x=172 h=160 face=-1 hat=none say="Young branches bend. Keep moving."
 bird x=225 h=724 face=-1 hat=none say="Brambles across the way. Hop over."
 bird x=63 h=1140 face=-1 hat=none say="Jays up there. They drop acorns. They are not sorry."
+
+# Scenery in the other layers: the backdrop and mid ground behind, the foreground in front.
+decor x=44 h=4 art="The woods/Toadstools/In the distance" face=1 layer=midground
+decor x=262 h=14 art="The woods/Toadstools/In the distance" face=-1 layer=midground
+decor x=-10 h=-22 art="The woods/Fern/Large" face=1 layer=foreground
+decor x=332 h=-22 art="The woods/Fern/Large" face=-1 layer=foreground
+decor x=28 h=-16 art="The woods/Fern/Small" face=1 layer=foreground
+decor x=351 h=190 art="The woods/Leafy bough/Overhanging" face=-1 layer=foreground
+decor x=-31 h=390 art="The woods/Leafy bough/Overhanging" face=1 layer=foreground
+decor x=351 h=620 art="The woods/Leafy bough/Overhanging" face=-1 layer=foreground
+decor x=-31 h=800 art="The woods/Leafy bough/Overhanging" face=1 layer=foreground
+decor x=351 h=1010 art="The woods/Leafy bough/Overhanging" face=-1 layer=foreground
+decor x=-31 h=1230 art="The woods/Leafy bough/Overhanging" face=1 layer=foreground
+decor x=351 h=1420 art="The woods/Leafy bough/Overhanging" face=-1 layer=foreground
+decor x=-4 h=270 art="The woods/Ivy/Hanging" face=1 layer=foreground
+decor x=324 h=500 art="The woods/Ivy/Hanging" face=-1 layer=foreground
+decor x=-4 h=900 art="The woods/Ivy/Hanging" face=1 layer=foreground
+decor x=324 h=1120 art="The woods/Ivy/Hanging" face=-1 layer=foreground
+decor x=-4 h=1330 art="The woods/Ivy/Hanging" face=1 layer=foreground
+decor x=324 h=1520 art="The woods/Ivy/Hanging" face=-1 layer=foreground
 `,
 
   /**
@@ -199,6 +219,31 @@ bird x=168 h=1430 face=1 hat=bonnet say="Everybody is asleep. Do not ring the be
 bird x=10 h=192 face=-1 hat=bonnet say="This line runs. So should you."
 bird x=230 h=746 face=-1 hat=bowler say="Shutters rattle just before they shut."
 bird x=226 h=1430 face=-1 hat=cap say="Cuckoos upstairs. Mind the little doors."
+
+# Scenery in the other layers: the backdrop and mid ground behind, the foreground in front.
+decor x=104 h=700 art="The town/Distant hill/With a mill" face=1 layer=backdrop
+decor x=82 h=150 art="The town/Bunting/In the distance" face=1 layer=midground
+decor x=236 h=520 art="The town/Bunting/In the distance" face=1 layer=midground
+decor x=110 h=860 art="The town/Bunting/In the distance" face=1 layer=midground
+decor x=226 h=1180 art="The town/Bunting/In the distance" face=1 layer=midground
+decor x=264 h=330 art="The town/Dovecote/In the distance" face=1 layer=midground
+decor x=92 h=660 art="The town/Water tower/In the distance" face=1 layer=midground
+decor x=270 h=960 art="The town/Water tower/In the distance" face=1 layer=midground
+decor x=66 h=1360 art="The town/Dovecote/In the distance" face=1 layer=midground
+decor x=258 h=1640 art="The town/Water tower/In the distance" face=1 layer=midground
+decor x=-24 h=-14 art="The town/Potted tree/By the rail" face=1 layer=foreground
+decor x=342 h=-14 art="The town/Potted tree/By the rail" face=-1 layer=foreground
+decor x=344 h=240 art="The town/Window box/Overflowing" face=-1 layer=foreground
+decor x=-24 h=560 art="The town/Window box/Overflowing" face=1 layer=foreground
+decor x=344 h=840 art="The town/Window box/Overflowing" face=-1 layer=foreground
+decor x=-24 h=1130 art="The town/Window box/Overflowing" face=1 layer=foreground
+decor x=344 h=1430 art="The town/Window box/Overflowing" face=-1 layer=foreground
+decor x=-24 h=1720 art="The town/Window box/Overflowing" face=1 layer=foreground
+decor x=-6 h=380 art="The town/Ivy/Climbing" face=1 layer=foreground
+decor x=326 h=690 art="The town/Ivy/Climbing" face=-1 layer=foreground
+decor x=-6 h=980 art="The town/Ivy/Climbing" face=1 layer=foreground
+decor x=326 h=1290 art="The town/Ivy/Climbing" face=-1 layer=foreground
+decor x=-6 h=1580 art="The town/Ivy/Climbing" face=1 layer=foreground
 `,
 
   /**
@@ -288,5 +333,20 @@ bough x=136 h=2068 w=22 side=r
 bird x=128 h=126 face=-1 hat=none say="Warm air, that. Jump in, then lean out at the top."
 bird x=126 h=740 face=-1 hat=none say="Black clouds crackle. Then they bite."
 bird x=247 h=1424 face=-1 hat=none say="Feathers only go down. Do not stay for the ride."
+
+# Scenery in the other layers: the backdrop and mid ground behind, the foreground in front.
+decor x=210 h=330 art="The sky/Distant peak/Snowy" face=1 layer=backdrop
+decor x=74 h=560 art="The sky/Hot air balloon/In the distance" face=1 layer=midground
+decor x=262 h=1180 art="The sky/Hot air balloon/In the distance" face=1 layer=midground
+decor x=48 h=1700 art="The sky/Hot air balloon/In the distance" face=1 layer=midground
+decor x=376 h=150 art="The sky/Near cloud/Soft" face=-1 layer=foreground
+decor x=-56 h=420 art="The sky/Near cloud/Soft" face=1 layer=foreground
+decor x=376 h=700 art="The sky/Near cloud/Soft" face=-1 layer=foreground
+decor x=-56 h=980 art="The sky/Near cloud/Soft" face=1 layer=foreground
+decor x=376 h=1240 art="The sky/Near cloud/Soft" face=-1 layer=foreground
+decor x=-56 h=1500 art="The sky/Near cloud/Soft" face=1 layer=foreground
+decor x=-31 h=1640 art="The sky/Birch spray/Overhanging" face=1 layer=foreground
+decor x=351 h=1790 art="The sky/Birch spray/Overhanging" face=-1 layer=foreground
+decor x=-31 h=1930 art="The sky/Birch spray/Overhanging" face=1 layer=foreground
 `,
 };

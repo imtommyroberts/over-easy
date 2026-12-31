@@ -28,9 +28,18 @@ Everything else was the first agent's choice and is open to change: the title, t
 - Ledges are cut or lengthened near the middle to suit the platform. Repeating pieces need matching edges.
 - Letters are sprites (`font.ts` finds them). Particles take their shape from a sprite and their colour from the game. Fading, squashing, spinning and colour changes are done by code.
 - Random looks in `paint/` go through `looksOf` in `kit.ts`. Painters place everything from the platforms, and must cope with any of them missing.
-- GitHub will not send the editor a file over 1 MB, and `sprites.ts` is about 0.4 MB.
+- GitHub will not send the editor a file over 1 MB, and `sprites.ts` is about 0.55 MB.
 - Sprites are placed by the middle of their bottom edge and the editor can make them bigger, so do not rely on their size.
 - The editor holds the owner's GitHub key in the browser's storage. Its pages may only talk to `api.github.com` (see the policy in `editor/index.html` and `editor/levels/index.html`). Never put a key in the repo.
+
+## Layers
+
+- Four, from the back: backdrop, mid ground, gameplay, foreground. `src/game/art/layers.ts` has their speeds and files each sprite under the layer it was made for. List a new sprite there unless it is for gameplay.
+- Anything the egg can touch, or that is fixed to something it can touch, has to be in gameplay: the great trunk, the house walls, the hill houses.
+- Trees, houses, stars and clouds that repeat in the slow layers are placed by `paint/`. Everything else outside gameplay is a `decor` line in `layout.ts`, so the owner can move it.
+- A slow or fast piece is where its line says when that height is halfway up the screen. `inSlow` in `scenery.ts` does the sum.
+- Only LINE edges can be stood on, so nothing outside gameplay may use LINE. Keep the foreground to the sides, where it hides no more than about a third of a ledge, on a phone (230 wide) too.
+- Things in the slow layers whose foot could show need to fade out at the bottom, because the ground in front moves away from them.
 
 ## Levels
 

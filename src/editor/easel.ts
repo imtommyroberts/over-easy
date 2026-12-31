@@ -3,6 +3,7 @@ import { BLACK, DIM, FAR, FILL, GLOW, LINE, MID, SKY, WHITE, YOLK } from '../eng
 import { CLEAR, Surface } from '../engine/surface.ts';
 import { box, BOXES, fill, ledge, LEDGES, REPEATS, repaint, SPANS } from '../game/art/art.ts';
 import type { BoxId, LedgeId, RepeatId, SpanId, SpriteId } from '../game/art/art.ts';
+import { layerOf, LAYERS } from '../game/art/layers.ts';
 import { drawGoose, drawStork } from '../game/art/birds.ts';
 import { drawEgg, EGG_X, EGG_Y, restPose } from '../game/art/egg.ts';
 import { written } from './format.ts';
@@ -66,9 +67,10 @@ export class Easel {
     this.send = send;
     const { category, name, pose } = parts(id);
     const note = store.entry(id)?.note;
+    const layerName = LAYERS.find((l) => l.key === layerOf(id))?.name;
     this.root = el('main', { class: 'studio' },
       el('div', { class: 'studio-head' },
-        el('div', {}, el('a', { class: 'back', href: '#' }, '\u2190 All sprites'), el('h1', {}, name, el('span', {}, pose)), el('p', { class: 'note' }, [note || category, id in LEDGES && 'The pink line is where feet go.'].filter(Boolean).join(id in LEDGES && !note ? '. ' : ' '))),
+        el('div', {}, el('a', { class: 'back', href: '#' }, '\u2190 All sprites'), el('h1', {}, name, el('span', {}, pose)), el('p', { class: 'note' }, [[note || category, layerName && `${layerName} layer`].filter(Boolean).join(note ? ' ' : ', '), id in LEDGES && 'The pink line is where feet go.'].filter(Boolean).join(id in LEDGES && !note ? '. ' : ' '))),
         this.buttons),
       this.notice,
       el('div', { class: 'desk' }, this.bench, this.stage, this.side),

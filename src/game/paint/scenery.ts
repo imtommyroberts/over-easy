@@ -3,14 +3,11 @@ import { CLEAR, Surface } from '../../engine/surface.ts';
 import { MARGIN } from '../level/builder.ts';
 import type { Level } from '../level/types.ts';
 import { FIELD } from '../level/types.ts';
+import { RATES } from '../art/layers.ts';
 import { paintDecor } from './decor.ts';
 import { paintFarSky, paintThinAir } from './thinair.ts';
 import { paintFarTown, paintTown } from './town.ts';
 import { paintCanopy, paintFarForest, paintForestBackdrop, paintForestEdges, paintForestFloor, paintForestPieces } from './understory.ts';
-
-/** How fast each backdrop scrolls compared with the world. */
-export const FAR_RATE = 0.22;
-export const NEAR_RATE = 0.5;
 
 /** Room above the summit and below the forest floor. */
 export const HEADROOM = 320;
@@ -25,9 +22,18 @@ export interface Scenery {
   top: number;
   world: Surface;
   front: Surface;
-  far: Surface;
-  near: Surface;
+  /** The slow layers, placed so that `inSlow` says where a height in the world is on them. */
+  backdrop: Surface;
+  midground: Surface;
 }
+
+/** Half the height of an ordinary screen: how far the top of a slow layer is above the middle of the view. */
+const HALF = 120;
+/** Spare rows at the top of the slow layers, for tall screens. */
+const SPARE = 160;
+
+/** The row of a slow layer that is level with world height `y` when `y` is in the middle of the screen. */
+export const inSlow = (y: number, top: number, rate: number): number => (y - top) * rate + HALF * (1 - rate);
 
 export function paintScenery(level: Level): Scenery {
   const last = level.sections[level.sections.length - 1]!;
@@ -36,17 +42,21 @@ export function paintScenery(level: Level): Scenery {
   const width = FIELD + MARGIN * 2;
   const world = new Surface(width, height).at(MARGIN, -top);
   const front = new Surface(width, height).at(MARGIN, -top);
-  const far = new Surface(width, height * FAR_RATE + 420, SKY);
-  const near = new Surface(width, height * NEAR_RATE + 420, CLEAR);
+  const deep = { far: Math.ceil(height * RATES.backdrop + 420), near: Math.ceil(height * RATES.midground + 420) };
+  const far = new Surface(width, deep.far + SPARE, SKY).at(0, SPARE);
+  const near = new Surface(width, deep.near + SPARE, CLEAR).at(0, SPARE);
 
   const row = (y: number, rate: number): number => Math.round((y - top) * rate);
   const [s1, s2] = level.sections;
-  paintFarForest(far, near, row(s1!.top, FAR_RATE) + 100, far.h, row(s1!.top, NEAR_RATE) + 60, near.h);
-  paintFarTown(far, near, row(s2!.top, FAR_RATE) + 60, row(s1!.top, FAR_RATE) + 100, row(s2!.top, NEAR_RATE) + 110, row(s1!.top, NEAR_RATE) + 60);
-  paintFarSky(far, near, row(s2!.top, FAR_RATE) + 60, row(s2!.top, NEAR_RATE) + 110);
+  paintFarForest(far, near, row(s1!.top, RATES.backdrop) + 100, deep.far, row(s1!.top, RATES.midground) + 60, deep.near, Math.round(inSlow(s1!.floor, top, RATES.midground)));
+  paintFarTown(far, near, row(s2!.top, RATES.backdrop) + 60, row(s1!.top, RATES.backdrop) + 100, row(s2!.top, RATES.midground) + 110, row(s1!.top, RATES.midground) + 60);
+  paintFarSky(far, near, row(s2!.top, RATES.backdrop) + 60, row(s2!.top, RATES.midground) + 110, -SPARE);
+  level.sections.forEach((_sec, i) => {
+    for (const [s, layer] of [[far, 'backdrop'], [near, 'midground']] as const) paintDecor(level, i, layer, s, (d) => ({ x: d.x + MARGIN, y: inSlow(d.y, top, RATES[layer]) }));
+  });
   level.sections.forEach((_sec, i) => paintSection(level, i, world, front));
 
-  return { top, world, front, far, near };
+  return { top, world, front, backdrop: far, midground: near };
 }
 
 /**
@@ -65,5 +75,6 @@ export function paintSection(level: Level, index: number, world: Surface, front:
     paintForestPieces(world, front, level.plats.filter((p) => p.section === index));
   } else if (index === 1) paintTown(world, front, level, sec, MARGIN, FIELD, backdrop);
   else paintThinAir(world, front, level, sec, MARGIN, FIELD, backdrop);
-  paintDecor(level, index, world, front);
+  paintDecor(level, index, 'back', world);
+  paintDecor(level, index, 'front', front);
 }

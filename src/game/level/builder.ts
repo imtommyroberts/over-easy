@@ -1,4 +1,4 @@
-import type { Beat, Bird, Decor, Hazard, Level, Path, Plat, PlatKind, Section, Updraft, Wind } from './types.ts';
+import type { Beat, Bird, Decor, DecorLayer, Hazard, Level, Path, Plat, PlatKind, Section, Updraft, Wind } from './types.ts';
 import { FIELD } from './types.ts';
 import { JUMP } from '../tuning.ts';
 
@@ -112,8 +112,8 @@ export class Builder {
     this.birds.push({ x, y: this.floorY - h, face, hat, line });
   }
   /** Any sprite at all, just to look at. `x` is its middle and `h` its bottom edge. */
-  decorate(art: string, x: number, h: number, flip: boolean, front: boolean): void {
-    this.decor.push({ art, section: this.sections.length - 1, x, y: this.floorY - h, flip, front });
+  decorate(art: string, x: number, h: number, flip: boolean, layer: DecorLayer): void {
+    this.decor.push({ art, section: this.sections.length - 1, x, y: this.floorY - h, flip, layer });
   }
   /** The finish line of the last section. */
   finish(look: string, x: number, w: number): Plat {

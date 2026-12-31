@@ -105,6 +105,9 @@ export interface Bird {
   line: string;
 }
 
+/** Which layer a decoration is in. Those in the gameplay layer are behind the egg (`back`) or in front of it. */
+export type DecorLayer = 'backdrop' | 'midground' | 'back' | 'front' | 'foreground';
+
 /** A sprite that does nothing, placed by the middle of its bottom edge. */
 export interface Decor {
   art: string;
@@ -112,8 +115,7 @@ export interface Decor {
   x: number;
   y: number;
   flip: boolean;
-  /** Drawn over the egg instead of behind it. */
-  front: boolean;
+  layer: DecorLayer;
 }
 
 export interface Level {

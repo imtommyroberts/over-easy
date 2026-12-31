@@ -41,6 +41,15 @@ a GitHub access key with write access to this repository.
 
 The sprites live in `src/game/art/sprites.ts`, and the editor shows whatever is in there.
 
+### The four layers
+
+From the back: the backdrop, the mid ground, gameplay and the foreground. The backdrop hardly moves as you climb,
+the mid ground goes at half speed, and the foreground a little faster than the climb. `src/game/art/layers.ts` has
+the speeds, and says which layer each sprite was made for.
+
+The sprite editor can show one layer at a time. In the level editor, the buttons above the climb show and hide
+layers, and Decoration on the left adds a sprite to whichever layer you choose.
+
 ### Rearranging the levels
 
 The level editor is at https://imtommyroberts.github.io/over-easy/editor/levels/ (or `/editor/levels/` on the

@@ -32,7 +32,11 @@
   .piece .box { height: 82px; aspect-ratio: auto; margin-bottom: 6px; overflow: hidden; }
   .piece:hover .box { border-color: var(--ink); }
 
-  .scroller { overflow: auto; border: 1px solid var(--rule); background: #f7f7f7; }
+  .view { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .layers { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--soft); }
+  .layers button { padding: 4px 10px; }
+  .layers button[aria-pressed=true] { color: var(--ink); }
+  .scroller { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--rule); background: #f7f7f7; }
   .field { position: relative; margin: 0 auto; }
   .field canvas { display: block; image-rendering: pixelated; cursor: default; }
   .field canvas.over { cursor: grab; }
@@ -73,7 +77,8 @@
     #bar { position: sticky; bottom: 0; }
     .level { height: auto; padding: 0 16px 60px; }
     .board { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-    .scroller { order: -1; height: 62dvh; }
+    .view { order: -1; }
+    .scroller { flex: none; height: 62dvh; }
     .panel { order: 0; padding-bottom: 0; }
     .shelf { order: 1; }
     .pieces { grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); }
