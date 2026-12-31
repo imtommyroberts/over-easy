@@ -1,6 +1,8 @@
 import { Display } from './engine/display.ts';
 import { Input } from './engine/input.ts';
+import { TextField } from './engine/textfield.ts';
 import { MUSIC_LEVEL, Synth } from './engine/synth.ts';
+import { BOARD_URL, OnlineBoard } from './game/board.ts';
 import { emptySave, Game } from './game/game.ts';
 import type { Outside, Save } from './game/game.ts';
 import type { Snapshot } from './game/game.ts';
@@ -11,6 +13,7 @@ import { DT } from './game/tuning.ts';
 
 const KEY = 'over-easy';
 const QUIET = 'over-easy-muted';
+const PLAYER = 'over-easy-player';
 
 const remember = (key: string, value: string): void => {
   try {
@@ -30,6 +33,7 @@ const recall = (key: string): string | null => {
 /** Sound starts on the first key press or tap, which is the earliest a browser allows it. */
 class Speakers implements Outside {
   muted = recall(QUIET) === 'yes';
+  board = BOARD_URL ? new OnlineBoard(BOARD_URL, { read: () => recall(PLAYER), write: (v) => remember(PLAYER, v) }) : null;
   private synth: Synth | null = null;
   private box: Jukebox | null = null;
   private air: GainNode | null = null;
@@ -132,11 +136,31 @@ input.onKey = (code) => {
     pause(false);
   } else if (code === 'KeyN' && game.mode === 'title') game.begin(true);
 };
+
+/** Typing a name on the leaderboard. */
+const field = new TextField('Your name for the leaderboard');
+field.onType = (text) => game.finale?.type(text) ?? text;
+field.onEnter = () => game.finale?.submit();
+field.onEscape = () => game.finale?.back();
+const placeField = (): void => {
+  const box = game.finale?.field ?? null;
+  const k = display.scale / (window.devicePixelRatio || 1);
+  field.sync(box && { x: box.x * k, y: box.y * k, w: box.w * k, h: box.h * k }, game.finale?.text ?? '');
+  if (game.finale) game.finale.caret = box ? field.caret : null;
+};
+
 input.onTap = (x, y) => {
   const button = buttonAt(x, y);
   if (button === 'mute') toggleSound();
   else if (button === 'pause') pause(!game.paused);
   if (button) return true;
+  if (game.finale) {
+    game.finale.tap(x * display.view.w, y * display.view.h);
+    // Phones only bring up the keyboard during the tap itself, so do not wait for the next frame.
+    game.draw(1);
+    placeField();
+    return true;
+  }
   if (game.paused) {
     pause(false);
     return true;
@@ -180,6 +204,7 @@ function frame(now: number): void {
   speakers.update();
   const { layers, tint } = game.draw(game.paused ? 1 : owed / DT);
   display.present(layers, tint);
+  placeField();
 }
 
 /** Where the page is hosted, an update can replace it mid-climb. Carry the climb across. */
@@ -196,4 +221,4 @@ if (hot?.ready) hot.ready(start);
 else start(hot?.data);
 
 // Handy from the console, and how the browser tests look inside.
-Object.assign(globalThis, { overEasy: { game, input, display, speakers } });
+Object.assign(globalThis, { overEasy: { game, input, display, speakers, OnlineBoard } });

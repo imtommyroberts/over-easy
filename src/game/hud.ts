@@ -122,26 +122,6 @@ export function titleLogo(): Surface {
   return out;
 }
 
-/** The score, on a card whose bottom edge stays clear of `below`. */
-export function drawCard(s: Surface, viewW: number, below: number, rows: readonly (readonly [string, string])[], title: string, foot: string, age: number): void {
-  const w = 152;
-  const h = 40 + rows.length * 13;
-  const x = Math.round((viewW - w) / 2);
-  const y = Math.max(5, Math.round(below - h));
-  const open = clamp(age / 0.22, 0, 1);
-  const hh = Math.max(4, Math.round(h * open));
-  s.slab(x - 1, y - 1, w + 2, hh + 2, BLACK, 2);
-  s.slab(x, y, w, hh, WHITE, 2);
-  if (open < 1) return;
-  drawText(s, title, x + w / 2, y + 9, BLACK, { scale: 2, align: 'center' });
-  rows.forEach(([k, v], i) => {
-    if (age < 0.4 + i * 0.18) return;
-    drawText(s, k, x + 12, y + 32 + i * 13, BLACK);
-    drawText(s, v, x + w - 12, y + 32 + i * 13, BLACK, { align: 'right' });
-  });
-  if (age > 0.6 + rows.length * 0.18 && age % 1 < 0.65) drawText(s, foot, x + w / 2, y + h + 6, WHITE, { align: 'center', edge: BLACK });
-}
-
 const ICONS = {
   pause: sprite(`
     ooo..ooo

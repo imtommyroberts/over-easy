@@ -1,0 +1,11 @@
+{
+  "name": "over-easy-leaderboard",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  // Sites that may add scores, separated by spaces. The second is `npm run dev`.
+  "vars": { "SITES": "https://imtommyroberts.github.io http://localhost:5173" },
+  "d1_databases": [
+    // Cloudflare fills in the real id when it creates the database.
+    { "binding": "DB", "database_name": "over-easy-leaderboard", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ]
+}
