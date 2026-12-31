@@ -12,10 +12,10 @@ you back to the last checkpoint. You will also fall a lot without his help.
 |---|---|---|---|
 | Run | ← → or A D | stick or d-pad | left thumb |
 | Jump, hold to go higher | Space, ↑, W, Z, X, K | A or B | right thumb |
-| Pause | Esc or P | | |
-| Sound on or off | M | | |
+| Pause | Esc or P | | button, top right |
+| Sound on or off | M | | button, top right |
 
-Pause also offers R, which gives up on the attempt and goes back to the checkpoint. Progress and best
+The two buttons work with a mouse as well. Pause also offers R, which gives up on the attempt and goes back to the checkpoint. Progress and best
 time are kept in the browser.
 
 ## Working on it

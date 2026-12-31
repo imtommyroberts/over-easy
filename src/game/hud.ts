@@ -1,6 +1,7 @@
 import { drawText, textWidth } from '../engine/font.ts';
 import { clamp, easeOut, lerp } from '../engine/math.ts';
 import { BLACK, DIM, WHITE, YOLK } from '../engine/palette.ts';
+import { sprite } from '../engine/sprite.ts';
 import { CLEAR, outlined, Surface } from '../engine/surface.ts';
 import type { Level } from './level/types.ts';
 import { SECTION_SECONDS } from './tuning.ts';
@@ -139,6 +140,79 @@ export function drawCard(s: Surface, viewW: number, below: number, rows: readonl
     drawText(s, v, x + w - 12, y + 32 + i * 13, BLACK, { align: 'right' });
   });
   if (age > 0.6 + rows.length * 0.18 && age % 1 < 0.65) drawText(s, foot, x + w / 2, y + h + 6, WHITE, { align: 'center', edge: BLACK });
+}
+
+const ICONS = {
+  pause: sprite(`
+    ooo..ooo
+    ooo..ooo
+    ooo..ooo
+    ooo..ooo
+    ooo..ooo
+    ooo..ooo
+    ooo..ooo
+    ooo..ooo
+    ooo..ooo
+    ooo..ooo`),
+  resume: sprite(`
+    oo......
+    oooo....
+    ooooo...
+    ooooooo.
+    oooooooo
+    oooooooo
+    ooooooo.
+    ooooo...
+    oooo....
+    oo......`),
+  loud: sprite(`
+    ....oo...o..
+    ...ooo....o.
+    oooooo..o..o
+    oooooo...o.o
+    oooooo...o.o
+    oooooo...o.o
+    oooooo...o.o
+    oooooo..o..o
+    ...ooo....o.
+    ....oo...o..`),
+  muted: sprite(`
+    ....oo......
+    ...ooo......
+    oooooo......
+    oooooo.o...o
+    oooooo..o.o.
+    oooooo...o..
+    oooooo..o.o.
+    oooooo.o...o
+    ...ooo......
+    ....oo......`),
+};
+
+export type CornerButton = 'pause' | 'mute';
+
+/** Size of a corner button, how far it sits from the edge, and the reach of each one's tap area. */
+const BUTTON = 20;
+const INSET = 7;
+const REACH = 29;
+
+/** Which top-right button a point in the view lands on. The areas are bigger than the pictures, for thumbs. */
+export function cornerButtonAt(viewW: number, x: number, y: number, canPause: boolean): CornerButton | null {
+  const slot = Math.floor((viewW - x) / REACH);
+  if (y > REACH + 3) return null;
+  return slot <= 0 ? 'mute' : slot === 1 && canPause ? 'pause' : null;
+}
+
+/** Sound in the corner, and beside it pause, which is only there while there is a climb to pause. */
+export function drawCornerButtons(s: Surface, viewW: number, canPause: boolean, paused: boolean, muted: boolean): void {
+  const button = (slot: number, icon: Surface): void => {
+    const x = Math.round(viewW) - INSET - BUTTON - slot * (BUTTON + 6);
+    s.slab(x - 1, INSET - 2, BUTTON + 2, BUTTON + 2, WHITE, 2);
+    s.slab(x, INSET - 1, BUTTON, BUTTON, BLACK, 2);
+    s.blit(icon, x + (BUTTON - icon.w) / 2, INSET - 1 + (BUTTON - icon.h) / 2);
+  };
+  button(0, muted ? ICONS.muted : ICONS.loud);
+  if (canPause) button(1, paused ? ICONS.resume : ICONS.pause);
 }
 
 /** Left of this many pixels runs left; from here to the middle of the screen runs right. */
