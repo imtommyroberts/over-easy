@@ -1,0 +1,42 @@
+# Over Easy
+
+Browser climbing game. `README.md` covers controls, commands and where files live; this is the rest.
+
+## The brief (the owner's words)
+
+> Browser based game. Typescript engine. Vertical parkour (think Getting Over It with Bennett Foddy). It should have a timer, with three sections. You have 3 minutes for each section. At the end of each section, there's a checkpoint. If the time runs out, a bird carries you back down. You can also fall easily. 2D, pixel art (style inspiration is 'Minit' but with a minimal approach to colours). Jumping should feel satisfying and 'smooth' (not 'slidy'). The theme is that it's a world populated by birds. The second level is their town. At the checkpoint, a bird should tell you 'well done'. A bird should also introduce you to the game.
+
+Everything else was the first agent's choice and is open to change: the title, the egg, the owl, mayor, rooster and stork, hatching at the end, the jokes, and the one accent colour ("yolk") that spreads as you climb. Running out of time returns you to the last checkpoint, not the bottom.
+
+## Shipping
+
+- A push to `main` goes live to the owner's friends at https://imtommyroberts.github.io/over-easy/ once tests pass. There is no preview site. Push only when asked.
+- The repo is public. Commit with the owner's GitHub noreply address, and keep personal details and local paths out.
+- `dist/` is built by CI and ignored by git.
+
+## Constraints
+
+- No dependencies. Node 22.18+ runs the TypeScript directly, so only erasable syntax (no enums, namespaces or parameter properties), `.ts` in import paths, and `import type` for types.
+- `tools/build.ts` is a small regex bundler. It handles relative named and `* as` imports in single quotes, and exported declarations. No default exports, re-exports from another file, or import cycles.
+- CI does not type-check. `tsconfig.json` is strict and `src/` passed under TypeScript 5.9; run `tsc --noEmit` if a compiler is available.
+
+## Easy to get wrong
+
+- World y points down; level files give heights up from the section floor. The field is 320 wide.
+- `sim.ts` must stay deterministic and free of drawing. `Math.random` is for visuals and sound only.
+- Whoever calls `sim.step` must empty `sim.events`. `Game.update` does.
+- Colours are palette slots, not RGB. `LINE` is pale at night and dark by day; `BLACK` is always dark. Outline with `LINE` anything that must show in every section.
+- Do not put a compressor on the audio output. It flattened the jump sound to a quarter of its level. Loudness is set in the `MIX` table in `sound.ts`.
+- Animation frames stop in a hidden browser pane. Step it by hand from the console: `overEasy.game.update(...)`, then `overEasy.display.present(layers, tint)` with the result of `overEasy.game.draw(1)`.
+
+## Checking a change
+
+- Always `npm test`. It includes a robot finishing the whole game.
+- Levels or `tuning.ts`: also run `tools/playtest.ts` for each section and skill. Baseline share of runs inside 3:00: novice 89 / 100 / 93%, decent 100 / 91 / 100%, expert 100% throughout.
+- Visuals: `tools/scenes.ts <dir>` photographs the checkpoints, stork and ending without a browser; `tools/strip.ts` draws a section. Look at the images.
+
+## Not yet known
+
+- Robots know the route, so real difficulty is a guess until people report back.
+- Sound and music were balanced by measurement; the agent that made them could not hear them.
+- Frame pacing was never watched live for long, and touch was tested with simulated events, not on a phone.
