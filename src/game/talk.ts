@@ -2,7 +2,7 @@ import { clamp, easeOutBack } from '../engine/math.ts';
 import { BLACK } from '../engine/palette.ts';
 import type { Surface } from '../engine/surface.ts';
 import { art, box, stand } from './art/art.ts';
-import { drawText, LINE_HEIGHT, textWidth, wrapText } from './art/font.ts';
+import { drawText, LINE_HEIGHT, measure, textWidth, wrapText } from './art/font.ts';
 
 export interface Voice {
   /** Base pitch in Hz and how much it wanders. */
@@ -25,6 +25,10 @@ export interface Page {
 }
 
 const CPS = 46;
+/** How wide the words in a bubble may be: somebody talking to you, a remark in passing, and the sparrow in the corner. */
+export const BUBBLE = { talk: 158, bark: 128, heckle: 150 };
+/** Any taller and a bubble reaches the clock. */
+const MOST_LINES = 5;
 
 /** A bird speaking, one page at a time. The player turns the pages. */
 export class Talk {
@@ -86,7 +90,7 @@ export class Talk {
     if (this.over) return;
     const pop = easeOutBack(clamp(this.age / 0.16, 0, 1));
     const more = !this.talking && t % 0.8 < 0.5;
-    bubble(s, this.text, Math.floor(this.shown), sx, sy, viewW, viewH, pop, more, Math.min(158, viewW - 34));
+    bubble(s, this.text, Math.floor(this.shown), sx, sy, viewW, viewH, pop, more, Math.min(BUBBLE.talk, viewW - 34));
   }
 }
 
@@ -96,7 +100,10 @@ export function bubble(
   viewW: number, viewH: number, pop: number, more: boolean, maxWidth: number,
 ): void {
   const lines = wrapText(text, maxWidth);
-  const w = Math.max(...lines.map((l) => textWidth(l))) + 14;
+  const widest = Math.max(...lines.map((l) => textWidth(l)));
+  measure(text, widest, maxWidth);
+  measure(text, lines.length, MOST_LINES, 'lines');
+  const w = widest + 14;
   const full = lines.length * LINE_HEIGHT + 9;
   const h = Math.max(6, Math.round(full * pop));
   const x = Math.round(clamp(tipX - w * 0.42, 6, viewW - w - 6));

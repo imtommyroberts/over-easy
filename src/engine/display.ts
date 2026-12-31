@@ -11,7 +11,7 @@ interface Plate {
 
 /** Fewest game pixels we are willing to show each way, and the most that have been painted. */
 const MIN_H = 215;
-const MIN_W = 230;
+export const MIN_W = 230;
 const MAX_W = 636;
 /** Wide enough to see from wall to wall. Worth smaller pixels, as long as they are still easy to see. */
 const FULL_W = 328;

@@ -1,12 +1,13 @@
 /**
  * Bundles the game into one HTML file with no dependencies: double-click it, email it, host it.
- * The sprite editor and the level editor get a file each.
+ * The sprite, level and text editors get a file each.
  * Each module becomes a function that returns its exports, in dependency order. Names and layout
  * are left alone, so the output is still readable.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { dirname, join, relative } from 'node:path';
+import { worded } from './page.ts';
 
 const root = join(import.meta.dirname, '..');
 let done = new Map<string, string>();
@@ -49,7 +50,7 @@ function bundle(entry: string, html: string): void {
   order = [];
   visit(join(root, entry));
   const script = `const $ = {};\n${order.map((id) => done.get(id)).join('\n')}`.replaceAll('</script', '<\\/script');
-  const page = readFileSync(join(root, html), 'utf8')
+  const page = worded(readFileSync(join(root, html), 'utf8'))
     .replace(/<link rel="stylesheet" href="([^"]*)">/, (_m, css: string) => `<style>\n${readFileSync(join(root, css), 'utf8')}</style>`)
     .replace(/<script type="module" src="[^"]*"><\/script>/, () => `<script type="module">\n${script}</script>`);
   mkdirSync(dirname(join(root, 'dist', html)), { recursive: true });
@@ -60,3 +61,4 @@ function bundle(entry: string, html: string): void {
 bundle('src/main.ts', 'index.html');
 bundle('src/editor/main.ts', 'editor/index.html');
 bundle('src/editor/levels.ts', 'editor/levels/index.html');
+bundle('src/editor/text.ts', 'editor/text/index.html');

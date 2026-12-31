@@ -1,9 +1,11 @@
 import { clamp, easeOut, lerp } from '../engine/math.ts';
-import { WHITE, YOLK } from '../engine/palette.ts';
+import { BLACK, WHITE, YOLK } from '../engine/palette.ts';
 import type { Surface } from '../engine/surface.ts';
-import { art, box, part, stand } from './art/art.ts';
-import { drawText, textWidth } from './art/font.ts';
+import { art, box, fill, part, stand } from './art/art.ts';
+import { drawText, measure, textWidth } from './art/font.ts';
 import type { Level } from './level/types.ts';
+import { climbName, pressStart, say } from './script.ts';
+import type { Device } from './script.ts';
 import type { Muted } from './sound.ts';
 import { SECTION_SECONDS } from './tuning.ts';
 
@@ -50,9 +52,10 @@ export function drawRail(s: Surface, viewW: number, viewH: number, level: Level,
   });
 }
 
-export function drawAreaName(s: Surface, viewW: number, name: string, index: number, age: number): void {
+export function drawAreaName(s: Surface, viewW: number, index: number, age: number): void {
   const life = 3;
   if (age > life) return;
+  const name = climbName(index);
   const cx = Math.round(viewW / 2);
   const w = textWidth(name, 2);
   const open = Math.min(easeOut(clamp(age / 0.25, 0, 1)), clamp((life - age) / 0.15, 0, 1));
@@ -61,7 +64,8 @@ export function drawAreaName(s: Surface, viewW: number, name: string, index: num
   const y = 38;
   box(s, 'Interface/Box/Dark', cx - half - 1, y - 1, half * 2 + 2, 36);
   if (open < 1) return;
-  drawText(s, `${index + 1} of 3`, cx, y + 4, YOLK, { align: 'center' });
+  measure(name, w, viewW - 26);
+  drawText(s, say('The names of the climbs/Above the name', { number: index + 1 }), cx, y + 4, YOLK, { align: 'center', room: w + 12 });
   drawText(s, name.slice(0, Math.floor((age - 0.25) * 32)), cx - w / 2, y + 14, WHITE, { scale: 2 });
 }
 
@@ -121,5 +125,37 @@ export function drawPrompt(s: Surface, viewW: number, viewH: number, text: strin
   const cx = Math.round(viewW / 2);
   const y = Math.round(viewH) - (thumbs ? 62 : 27);
   box(s, 'Interface/Box/Dark', Math.round(cx - w / 2), y, w, 15);
-  drawText(s, text, cx, y + 4, WHITE, { align: 'center' });
+  drawText(s, text, cx, y + 4, WHITE, { align: 'center', room: viewW - 24 });
+}
+
+/** Under the logo. `climb` is the one to carry on with, if there is one, and `best` is the best time, or 0. */
+export function drawStart(s: Surface, viewW: number, viewH: number, device: Device | 'click', climb: number | null, best: number, t: number): void {
+  const base = Math.round(viewH - 34);
+  const line = (text: string, y: number): void => drawText(s, text, viewW / 2, y, WHITE, { align: 'center', edge: BLACK, room: viewW - 8 });
+  if (t % 1.1 < 0.75) line(pressStart(device), base);
+  if (climb !== null) {
+    line(say('The first screen/Carry on', { climb: climbName(climb) }), base + 11);
+    line(say(device === 'touch' ? 'The first screen/Start over/On a phone' : 'The first screen/Start over/With keys'), base + 22);
+  } else if (best > 0) line(say('The first screen/Best time', { time: clockText(best) }), base + 14);
+}
+
+/** A word in the corner, for things like the sound being switched off. */
+export function drawNote(s: Surface, viewW: number, text: string): void {
+  drawText(s, text, 10, 9, WHITE, { edge: BLACK, room: viewW / 2 - 25 - 14 });
+}
+
+export function drawPause(s: Surface, viewW: number, viewH: number, device: Device): void {
+  fill(s, 'Interface/Pause/Shade', 0, 0, s.w, s.h);
+  const x = Math.round(viewW / 2);
+  const rows = device === 'touch'
+    ? [[say('Pausing/On a phone/Do this'), say('Pausing/On a phone/To')]] as const
+    : (['Carry on', 'Checkpoint', 'Music', 'Game sounds', 'Run', 'Jump'] as const).map((what) => [say(`Pausing/${what}/Key`), say(`Pausing/${what}/What it does`)] as const);
+  const tall = 38 + rows.length * 12;
+  const y = Math.round((viewH - tall) / 2);
+  box(s, 'Interface/Box/Light', x - 88, y - 1, 176, tall + 2);
+  drawText(s, say('Pausing/Title'), x, y + 8, BLACK, { scale: 2, align: 'center', room: 160 });
+  rows.forEach(([key, what], i) => {
+    drawText(s, key, x - 44, y + 32 + i * 12, BLACK, { align: 'right', room: 38 });
+    drawText(s, what, x - 34, y + 32 + i * 12, BLACK, { room: 116 });
+  });
 }

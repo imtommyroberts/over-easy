@@ -22,10 +22,10 @@ export class Builder {
   private floorY = 0;
 
   /** Begin a section `height` tall. The previous section's finish line becomes this one's floor. */
-  section(name: string, height: number, spawnX: number, walled = true): void {
+  section(height: number, spawnX: number, walled = true): void {
     const index = this.sections.length;
     if (index > 0) this.floorY = this.sections[index - 1]!.top;
-    this.sections.push({ name, floor: this.floorY, top: this.floorY - height, spawnX });
+    this.sections.push({ floor: this.floorY, top: this.floorY - height, spawnX });
     this.put('still', -MARGIN, 0, FIELD + MARGIN * 2, 'floor', { goal: index - 1, h: index === 0 ? 120 : 8 }, index === 0);
     if (walled) {
       this.block('edge', -MARGIN, height, MARGIN, height, 'l');

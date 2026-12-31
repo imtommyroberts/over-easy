@@ -1,19 +1,9 @@
-/** What both editors do with GitHub: the key, the bar along the bottom, pushing and merging. */
+/** What all the editors do with GitHub: the key, the bar along the bottom, pushing and merging. */
 import { getKey, KEY_FORM, setKey, whoIs } from './github.ts';
-import type { Checks, Person, Pull } from './github.ts';
+import type { Desk } from './github.ts';
 import { el } from './paper.ts';
 
-/** The part of an editor's store that this needs. */
-export interface Published {
-  me: Person | null;
-  pull: Pull | null;
-  checks: Checks | null;
-  /** Just merged, and nothing pushed since. */
-  merged: boolean;
-  signIn(): Promise<void>;
-  check(): Promise<void>;
-  merge(): Promise<void>;
-}
+type Published = Desk & { merge(): Promise<void> };
 
 type Line = (text: string, ...buttons: (Node | null)[]) => void;
 
@@ -139,7 +129,12 @@ export class Publisher {
   }
 
   private merge(): Promise<void> {
-    return this.work('Merging\u2026', () => this.store.merge());
+    return this.work('Merging\u2026', async () => {
+      await this.store.merge();
+      if (!this.store.pull) return;
+      this.problem = 'The game had changed since this was pushed, so your edits have been made again on top of the new version. Merge once its tests have passed.';
+      this.watch();
+    });
   }
 
   private connect(then: () => void = () => {}): void {

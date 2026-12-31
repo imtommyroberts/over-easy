@@ -1,21 +1,20 @@
 import type { Layer, Tint } from '../engine/frame.ts';
 import { approach, clamp, easeOut, lerp, smoothDamp, smoothstep, TAU } from '../engine/math.ts';
 import type { Spring } from '../engine/math.ts';
-import { BLACK, DIM, FILL, LINE, WHITE, YOLK } from '../engine/palette.ts';
+import { DIM, FILL, LINE, WHITE, YOLK } from '../engine/palette.ts';
 import type { Palette } from '../engine/palette.ts';
 import { Particles } from '../engine/particles.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
-import { art, bend, box, enlarged, fill, stand, turn } from './art/art.ts';
+import { art, bend, enlarged, stand, turn } from './art/art.ts';
 import { CHICK, drawStork, SPARROW, STORK_STAND, STORK_X, STORK_Y } from './art/birds.ts';
 import { EGG_BOX, SHELL_BOTTOM, SHELL_TOP } from './art/egg.ts';
-import { drawText } from './art/font.ts';
 import { RATES } from './art/layers.ts';
 import type { Board } from './board.ts';
 import { Cast, VOICES } from './cast.ts';
 import { BEAT, danceStep } from './dance.ts';
 import { EggActor } from './eggactor.ts';
 import { Finale } from './finale.ts';
-import { clockText, drawAreaName, drawClock, drawCornerButtons, drawPrompt, drawRail, drawThumbs } from './hud.ts';
+import { drawAreaName, drawClock, drawCornerButtons, drawNote, drawPause, drawPrompt, drawRail, drawStart, drawThumbs } from './hud.ts';
 import { buildLevel } from './level/index.ts';
 import { FIELD } from './level/types.ts';
 import type { Level, Section } from './level/types.ts';
@@ -33,7 +32,7 @@ import type { Device } from './script.ts';
 import { Sim, threat, windAt } from './sim.ts';
 import type { Controls, Egg, SimEvent, SimSnapshot } from './sim.ts';
 import type { Muted } from './sound.ts';
-import { bubble, Talk } from './talk.ts';
+import { BUBBLE, bubble, Talk } from './talk.ts';
 import type { Speaker, Voice } from './talk.ts';
 import { DT, SECTION_SECONDS } from './tuning.ts';
 
@@ -214,10 +213,14 @@ export class Game {
   get saying(): string | null {
     return this.talk && !this.talk.over ? this.talk.text : null;
   }
+  /** How the player would press jump at the moment. */
+  private get pressing(): Device | 'click' {
+    return this.device === 'keys' && !this.focused ? 'click' : this.device;
+  }
   /** How to turn the owl's pages. By the time the other birds talk, the player knows. */
   get prompt(): string | null {
     if (this.saying === null || this.talk!.who !== this.cast.owl) return null;
-    return script.turnPage[this.device === 'keys' && !this.focused ? 'click' : this.device];
+    return script.turnPage(this.pressing);
   }
   private get egg(): Egg {
     return this.puppet ?? this.sim.egg;
@@ -313,7 +316,7 @@ export class Game {
     }
     if (this.modeT < 1.5) return;
     this.out.tune(this.sim.section + 1);
-    const lines = this.save.met ? script.introAgain : script.introLines(this.device);
+    const lines = this.save.met ? script.lines('The owl/Meeting again') : script.introLines(this.device);
     if (this.sim.section === 0) this.speak(this.cast.owl, lines.map((text) => ({ text })), () => {
       this.save.met = true;
       this.store();
@@ -342,7 +345,7 @@ export class Game {
   private greet(): void {
     const s = this.sim.section;
     const who = [this.cast.owl, this.cast.mayor, this.cast.rooster][s]!;
-    const lines = script.againLines[s]!;
+    const lines = script.againLines(s);
     this.cast.say(lines[Math.floor(Math.random() * lines.length)]!, who.voice, () => Cast.beakOf(who));
     this.out.chirp(who.voice, 'a');
   }
@@ -357,10 +360,10 @@ export class Game {
     const s = this.sim.section;
     if (s === 0) {
       const m = this.cast.mayor;
-      this.speak(m, script.mayorLines.map((text) => ({ text })), () => this.nextSection());
+      this.speak(m, script.lines('The mayor/Welcome').map((text) => ({ text })), () => this.nextSection());
     } else if (s === 1) {
       const r = this.cast.rooster;
-      const pages: { text: string; then?: () => void }[] = script.roosterLines.map((text) => ({ text }));
+      const pages: { text: string; then?: () => void }[] = script.lines('The rooster/Before crowing').map((text) => ({ text }));
       this.speak(r, pages, () => {
         // Good morning.
         this.talk = null;
@@ -370,7 +373,7 @@ export class Game {
         this.bloom(r.x, r.y - 16, 2);
         this.enter('cheer');
         this.modeT = -99;
-        this.after = { at: this.t + 1.9, run: () => this.speak(r, [{ text: script.afterCrow }], () => this.nextSection()) };
+        this.after = { at: this.t + 1.9, run: () => this.speak(r, script.lines('The rooster/After crowing').map((text) => ({ text })), () => this.nextSection()) };
       });
     }
   }
@@ -678,7 +681,7 @@ export class Game {
         if (k > 0.9) this.kickCamera(0.22);
         if (p.look === 'goose' && Math.random() < 0.5) {
           this.out.play('honk');
-          this.cast.say('Honk.', VOICES.goose, () => ({ x: this.sim.px[p.id]! + (p.path?.kind === 'loop' && p.path.speed > 0 ? 34 : -6), y: this.sim.py[p.id]! - 6 }), 1.1);
+          this.cast.say(script.say('Birds in passing/Goose, landed on'), VOICES.goose, () => ({ x: this.sim.px[p.id]! + (p.path?.kind === 'loop' && p.path.speed > 0 ? 34 : -6), y: this.sim.py[p.id]! - 6 }), 1.1);
         }
         break;
       }
@@ -737,7 +740,7 @@ export class Game {
   }
 
   private heckle(): void {
-    if (!this.heckleOrder.length) this.heckleOrder = [...script.heckles].sort(() => Math.random() - 0.5);
+    if (!this.heckleOrder.length) this.heckleOrder = script.lines('Birds in passing/Sparrow, after a long fall').sort(() => Math.random() - 0.5);
     this.heckler = { text: this.heckleOrder.pop()!, age: -0.5 };
   }
 
@@ -1035,12 +1038,12 @@ export class Game {
     if (climbing) {
       drawClock(s, w, this.sim.clock, this.sim.running || this.mode === 'carry', this.t);
       drawRail(s, w, h, this.level, this.egg.y, this.sim.section);
-      if (this.mode === 'play') drawAreaName(s, w, this.here.name, this.sim.section, this.areaAge);
+      if (this.mode === 'play') drawAreaName(s, w, this.sim.section, this.areaAge);
     }
     for (const b of this.cast.barks) {
       const at = b.at();
       const pop = clamp(b.age / 0.12, 0, 1) * clamp((b.life - b.age) / 0.1, 0, 1);
-      if (pop > 0.1) bubble(s, b.text, 999, at.x - cx, at.y - cy, w, h, pop, false, Math.min(128, w - 34));
+      if (pop > 0.1) bubble(s, b.text, 999, at.x - cx, at.y - cy, w, h, pop, false, Math.min(BUBBLE.bark, w - 34));
     }
     if (this.heckler && this.heckler.age > 0) {
       const a = this.heckler.age;
@@ -1048,7 +1051,7 @@ export class Game {
       const bird = (a * 9) % 2 < 1 && a < 0.8 ? SPARROW.peck : SPARROW.stand;
       const by = h - 6 + (1 - inn) * 26;
       enlarged(s, bird, 12, Math.round(by) - bird.h * 2, 2);
-      if (a > 0.3 && a < 2.75) bubble(s, this.heckler.text, 999, 34, by - 22, w, h, clamp((a - 0.3) / 0.12, 0, 1), false, Math.min(150, w - 34));
+      if (a > 0.3 && a < 2.75) bubble(s, this.heckler.text, 999, 34, by - 22, w, h, clamp((a - 0.3) / 0.12, 0, 1), false, Math.min(BUBBLE.heckle, w - 34));
     }
     if (this.talk) {
       const who = this.talk.who;
@@ -1059,7 +1062,7 @@ export class Game {
     this.finale?.draw(s, w, this.nestY - this.camY.pos - 52, this.device, this.t);
     if (this.thumbs && climbing) drawThumbs(s, w, h, this.thumbs);
     this.drawToast(s);
-    if (this.paused) this.drawPause(s);
+    if (this.paused) drawPause(s, w, h, this.device);
   }
 
   private drawTitle(s: Surface): void {
@@ -1070,15 +1073,7 @@ export class Game {
     const least = w < logo.w + 110 ? 32 : 8;
     const y = Math.max(least, Math.round(h * 0.2 - logo.h / 2 + 10)) + bob;
     s.blit(logo, w / 2 - logo.w / 2, y);
-    const go = this.device === 'touch' ? 'Tap to jump' : this.device === 'pad' ? 'Press A to jump' : this.focused ? 'Press space to jump' : 'Click to jump';
-    const saved = this.underway;
-    const base = Math.round(h - 34);
-    if (this.t % 1.1 < 0.75) drawText(s, go, w / 2, base, WHITE, { align: 'center', edge: BLACK });
-    if (saved) {
-      const name = this.level.sections[this.save.section]!.name;
-      drawText(s, `and carry on from ${name}`, w / 2, base + 11, WHITE, { align: 'center', edge: BLACK });
-      drawText(s, this.device === 'touch' ? 'or tap here to start over' : 'or press N to start over', w / 2, base + 22, WHITE, { align: 'center', edge: BLACK });
-    } else if (this.save.best > 0) drawText(s, `Best climb ${clockText(this.save.best)}`, w / 2, base + 14, WHITE, { align: 'center', edge: BLACK });
+    drawStart(s, w, h, this.pressing, this.underway ? this.save.section : null, this.save.best, this.t);
     this.drawToast(s);
   }
 
@@ -1091,24 +1086,7 @@ export class Game {
     if (!n) return;
     n.age += 1 / 60;
     if (n.age > 1.4) this.toast = null;
-    else drawText(s, n.text, 10, 9, WHITE, { edge: BLACK });
-  }
-
-  private drawPause(s: Surface): void {
-    const { w, h } = this.view;
-    fill(s, 'Interface/Pause/Shade', 0, 0, s.w, s.h);
-    const x = Math.round(w / 2);
-    const rows = this.device === 'touch'
-      ? [['Tap', 'carry on']] as const
-      : [['Space', 'carry on'], ['R', 'back to checkpoint'], ['M', 'music on or off'], ['G', 'game sounds on or off'], ['\u2190 \u2192', 'run'], ['Space', 'jump. Hold to go higher']] as const;
-    const tall = 38 + rows.length * 12;
-    const y = Math.round((h - tall) / 2);
-    box(s, 'Interface/Box/Light', x - 88, y - 1, 176, tall + 2);
-    drawText(s, 'Paused', x, y + 8, BLACK, { scale: 2, align: 'center' });
-    rows.forEach(([key, what], i) => {
-      drawText(s, key, x - 44, y + 32 + i * 12, BLACK, { align: 'right' });
-      drawText(s, what, x - 34, y + 32 + i * 12, BLACK);
-    });
+    else drawNote(s, this.view.w, n.text);
   }
 
   /** Is there a climb to carry on with, or start over? */

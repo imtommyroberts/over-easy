@@ -10,12 +10,14 @@ import { tryClimb } from './robot.ts';
 import type { Verdict } from './robot.ts';
 import { tryOut } from './tryout.ts';
 
-const NAMES = ['The woods', 'The town', 'The sky'];
+const NAMES = CLIMBS.map((c) => c.name);
 
 const store = new LevelStore();
 const page = document.querySelector<HTMLElement>('#page')!;
 let board: Board | null = null;
 let climb = 0;
+/** A height that has been gone to already. */
+let pointed: string | undefined;
 
 const desk = new Publisher(store, {
   things: (n) => `${n} changed climb${n === 1 ? '' : 's'}`,
@@ -115,9 +117,11 @@ function publish(): void {
 // ---------------------------------------------------------------- the page
 
 function show(): void {
-  const key = location.hash.slice(1);
+  // The text editor points at a bird with its climb and height.
+  const [key, at] = location.hash.slice(1).split('@');
   const next = Math.max(0, CLIMBS.findIndex((c) => c.key === key));
-  const height = board && next === climb ? board.height : null;
+  const height = at && at !== pointed ? Number(at) || 0 : board && next === climb ? board.height : null;
+  pointed = at;
   board?.close();
   climb = next;
   document.title = `${NAMES[climb]} \u2013 Over Easy levels`;

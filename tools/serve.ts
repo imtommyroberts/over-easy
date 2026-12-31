@@ -5,6 +5,7 @@ import { watch } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { extname, join, normalize } from 'node:path';
 import type { ServerResponse } from 'node:http';
+import { worded } from './page.ts';
 
 const root = join(import.meta.dirname, '..');
 const port = Number(process.env.PORT ?? 5173);
@@ -20,14 +21,14 @@ createServer(async (req, res) => {
     req.on('close', () => listeners.delete(res));
     return;
   }
-  if (url === '/editor' || url === '/editor/levels') return void res.writeHead(302, { location: `${url}/` }).end();
+  if (['/editor', '/editor/levels', '/editor/text'].includes(url)) return void res.writeHead(302, { location: `${url}/` }).end();
   const path = join(root, normalize(url.endsWith('/') ? `${url}index.html` : url));
   if (!path.startsWith(root)) return void res.writeHead(403).end();
   try {
     let body: string | Buffer = await readFile(path);
     const ext = extname(path);
     if (ext === '.ts') body = stripTypeScriptTypes(body.toString());
-    if (url.endsWith('/')) body = body.toString().replace('</body>', `${reload}</body>`);
+    if (url.endsWith('/')) body = worded(body.toString()).replace('</body>', `${reload}</body>`);
     res.writeHead(200, { 'content-type': types[ext] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(body);
   } catch {
     res.writeHead(404).end('Not found');

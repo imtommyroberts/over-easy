@@ -28,6 +28,9 @@ function glyph(ch: string): Surface | null {
   return art(MARKS[ch] ?? 'Lettering/Marks/Question mark');
 }
 
+/** Is there a sprite for this character? */
+export const drawable = (ch: string): boolean => /^[ A-Za-z0-9]$/.test(ch) || ch in MARKS;
+
 export const LINE_HEIGHT = 11;
 
 export function textWidth(text: string, scale = 1): number {
@@ -38,14 +41,31 @@ export function textWidth(text: string, scale = 1): number {
 
 export interface TextOptions {
   scale?: number;
+  /** The width it should keep to, if that is less than what is left of the surface. */
+  room?: number;
   /** Border colour, for text that sits straight on scenery. */
   edge?: number;
   align?: 'left' | 'center' | 'right';
 }
 
+/** Text that is too big for its place: so many pixels wide, or so many lines. */
+export interface Tight {
+  text: string;
+  size: number;
+  room: number;
+  unit: 'pixels' | 'lines';
+}
+/** It is drawn all the same. The text editor listens in, so that it can say so before players see it. */
+export const critic: { hear: ((t: Tight) => void) | null } = { hear: null };
+export const measure = (text: string, size: number, room: number, unit: Tight['unit'] = 'pixels'): void => {
+  if (size > room) critic.hear?.({ text, size, room, unit });
+};
+
 export function drawText(dst: Surface, text: string, x: number, y: number, c: number, opt: TextOptions = {}): void {
   const { scale = 1, edge, align = 'left' } = opt;
   const w = textWidth(text, scale);
+  const [before, after] = [x + dst.ox, dst.w - x - dst.ox];
+  measure(text, w, opt.room ?? (align === 'center' ? Math.min(before, after) * 2 : align === 'right' ? before : after));
   const left = Math.round(align === 'center' ? x - w / 2 : align === 'right' ? x - w : x);
   const pass = (dx: number, dy: number, colour: number): void => {
     let cx = left + dx;

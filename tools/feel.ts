@@ -4,7 +4,7 @@ import { Sim } from '../src/game/sim.ts';
 import { DT } from '../src/game/tuning.ts';
 
 const flat = new Builder();
-flat.section('test', 2000, 0);
+flat.section(2000, 0);
 const sim = new Sim(flat.done());
 const start = sim.save();
 
