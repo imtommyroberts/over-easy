@@ -1,15 +1,15 @@
 import { clamp, mod, Rng } from '../../engine/math.ts';
 import { BLACK, DIM, FILL, LINE, YOLK } from '../../engine/palette.ts';
 import { smooth, SMOOTH } from '../../engine/sprite.ts';
-import { CLEAR, inked, Surface } from '../../engine/surface.ts';
-import { art, bend, stand, stretch } from '../art/art.ts';
-import type { SpriteId } from '../art/art.ts';
+import { CLEAR, Surface } from '../../engine/surface.ts';
+import { art, bend, ledge, stand, stretch } from '../art/art.ts';
+import type { LedgeId, SpriteId } from '../art/art.ts';
 import { drawGoose, GOOSE_X, GOOSE_Y } from '../art/birds.ts';
 import type { Plat } from '../level/types.ts';
 import type { Sim } from '../sim.ts';
 import { CRUMBLE } from '../tuning.ts';
 import { drawFeather, drawSapling, drawShutter } from './hazards.ts';
-import { cloudShape, dither, foliage, grain, leaf } from './kit.ts';
+import { dither } from './kit.ts';
 
 /** Everything that moves, sags, squashes or falls apart, drawn fresh each frame in world space. */
 export class Props {
@@ -74,19 +74,19 @@ export class Props {
     const { sim } = this;
     const wear = sim.wear[p.id]!;
     const gone = sim.gone[p.id] === 1;
-    const m = this.made(p, p.w + 16, 34, 8 - p.x, 12 - p.y, (a) => brittleArt(a, p));
+    const m = this.made(p, p.w + 32, 64, 16 - p.x, 32 - p.y, (a) => ledge(a, BRITTLE[p.look]!, p.x, p.y, p.w, p.look === 'twig' && p.side === 'r'));
     // Growing back: fades in as dots so you can see it coming.
     const present = gone ? clamp(1 - wear / 0.7, 0, 0.85) : 1;
     if (present <= 0) return;
     const shake = !gone && wear > 0 ? Math.round(Math.sin(t * 70) * (1.6 - wear / CRUMBLE.hold)) : 0;
     const drop = !gone && wear > 0 && wear < 0.16 ? 1 : 0;
     if (present === 1) {
-      s.blit(m.art, p.x - 8 + shake, p.y - 12 + drop);
+      s.blit(m.art, p.x - 16 + shake, p.y - 32 + drop);
       return;
     }
     for (let j = 0; j < m.art.h; j++) for (let i = 0; i < m.art.w; i++) {
       const c = m.art.data[j * m.art.w + i]!;
-      if (c !== CLEAR && dither(i, j, present)) s.set(p.x - 8 + i, p.y - 12 + j, c);
+      if (c !== CLEAR && dither(i, j, present)) s.set(p.x - 16 + i, p.y - 32 + j, c);
     }
   }
 
@@ -130,52 +130,9 @@ export class Props {
   }
 }
 
-function brittleArt(s: Surface, p: Plat): void {
-  const rng = new Rng(p.id * 401);
-  const { x, y, w } = p;
-  if (p.look === 'twig') {
-    const rooted = p.side === 'r' ? 1 : -1;
-    for (let i = 0; i < w; i++) {
-      if (i % 9 === 7) continue;
-      s.rect(x + i, y, 1, 2, LINE);
-      if ((rooted < 0 ? i : w - i) < w * 0.45) s.set(x + i, y + 2, LINE);
-    }
-    for (let i = 5; i < w - 3; i += rng.int(6, 9)) {
-      leaf(s, x + i, y + 3, rng.pick([1, 2, 3]), rng.chance(0.6) ? LINE : DIM);
-      if (rng.chance(0.5)) leaf(s, x + i + 2, y - 1, rng.pick([5, 6, 7]), DIM);
-    }
-    foliage(s, rng, rooted < 0 ? x + w - 1 : x + 1, y + 3, 4, 3, [LINE, DIM]);
-  } else if (p.look === 'tile') {
-    s.rect(x, y, w, 5, FILL);
-    for (let i = 0; i < w; i++) if (i % 8 !== 6) s.rect(x + i, y, 1, 2, LINE);
-    for (let i = 0; i < w - 3; i += 7) {
-      const slip = rng.int(0, 2);
-      s.rect(x + i, y + 2, 6, 4 + slip, FILL);
-      s.rect(x + i, y + 2, 1, 3 + slip, LINE);
-      s.rect(x + i + 5, y + 2, 1, 3 + slip, LINE);
-      s.rect(x + i + 1, y + 5 + slip, 4, 1, LINE);
-    }
-  } else if (p.look === 'plank') {
-    s.rect(x, y, w, 5, FILL);
-    grain(s, rng, x, y, w, 5, DIM, 0.8, false);
-    for (let i = 0; i < w; i++) {
-      if (i % 10 !== 8) s.rect(x + i, y, 1, 2, LINE);
-      if (i % 5 !== 3) s.set(x + i, y + 4, LINE);
-    }
-    const crack = rng.int(9, w - 9);
-    s.line(x + crack, y, x + crack + 2, y + 4, LINE);
-    s.set(x, y + 3, LINE);
-    s.set(x + w - 1, y + 3, LINE);
-  } else {
-    // A cloud that is mostly not there.
-    inked(s, x - 3, y - 5, w + 6, 24, (m) => cloudShape(m, rng, x, y, w, 7), DIM, LINE);
-    for (let j = -6; j < 20; j++) for (let i = -4; i < w + 5; i++) {
-      const c = s.get(x + i, y + j);
-      if (c === DIM) s.set(x + i, y + j, dither(i, j, 0.5) ? FILL : CLEAR);
-      else if (c === LINE && (i + j) % 3 === 0) s.set(x + i, y + j, CLEAR);
-    }
-  }
-}
+const BRITTLE: Record<string, LedgeId> = {
+  twig: 'The woods/Twig/Crumbling', tile: 'The town/Roof tiles/Crumbling', plank: 'The town/Plank/Crumbling', wisp: 'The sky/Thin cloud/Crumbling',
+};
 
 /** The drawing made for a platform `w` wide, or the nearest there is, and how much wider it has to be. */
 function sized(w: number, sizes: readonly (readonly [number, SpriteId])[]): { id: SpriteId; wider: number } {

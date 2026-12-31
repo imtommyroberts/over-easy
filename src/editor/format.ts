@@ -19,7 +19,7 @@ export function readSprites(text: string): Entry[] {
 
 /** The same file with one picture changed. */
 export function replaceSprite(text: string, id: string, art: string): string {
-  if (!/^(?:[.#oyLFmd]+\n)+$/.test(art)) throw new Error(`Not a sprite: ${id}`);
+  if (!/^(?:[.#oyLFmdf]+\n)+$/.test(art)) throw new Error(`Not a sprite: ${id}`);
   const head = `  '${id}': \`\n`;
   const at = text.indexOf(head);
   if (at < 0) throw new Error(`${id} is not in the file any more`);

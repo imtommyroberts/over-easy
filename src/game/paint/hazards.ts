@@ -1,11 +1,11 @@
 import { clamp, easeOut, mod, Rng, TAU } from '../../engine/math.ts';
 import { DIM, FILL, GLOW, LINE, WHITE, YOLK } from '../../engine/palette.ts';
-import { CLEAR, inked, Surface } from '../../engine/surface.ts';
-import { art as sprite, stand } from '../art/art.ts';
+import { CLEAR, Surface } from '../../engine/surface.ts';
+import { art as sprite, ledge, LEDGES, lengthened, nearest, stand } from '../art/art.ts';
 import { SPARROW } from '../art/birds.ts';
 import type { Hazard, Plat, Updraft } from '../level/types.ts';
 import { beatAt, threat } from '../sim.ts';
-import { cloudShape, dither, foliage, leaf } from './kit.ts';
+import { dither, foliage } from './kit.ts';
 
 /** Seconds until a beat next comes on, or 0 while it is on. */
 const until = (h: Hazard, t: number): number => {
@@ -104,15 +104,7 @@ function spark(s: Surface, h: Hazard, t: number): void {
 
 /** A cloud in a mood. Dark right through, so it is never mistaken for the other kind. */
 export function paintStorm(s: Surface, p: Plat): void {
-  const rng = new Rng(p.id * 71 + 3);
-  const { x, y, w } = p;
-  inked(s, x - 3, y - 5, w + 6, 28, (m) => cloudShape(m, rng, x, y, w, 11), LINE, LINE);
-  s.rect(x + 3, y + 2, w - 6, 1, DIM);
-  const cx = x + w / 2;
-  for (const d of [-1, 1]) {
-    s.rect(cx + (d < 0 ? -6 : 4), y + 5, 3, 2, FILL);
-    s.line(cx + d * 3, y + 4, cx + d * 8, y + 2, FILL);
-  }
+  ledge(s, nearest(p.w, ['The sky/Storm cloud/Small', 'The sky/Storm cloud/Large']), p.x, p.y, p.w);
 }
 
 /** Warm air: wavering strokes going up, thinning out at the top. */
@@ -140,21 +132,18 @@ export function drawUpdraft(s: Surface, u: Updraft, t: number): void {
 /** A young branch. `at` gives the height of its top under each x. */
 export function drawSapling(s: Surface, p: Plat, at: (x: number) => number): void {
   const { x, w } = p;
-  const rooted = p.side === 'r';
-  const rng = new Rng(p.id * 211);
-  for (let i = 0; i < w; i++) {
-    const u = rooted ? 1 - i / w : i / w;
-    const y = Math.round(at(x + i + 0.5));
-    s.rect(x + i, y + 1, 1, 2 + Math.round((1 - u) * 2), FILL);
-    s.rect(x + i, y, 1, 2, LINE);
-    s.set(x + i, y + 3 + Math.round((1 - u) * 2), LINE);
-    if (i % 8 === 5) leaf(s, x + i, y + 5, rng.pick([1, 2, 3]), rng.chance(0.5) ? LINE : DIM);
+  const [base, below] = LEDGES['The woods/Young branch/Bending'];
+  const a = lengthened(sprite('The woods/Young branch/Bending'), w - base);
+  const left = Math.round(x + w / 2 - a.w / 2);
+  // Each column drops as far as the branch has bent under it.
+  for (let i = 0; i < a.w; i++) {
+    const top = Math.round(at(clamp(left + i, x, x + w - 1) + 0.5)) + below - a.h;
+    const from = p.side === 'r' ? a.w - 1 - i : i;
+    for (let j = 0; j < a.h; j++) {
+      const c = a.data[j * a.w + from]!;
+      if (c !== CLEAR) s.set(left + i, top + j, c);
+    }
   }
-  const tip = rooted ? x : x + w - 1;
-  const y = Math.round(at(tip));
-  // One bright bud on the end: these are the springy ones.
-  s.rect(tip - 1, y - 1, 3, 3, YOLK);
-  for (const d of [0, 1, 2]) leaf(s, tip + (rooted ? 3 : -3) * d, y + 4 + d, rooted ? 3 : 1, d % 2 ? DIM : LINE);
 }
 
 /** A shutter hinged at the wall: flat out while you can stand on it, folded up when you cannot. */
