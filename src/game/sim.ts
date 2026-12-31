@@ -646,8 +646,8 @@ export interface SimSnapshot {
   running: boolean;
   limp: boolean;
   flung: boolean;
-  wear: Float64Array;
-  gone: Uint8Array;
-  dip: Float64Array;
-  dipV: Float64Array;
+  wear: ArrayLike<number>;
+  gone: ArrayLike<number>;
+  dip: ArrayLike<number>;
+  dipV: ArrayLike<number>;
 }

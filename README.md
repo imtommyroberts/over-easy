@@ -15,8 +15,9 @@ you back to the last checkpoint. You will also fall a lot without his help.
 | Pause | Esc or P | | button, top right |
 | Sound on or off | M | | button, top right |
 
-The two buttons work with a mouse as well. Pause also offers R, which gives up on the attempt and goes back to the checkpoint. Progress and best
-time are kept in the browser.
+The two buttons work with a mouse as well. Pause also offers R, which gives up on the attempt and goes
+back to the checkpoint. Progress and best time are kept in the browser. Close the tab mid-climb and you
+come back to the same ledge with the same time left on the clock.
 
 ## Working on it
 
