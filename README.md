@@ -88,14 +88,14 @@ the birds. The level editor changes those as well.
 
 ### What is new where
 
-Each climb gets harder in three steps, with no extra checkpoints. Every step brings in one new thing,
-a bird who explains it, and then keeps it around.
+Each climb gets harder in three even steps, with no extra checkpoints. Every step brings in one new thing,
+with a sign and a bird who explains it, and keeps the ones before. The end of each climb needs all three.
 
-| | First third | Middle | Last third |
-|---|---|---|---|
-| The woods | saplings that bend under you | brambles | jays dropping acorns |
-| The town | washing lines that run | shutters that open and close | cuckoos behind little doors |
-| The sky | warm air to ride | storm clouds | falling feathers |
+| | First third | Middle | Last third | All three at once |
+|---|---|---|---|---|
+| The woods | branches that bend under you | brambles | jays dropping acorns | the canopy |
+| The town | washing lines that run | shutters that open and close | cuckoos behind little doors | the clock tower, with its great wheel |
+| The sky | warm air to ride | storm clouds | falling feathers | the last tree |
 
 `level/things.ts` lists them, `level/builder.ts` builds them, `sim.ts` has their rules and `paint/hazards.ts` draws them.
 

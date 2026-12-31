@@ -43,6 +43,14 @@ const spots = new Map<string, { n: number; px: number }>();
 const GIVE_UP = 900;
 const times: number[] = [];
 const falls: number[] = [];
+/** Times something knocked the egg off its feet, over all the runs. */
+let knocks = 0;
+const { drive } = bot;
+bot.drive = (c) => {
+  const heard = drive(c);
+  for (const e of heard) if (e.kind === 'ouch') knocks++;
+  return heard;
+};
 for (let r = 0; r < runs; r++) {
   bot.place(floor.id);
   const climber = new Climber(bot, plan);
@@ -85,7 +93,7 @@ const half = (Z * Math.sqrt((inTime * (1 - inTime)) / runs + Z ** 2 / (4 * runs 
 const pc = (f: number): string => (f * 100).toFixed(0);
 console.log(
   `S${section + 1} ${skill.name.padEnd(6)}  first-try inside 3:00 ${pc(inTime).padStart(3)}% (${pc(mid - half)}-${pc(mid + half)})   ` +
-  `fastest ${q(0)}s  median ${q(0.5)}s  p90 ${q(0.9)}s   falls/run ${(falls.reduce((a, b) => a + b, 0) / runs).toFixed(1)}`,
+  `fastest ${q(0)}s  median ${q(0.5)}s  p90 ${q(0.9)}s   falls/run ${(falls.reduce((a, b) => a + b, 0) / runs).toFixed(1)}   knocks/run ${(knocks / runs).toFixed(1)}`,
 );
 
 if (never) console.log(`  never finished: ${never} of ${runs}`);

@@ -63,11 +63,15 @@ export function paintShelf(s: Surface, p: Plat): void {
 
 /** Inside-out tree: the walls you kick between. */
 export function paintHollow(s: Surface, walls: readonly Plat[], floor: Plat | undefined): void {
-  const l = walls.find((p) => p.side === 'l');
-  const r = walls.find((p) => p.side === 'r');
-  if (l && r) {
-    const bottom = floor && floor.y > l.y ? floor.y : Math.max(l.y + l.h, r.y + r.h);
-    fill(s, 'The woods/Hollow/Inside', l.x + l.w, l.y, r.x - l.x - l.w, bottom - l.y);
+  const l = walls.filter((p) => p.side === 'l');
+  const r = walls.filter((p) => p.side === 'r');
+  if (l.length && r.length) {
+    // Gaps between one piece of wall and the next are holes to climb out of. It is all one hollow behind them.
+    const left = Math.max(...l.map((p) => p.x + p.w));
+    const top = Math.min(...walls.map((p) => p.y));
+    const deepest = Math.max(...walls.map((p) => p.y + p.h));
+    const bottom = floor && floor.y > top ? Math.max(floor.y, deepest) : deepest;
+    fill(s, 'The woods/Hollow/Inside', left, top, Math.min(...r.map((p) => p.x)) - left, bottom - top);
   }
   for (const p of walls) {
     fill(s, 'The woods/Hollow/Wall', p.x, p.y, p.w, p.h);

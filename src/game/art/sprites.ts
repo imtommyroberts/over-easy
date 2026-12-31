@@ -638,6 +638,40 @@ o##oooooo#
 ..#o#.....
 ...#......
 `,
+  // Sits on a branch and drops acorns.
+  'Birds/Jay/Watching': `
+.......y..y......
+.......yy.yy.....
+........yyyy.....
+.......#yyyy##...
+......#ooyyooo#..
+......#ooo##oo#yy
+.....##oooooo#yy.
+....#ooooooooo#..
+...#ooyyyooooo#..
+.##oyyLyyyooo#...
+#yy#yLyLyyoo#....
+#yyy#yyyyyo#.....
+.#yy.######......
+..#.....y..y.....
+`,
+  // Just before an acorn comes down.
+  'Birds/Jay/Letting go': `
+.................
+.................
+.................
+.................
+........y..y.....
+.......#yyyy.....
+.....##oyyyyy##..
+...##oooooyyooo#.
+.##oyyyooooo##oo#
+#yy#yLyyoooooooo#
+#yyy#yLyyooooo#yy
+.#yy#yyyyooo##yy.
+..##.######..y...
+........y..y.....
+`,
   // Worn by a sparrow.
   'Birds/Hats/Bowler': `
 ..###..
@@ -663,11 +697,6 @@ o##oooooo#
 .####..
 #oooo##
 #######
-`,
-  // Worn by a sparrow, which makes it a jay.
-  'Birds/Hats/Jay crest': `
-yyy
-yyy
 `,
   'Birds/Woodpecker/Resting': `
 ...yyy..
@@ -1758,16 +1787,16 @@ L#######LL.............
 `,
   // Shortened or lengthened in the middle to suit each ledge. Bends under you.
   'The woods/Young branch/Bending': `
-................................................yyy.
-..LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLyyy.
-..LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLyyy.
-..FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF..
-..FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFLLLLLLLLLLL..
-..FFFFFFFFFFFFFLLLLLLLLLLLLLLLLLLLLLLLL..........L..
-..LLLLLdLLLLLLLd.......L.......d.......L......dd..L.
-.......dd.....d.......L.........d.......L..L...dd..L
-.......d.....d.d.....L.L.........d.......L..L...dd..
-.............................................L......
+.....................................................y...
+..............................................yy....yy...
+..LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLyyy.yyy...
+..LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLyyyyyyyy.
+..FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFLyyyyyy
+..LLLLLFFFFFFFFFFFFFFFFFFFFFFFLLLLLLLLLLLLLLLLLLyyyLyyy..
+.......LLLLLLLLLLLLLLLLLLLLLLL........y......yyyyy.yyy...
+.......dd.....d...............y......yy......yyyy...yy...
+.......d.....d.d.............yy......y.......yy......y...
+.............................y...........................
 `,
   // Shortened or lengthened in the middle to suit each ledge. Breaks when you stand on it.
   'The woods/Twig/Crumbling': `
@@ -1985,18 +2014,28 @@ L
 L
 `,
   'The woods/Acorn/Falling': `
-...L...
-LLLLLLL
-LLLLLLL
-#yyyyy#
-#yyyyy#
-#yyyyy#
-#yyyyy#
-##yyy##
+....L....
+...LL....
+.LLLLLLL.
+LLdLLLdLL
+LLLLdLLLL
+#yyyyyyy#
+#yooyyyy#
+#yoyyyyy#
+#yyyyyyy#
+.#yyyyy#.
+..##y##..
 `,
   'The woods/Acorn/Crumb': `
 yy
 yy
+`,
+  // On whatever the acorns fall on, so that it shows before one does.
+  'The woods/Acorn/Where they land': `
+.......y.........
+y..LL..y...y..LL.
+yy.LLL.yy.yy.LLLy
+yyyLLyyyyyyyyyLyy
 `,
   // Stacked, so keep the top and bottom matching.
   'The woods/Distant tree/Slim': `
@@ -3831,22 +3870,108 @@ dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 `,
   // Shortened or lengthened in the middle to suit each ledge.
   'The woods/Bramble/Small': `
-y......y..
-L..y...L..
-L..L...L..
-L..L...L..
-LL..LLLL..
-.L..L..L..
-LLLLLLLLLL
+.....L....
+.L...y..L.
+.y..yy..y.
+.yy.y..yy.
+L.yyy.yy.L
+yy.yyyy.yy
+.yyy#yyyy.
+yy#yyy#yyy
+.yyy#yyyy.
+yyyyyyyyyy
 `,
   // Shortened or lengthened in the middle to suit each ledge.
   'The woods/Bramble/Large': `
-..y............
-..L...yy.y....y
-..L...LL.L....L
-LL...LLL.L.LL.L
-.L...L.L..L..L.
-LLLLLLLLLLLLLLL
+....L.....L....
+.L..y..L..y..L.
+.y.yy..y..yy.y.
+.yy.y.yyy.y.yy.
+L.yyyyy.yyyyy.L
+yy.yy#yyy#yy.yy
+.yyy#yyyyy#yyy.
+yy#yyy#yy#yy#yy
+.yyyy#yyyy#yyy.
+yy#yyyyy#yyy#yy
+yyyyyyyyyyyyyyy
+`,
+  // Stands where something new begins.
+  'The woods/Signpost/Bending branches': `
+.LLLLLLLLLLLLLLLLLLL.
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFLLLLLFFFFFFFFFFFFL
+LFFLLLLLLLLFFFFFFFFFL
+LFFFFFFFLLLLLFFFyFFFL
+LFFFFFFFFFFLLLFyyFFFL
+LFFFFyFFFFFFFLLyyyFFL
+LFFFFyFFFFFFFFyyyFFFL
+LFFyyyyyFFFFFFyyFFFFL
+LFFFyyyFFFFFFFFFFFFFL
+LFFFFyFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+.LLLLLLLLLLLLLLLLLLL.
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+`,
+  // Stands where something new begins.
+  'The woods/Signpost/Brambles': `
+.LLLLLLLLLLLLLLLLLLL.
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFLFFFFLFFFFLFFFFL
+LFFFFyFFLFyFLFFyFFFFL
+LFFFyyFFyFyFyFFyyFFFL
+LFFFyyyFyyyyyFyyyFFFL
+LFFyyFyyyFyFyyyFyyFFL
+LFFFyyyFyyyyyFyyyFFFL
+LFFyyyyyyyyyyyyyyyFFL
+LFFLLLLLLLLLLLLLLLFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+.LLLLLLLLLLLLLLLLLLL.
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+`,
+  // Stands where something new begins.
+  'The woods/Signpost/Falling acorns': `
+.LLLLLLLLLLLLLLLLLLL.
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFyFFFLFFFyFFFFFL
+LFFFFFyFFFLFFFyFFFFFL
+LFFFFFFFLLLLLFFFFFFFL
+LFFFFFyLLLLLLLyFFFFFL
+LFFFFFFLLLLLLLFFFFFFL
+LFFFFFFyyyyyyyFFFFFFL
+LFFFFFFyyyyyyyFFFFFFL
+LFFFFFFFyyyyyFFFFFFFL
+LFFFFFFFFyyyFFFFFFFFL
+LFFFFFFFFFyFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+.LLLLLLLLLLLLLLLLLLL.
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
 `,
   'The woods/Eyes in the dark/Looking left': `
 yy
@@ -4613,6 +4738,96 @@ LLLLLLLLLLLLLLLLLLLLLLLLLL
 LFFFFFFFFFFFFFFFFFFFFFFFFL
 LLLLLLLLLLLLLLLLLLLLLLLLLL
 `,
+  // Turns about its middle, with the steps on its rim.
+  'The town/Great wheel/Rim': `
+.........................................ggggg.........................................
+.................................gg......yyyyy......gg.................................
+..............................ggggg.gggggyyyyyggggg.ggggg..............................
+..............................gggggggggggyyyyyggggggggggg..............................
+.............................ggggggggggggyyyyygggggggggggg.............................
+.......................gg..ggggggggggg...yyyyy...ggggggggggg..gg.......................
+.....................gggggggggggg.........ddd.........gggggggggggg.....................
+....................gggggggggg............ddd............gggggggggg....................
+....................gggggggg........ddddddddddddddd........gggggggg....................
+....................gggggg.......dddddd...ddd...dddddd.......gggggg....................
+..................gggggg......dddd........ddd........dddd......gggggg..................
+..............g..ggggg......ddd...........ddd...........ddd......ggggg..g..............
+.............gggggggg.....ddd.............ddd.............ddd.....gggggggg.............
+............gggggggg....ddd...............ddd...............ddd....gggggggg............
+...........ggggggg.....dd.................ddd.................dd.....ggggggg...........
+............ggggg....ddd..................ddd..................ddd....ggggg............
+............gggg....dd....................ddd....................dd....gggg............
+...........gggg....dd.....................ddd.....................dd....gggg...........
+..........gggg....dd......................ddd......................dd....gggg..........
+..........gggg...dd.......................ddd.......................dd...gggg..........
+.......gggggg...dd........................ddd........................dd...gggggg.......
+......gggggg...dd.........................ddd.........................dd...gggggg......
+......ggggg....d..........................ddd..........................d....ggggg......
+.....gggggg...dd..........................ddd..........................dd...gggggg.....
+.....ggggg...dd...........................ddd...........................dd...ggggg.....
+......gggg...d............................ddd............................d...gggg......
+......ggg...dd............................ddd............................dd...ggg......
+.....gggg...d.............................ddd.............................d...gggg.....
+.....ggg...dd.............................ddd.............................dd...ggg.....
+....gggg...d..............................ddd..............................d...gggg....
+..ggggg...dd..............................ddd..............................dd...ggggg..
+..ggggg...d...............................ddd...............................d...ggggg..
+..ggggg...d...............................ddd...............................d...ggggg..
+.ggggg...dd...............................ddd...............................dd...ggggg.
+.ggggg...d................................ddd................................d...ggggg.
+...ggg...d................................ddd................................d...ggg...
+..gggg..dd................................ddd................................dd..gggg..
+..gggg..dd................................d.d................................dd..gggg..
+..ggg...dd...................................................................dd...ggg..
+..ggg...d.....................................................................d...ggg..
+..ggg...d.....................................................................d...ggg..
+gyyyyy..d.....................................................................d..yyyyyg
+gyyyyydddddddddddddddddddddddddddddddd...........ddddddddddddddddddddddddddddddddyyyyyg
+gyyyyyddddddddddddddddddddddddddddddd.............dddddddddddddddddddddddddddddddyyyyyg
+gyyyyydddddddddddddddddddddddddddddddd...........ddddddddddddddddddddddddddddddddyyyyyg
+gyyyyy..d.....................................................................d..yyyyyg
+..ggg...d.....................................................................d...ggg..
+..ggg...d.....................................................................d...ggg..
+..ggg...dd...................................................................dd...ggg..
+..gggg..dd................................d.d................................dd..gggg..
+..gggg..dd................................ddd................................dd..gggg..
+...ggg...d................................ddd................................d...ggg...
+.ggggg...d................................ddd................................d...ggggg.
+.ggggg...dd...............................ddd...............................dd...ggggg.
+..ggggg...d...............................ddd...............................d...ggggg..
+..ggggg...d...............................ddd...............................d...ggggg..
+..ggggg...dd..............................ddd..............................dd...ggggg..
+....gggg...d..............................ddd..............................d...gggg....
+.....ggg...dd.............................ddd.............................dd...ggg.....
+.....gggg...d.............................ddd.............................d...gggg.....
+......ggg...dd............................ddd............................dd...ggg......
+......gggg...d............................ddd............................d...gggg......
+.....ggggg...dd...........................ddd...........................dd...ggggg.....
+.....gggggg...dd..........................ddd..........................dd...gggggg.....
+......ggggg....d..........................ddd..........................d....ggggg......
+......gggggg...dd.........................ddd.........................dd...gggggg......
+.......gggggg...dd........................ddd........................dd...gggggg.......
+..........gggg...dd.......................ddd.......................dd...gggg..........
+..........gggg....dd......................ddd......................dd....gggg..........
+...........gggg....dd.....................ddd.....................dd....gggg...........
+............gggg....dd....................ddd....................dd....gggg............
+............ggggg....ddd..................ddd..................ddd....ggggg............
+...........ggggggg.....dd.................ddd.................dd.....ggggggg...........
+............gggggggg....ddd...............ddd...............ddd....gggggggg............
+.............gggggggg.....ddd.............ddd.............ddd.....gggggggg.............
+..............g..ggggg......ddd...........ddd...........ddd......ggggg..g..............
+..................gggggg......dddd........ddd........dddd......gggggg..................
+....................gggggg.......dddddd...ddd...dddddd.......gggggg....................
+....................gggggggg........ddddddddddddddd........gggggggg....................
+....................gggggggggg............ddd............gggggggggg....................
+.....................gggggggggggg.........ddd.........gggggggggggg.....................
+.......................gg..ggggggggggg...yyyyy...ggggggggggg..gg.......................
+.............................ggggggggggggyyyyygggggggggggg.............................
+..............................gggggggggggyyyyyggggggggggg..............................
+..............................ggggg.gggggyyyyyggggg.ggggg..............................
+.................................gg......yyyyy......gg.................................
+.........................................ggggg.........................................
+`,
   'The town/Crate/Small': `
 LLLLLLLLLLLLLLLLLLLLLLLL
 LLLLLLLLLLLLLLLLLLLLLLLL
@@ -4933,36 +5148,42 @@ LL
 ######.
 `,
   'The town/Cuckoo door/Shut': `
-LLLLLLLLLLL
-L#########L
-L#ddd#ddd#L
-L#ddd#ddd#L
-L#ddd#ddd#L
-L#ddd#ddd#L
-L#ddd#ddd#L
-L#ddd#ddd#L
-L#ddd#ddd#L
-L#ddd#ddd#L
-L#ddd#ddd#L
-L#ddd#ddd#L
-L#########L
-LLLLLLLLLLL
+.......L.......
+......LLL......
+.....LLyLL.....
+....LLyyyLL....
+...LLyyyyyLL...
+..LLLLLLLLLLL..
+.LLLLLLLLLLLLL.
+..L#########L..
+..L#yyyLyyy#L..
+..L#yyyLyyy#L..
+..L#yyyLyyy#L..
+..L#yyoLoyy#L..
+..L#yyyLyyy#L..
+..L#yyyLyyy#L..
+..L#yyyLyyy#L..
+..L#########L..
+..LLLLLLLLLLL..
 `,
   'The town/Cuckoo door/Open': `
-LLLLLLLLLLL
-L#########L
-L#########L
-L#########L
-L#########L
-L#########L
-L#########L
-L#########L
-L#########L
-L#########L
-L#########L
-L#########L
-L#########L
-LLLLLLLLLLL
+.......L.......
+......LLL......
+.....LLyLL.....
+....LLyyyLL....
+...LLyyyyyLL...
+..LLLLLLLLLLL..
+.LLLLLLLLLLLLL.
+..L#########L..
+..L#########L..
+..L#########L..
+..L#########L..
+..L#########L..
+..L#########L..
+..L#########L..
+..L#########L..
+..L#########L..
+..LLLLLLLLLLL..
 `,
   'The town/Star/Faint': `
 d
@@ -6533,8 +6754,8 @@ L...............................
   'The town/Shutter/Open': `
 LLLLLLLLLLLLLLLLLLLLLLLLLL
 LLLLLLLLLLLLLLLLLLLLLLLLLL
-LFFFdFFFdFFFdFFFdFFFdFFFFL
-LFFFdFFFdFFFdFFFdFFFdFFFFL
+L#yy#yy#yy#yy#yy#yy#yy#yyL
+L#yy#yy#yy#yy#yy#yy#yy#yyL
 LLLLLLLLLLLLLLLLLLLLLLLLLL
 .........d................
 ........d.................
@@ -6548,11 +6769,11 @@ d.........................
 `,
   // Shortened or lengthened in the middle to suit each ledge. Drawn growing from the left.
   'The town/Shutter/About to shut': `
-LLLLLLLLLLLLLLLLLLLLLLLyyy
-LLLLLLLLLLLLLLLLLLLLLLLyyy
-LFFFdFFFdFFFdFFFdFFFdFFyyy
-LFFFdFFFdFFFdFFFdFFFdFFyyy
-LLLLLLLLLLLLLLLLLLLLLLLyyy
+yyyyyyyyyyyyyyyyyyyyyyyyyy
+yyyyyyyyyyyyyyyyyyyyyyyyyy
+y#oo#oo#oo#oo#oo#oo#oo#ooy
+y#oo#oo#oo#oo#oo#oo#oo#ooy
+yyyyyyyyyyyyyyyyyyyyyyyyyy
 .........d................
 ........d.................
 .......d..................
@@ -6564,36 +6785,114 @@ LLLLLLLLLLLLLLLLLLLLLLLyyy
 d.........................
 `,
   'The town/Shutter/Shut': `
-ddddd
-dFFFd
-dFFFd
-dFFFd
-ddddd
-dFFFd
-dFFFd
-dFFFd
-ddddd
-dFFFd
-dFFFd
-dFFFd
-ddddd
-dFFFd
-dFFFd
-dFFFd
-ddddd
-dFFFd
-dFFFd
-dFFFd
-ddddd
-dFFFd
-dFFFd
-dFFFd
-dFFFd
-ddddd
+LLLLL
+LyyyL
+LyyyL
+L###L
+LyyyL
+LyyyL
+L###L
+LyyyL
+LyyyL
+L###L
+LyyyL
+LyyyL
+L###L
+LyyyL
+LyyyL
+L###L
+LyyyL
+LyyyL
+L###L
+LyyyL
+LyyyL
+L###L
+LyyyL
+LyyyL
+L###L
+LLLLL
 `,
   // Shortened or lengthened in the middle to suit each ledge. Drawn growing from the left.
   'The town/Shutter/Where it will be': `
-dd..dd..dd..dd..dd..dd..dd
+gg..gg..gg..gg..gg..gg..gg
+`,
+  // Stands where something new begins.
+  'The town/Signpost/Running lines': `
+.LLLLLLLLLLLLLLLLLLL.
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFyFFFFyFFFFFFL
+LFFFFFFFyyFFFyyFFFFFL
+LFFFFyyyyyyFFyyyFFFFL
+LFFFFFFFyyFFFyyFFFFFL
+LFFFFFFFyFFFFyFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFLLLLLLLLLLLLLLLFFL
+LFFFFLLLFFLLLFFLFFFFL
+LFFFFLLLFFLLLFFLFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+.LLLLLLLLLLLLLLLLLLL.
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+`,
+  // Stands where something new begins.
+  'The town/Signpost/Shutters': `
+.LLLLLLLLLLLLLLLLLLL.
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFLyyyLFFFFFyyFFFFFL
+LFFLyyyLFFFFyyyyFFFFL
+LFFLLLLLFFFFFFyyFFFFL
+LFFLyyyLFFFFFFyyFFFFL
+LFFLyyyLFFFFFyyFFFFFL
+LFFLLLLLFFFFyyFFFFFFL
+LFFLFFFFFFFFFFFFFFFFL
+LFFLLLLLLLLLLLLLLFFFL
+LFFLyyLyyLyyLyyLLFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+.LLLLLLLLLLLLLLLLLLL.
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+`,
+  // Stands where something new begins.
+  'The town/Signpost/Cuckoos': `
+.LLLLLLLLLLLLLLLLLLL.
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFLLLLLLFFyFyFFFFFFL
+LFFLFFFFFFFyyyFFFFFFL
+LFFLFFFFFyyyyyyFFFFFL
+LFFLFFFFyyyy#yyLLFFFL
+LFFLLLLLyyyyyyyLLLFFL
+LFFLFFFFyyyyyyyLLFFFL
+LFFLFFFFFyyyyyyFFFFFL
+LFFLFFFFFFFyyyFFFFFFL
+LFFLLLLLLFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+.LLLLLLLLLLLLLLLLLLL.
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
 `,
   'The town/Seed stall/Table': `
 ....LL..............................................LL....
@@ -7148,9 +7447,15 @@ LyyyyyyyyL
 .LLyyyyLL.
 ...LLLL...
 `,
+  // Points the way the line runs.
   'The town/Washing line/Peg': `
-yyy
-yyy
+yy...
+.yy..
+..yy.
+...yy
+..yy.
+.yy..
+yy...
 `,
   // Laid end to end, so keep the left and right edges matching.
   'The town/Wire/Cable': `
@@ -8581,14 +8886,15 @@ d
 d
 `,
   'The sky/Feather/Falling': `
-..LLLLLLLLLLLLLLLLLLLLLLLLLLL...
+..........................yy....
+..LLLLLLLLLLLLLLLLLLLLLLLyyyLL..
 ..LLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
-..LLoooodooooodooooodooooLLLL...
-....LLoodooooodooooodooLL.......
-......LodooooodooooodoL.........
-.......LLooooodoooooLL..........
-.........LLooodooLLL............
-...........LLLLLL...............
+...LLooyoooyoooyoooyoooyyyLLL...
+....LLooyoooyoooyoooyooyyLL.....
+.....LLooyoooyoooyoooyyLL.......
+......LLLoyoooyoooyyyLLL........
+.........LLLLyooyyLLLL..........
+.............LLLLL..............
 `,
   // The front of the bowl. The egg sits behind it.
   'The sky/Nest/Home': `
@@ -9385,17 +9691,14 @@ g.g.g.g.
 g.g.g.g.
 ...g...g
 `,
-  // Wavers as it goes up.
+  // Goes up, wavering, to show which way the air blows.
   'The sky/Warm air/Rising streak': `
-oo
-oo
-oo
-oo
-oo
-oo
-oo
-oo
-oo
+...yy...
+..yyyy..
+.yyooyy.
+yyo..oyy
+yo....oy
+o......o
 `,
   // Stacked, so keep the top and bottom matching.
   'The sky/Warm air/Edge': `
@@ -9497,6 +9800,84 @@ y.
 y.
 .y
 .y
+`,
+  // Stands where something new begins.
+  'The sky/Signpost/Warm air': `
+.LLLLLLLLLLLLLLLLLLL.
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFyFFFFFFFFFL
+LFFFFFFFFyyyFFFFFFFFL
+LFFFFFFFyyyyyFFFFFFFL
+LFFFFFFyyFyFyyFFFFFFL
+LFFFFFFFFFyFFFFFFFFFL
+LFFFFLFFLFyFLFFLFFFFL
+LFFFLFFLFFyFFLFFLFFFL
+LFFFFLFFLFyFLFFLFFFFL
+LFFFLFFLFFyFFLFFLFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+.LLLLLLLLLLLLLLLLLLL.
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+`,
+  // Stands where something new begins.
+  'The sky/Signpost/Storm clouds': `
+.LLLLLLLLLLLLLLLLLLL.
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFLLLLFLLLFFFFFFL
+LFFFFLLLLLLLLLLLFFFFL
+LFFFLLLLLLLLLLLLLFFFL
+LFFFFLLLLLLLLLLLFFFFL
+LFFFFFFFFyyyFFFFFFFFL
+LFFFFFFFyyyFFFFFFFFFL
+LFFFFFFyyyyyFFFFFFFFL
+LFFFFFFFFyyFFFFFFFFFL
+LFFFFFFFyyFFFFFFFFFFL
+LFFFFFFFyFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+.LLLLLLLLLLLLLLLLLLL.
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+`,
+  // Stands where something new begins.
+  'The sky/Signpost/Falling feathers': `
+.LLLLLLLLLLLLLLLLLLL.
+LFFFFFFFFFFFFFFFFFFFL
+LFFLLLLLLLLLLLLLFFFFL
+LFFFLLyyLyyLyyLLLFFFL
+LFFFFLLyyLyyLyLFFFFFL
+LFFFFFFLLLLLLFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFyFFFyFFFFFyFFFFL
+LFFFFyFFFyFFFFFyFFFFL
+LFFyyyyyyyyyFyyyyyFFL
+LFFFyyyFyyyFFFyyyFFFL
+LFFFFyFFFyFFFFFyFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+.LLLLLLLLLLLLLLLLLLL.
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
+.........LFL.........
 `,
 
   'The sky/Distant peak/Snowy': `

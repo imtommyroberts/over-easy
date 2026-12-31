@@ -11,17 +11,17 @@ export type ClimbKey = keyof typeof LAYOUT;
  * works on them: players see the ones in `text.ts`.
  */
 export const CLIMBS: readonly { key: ClimbKey; name: string; height: number; spawnX: number; walled: boolean }[] = [
-  { key: 'woods', name: 'The woods', height: 1710, spawnX: 70, walled: true },
-  { key: 'town', name: 'The town', height: 2000, spawnX: 60, walled: true },
-  { key: 'sky', name: 'The sky', height: 2100, spawnX: 70, walled: false },
+  { key: 'woods', name: 'The woods', height: 2140, spawnX: 70, walled: true },
+  { key: 'town', name: 'The town', height: 2400, spawnX: 60, walled: true },
+  { key: 'sky', name: 'The sky', height: 2310, spawnX: 70, walled: false },
 ];
 
 export const readLayout = (layout: Record<ClimbKey, string>): Line[][] => CLIMBS.map((c, i) => readClimb(layout[c.key], i));
 
-export function buildLevel(climbs: readonly (readonly Line[])[] = readLayout(LAYOUT)): Level {
+export function buildLevel(climbs: readonly (readonly Line[])[] = readLayout(LAYOUT), heights: readonly number[] = CLIMBS.map((c) => c.height)): Level {
   const b = new Builder();
   CLIMBS.forEach((c, i) => {
-    b.section(c.height, c.spawnX, c.walled);
+    b.section(heights[i]!, c.spawnX, c.walled);
     for (const t of climbs[i]!) if (isThing(t)) KINDS.get(t.look)!.build(b, t);
   });
   b.finish('nest', 128, 64);

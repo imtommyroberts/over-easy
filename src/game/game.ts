@@ -909,7 +909,7 @@ export class Game {
     for (const u of this.level.updrafts) if (u.y0 < seenBottom && u.y1 > seenTop) drawUpdraft(world, u, this.t);
     for (const p of this.level.plats) {
       const y = this.sim.py[p.id]!;
-      if (y > seenBottom + 30 || y < seenTop - 90) continue;
+      if (y > seenBottom + 60 || y < seenTop - 90) continue;
       if (p.kind !== 'still') this.props.draw(world, p, this.t);
     }
     for (const q of this.level.hazards) if (q.y < seenBottom && q.y + q.h + q.drop > seenTop) drawHazard(world, q, this.sim.t);

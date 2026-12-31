@@ -2,7 +2,7 @@ import { clamp, easeOut, mod, Rng, TAU } from '../../engine/math.ts';
 import { CLEAR, Surface } from '../../engine/surface.ts';
 import { art, faded, fill, heightened, ledge, LEDGES, lengthened, nearest, row, stand } from '../art/art.ts';
 import type { SpriteId } from '../art/art.ts';
-import { SPARROW } from '../art/birds.ts';
+import { JAY } from '../art/birds.ts';
 import { FIELD } from '../level/types.ts';
 import type { Hazard, Plat, Updraft } from '../level/types.ts';
 import { beatAt, threat } from '../sim.ts';
@@ -34,9 +34,10 @@ function acorn(s: Surface, h: Hazard, t: number): void {
   const tip = right ? cx - 7 : cx + 7;
   ledge(s, 'The woods/Jay branch/Not for standing on', right ? tip : 0, h.y - 5, right ? FIELD - tip : tip, right);
   const ducking = wait > 0 && wait < 0.55;
-  const jay = ducking && (t * 14) % 2 < 1 ? SPARROW.peck : SPARROW.stand;
-  s.blit(jay, cx - jay.w / 2 + (right ? 3 : -3), h.y - 5 - jay.h + 1, { flip: right });
-  stand(s, 'Birds/Hats/Jay crest', cx + (right ? 2.5 : -2.5), h.y - 15, { flip: right });
+  const jay = ducking && (t * 14) % 2 < 1 ? JAY.drop : JAY.watch;
+  s.blit(jay, cx - jay.w / 2 + (right ? 5 : -5), h.y - 5 - jay.h + 1, { flip: right });
+  // Old shells, so it is clear where not to stand before the first one lands.
+  stand(s, 'The woods/Acorn/Where they land', cx + 0.5, h.y + h.drop + 8);
   if (ducking) return nut(s, cx, h.y - 3);
   const fallen = threat(h, t);
   if (fallen >= 0) return nut(s, cx, h.y + fallen + 4);
@@ -46,7 +47,7 @@ function acorn(s: Surface, h: Hazard, t: number): void {
 }
 
 function nut(s: Surface, cx: number, cy: number): void {
-  stand(s, 'The woods/Acorn/Falling', cx + 0.5, cy + 4);
+  stand(s, 'The woods/Acorn/Falling', cx + 0.5, cy + 5);
 }
 
 function cuckoo(s: Surface, h: Hazard, t: number): void {
@@ -103,10 +104,10 @@ export function drawUpdraft(s: Surface, u: Updraft, t: number): void {
   fill(shaft, 'The sky/Warm air/Shimmer', 0, 0, wide, tall, 0, Math.floor(t * 40));
   faded(s, shaft, u.x0, u.y0, (y) => Math.min(1, (y + 14) / 60));
   const stroke = art('The sky/Warm air/Rising streak');
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < tall / 14; i++) {
     const up = mod(t * (62 + (i % 3) * 14) + i * tall * 0.618, tall);
-    const x = u.x0 + 4 + mod(i * 0.382, 1) * (wide - 6) - stroke.w / 2;
-    const len = up > tall * 0.8 ? Math.ceil(stroke.h / 2) : stroke.h;
+    const x = u.x0 + 4 + mod(i * 0.7549, 1) * (wide - 6) - stroke.w / 2;
+    const len = Math.min(stroke.h, Math.ceil(tall - up));
     for (let j = 0; j < len; j++) {
       const y = u.y1 - up + j;
       if (y >= u.y1) break;
