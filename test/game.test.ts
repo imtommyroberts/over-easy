@@ -6,6 +6,7 @@ import { SKILLS } from '../tools/bot.ts';
 import { press, quiet, run, still } from '../tools/shot.ts';
 import { emptySave, Game } from '../src/game/game.ts';
 import type { Save } from '../src/game/game.ts';
+import { cornerButtonAt } from '../src/game/hud.ts';
 import { SECTION_SECONDS } from '../src/game/tuning.ts';
 
 /** Opens the game as a browser would, with storage that outlives each visit. */
@@ -228,4 +229,14 @@ test('the whole game can be finished, in time, by something with no idea what a 
   for (const s of r.spare) assert.ok(s > 0, `finished with ${s}s to spare`);
   assert.equal(r.heard.filter((h) => /^Well done/.test(h)).length, 3, 'a bird says well done at every checkpoint');
   assert.match(r.heard[r.heard.length - 1]!, /hatching/);
+});
+
+test('the corner buttons are where they are drawn, and pause is only there mid-climb', () => {
+  for (const w of [230, 384, 636]) {
+    assert.equal(cornerButtonAt(w, w - 17, 16, true), 'mute');
+    assert.equal(cornerButtonAt(w, w - 43, 16, true), 'pause');
+    assert.equal(cornerButtonAt(w, w - 43, 16, false), null);
+    assert.equal(cornerButtonAt(w, w / 2, 16, true), null, 'the clock is not a button');
+    assert.equal(cornerButtonAt(w, w - 17, 60, true), null, 'below the buttons is for jumping');
+  }
 });

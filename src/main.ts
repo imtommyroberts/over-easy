@@ -5,7 +5,8 @@ import { MUSIC_LEVEL, Synth } from './engine/synth.ts';
 import { BOARD_URL, OnlineBoard } from './game/board.ts';
 import { emptySave, Game } from './game/game.ts';
 import type { Outside, Save } from './game/game.ts';
-import { THUMB_SPLIT } from './game/hud.ts';
+import { cornerButtonAt, THUMB_SPLIT } from './game/hud.ts';
+import type { CornerButton } from './game/hud.ts';
 import { chirp, Jukebox, playSound } from './game/sound.ts';
 import { DT } from './game/tuning.ts';
 
@@ -117,12 +118,17 @@ const pause = (on: boolean): void => {
   input.letGo();
 };
 
+const toggleSound = (): void => {
+  speakers.mute(!speakers.muted);
+  game.note(speakers.muted ? 'Sound off' : 'Sound on');
+};
+/** The corner button under a point given as fractions of the screen. */
+const buttonAt = (x: number, y: number): CornerButton | null => cornerButtonAt(display.view.w, x * display.view.w, y * display.view.h, game.mode === 'play');
+
 input.onWake = () => speakers.wake();
 input.onKey = (code) => {
-  if (code === 'KeyM') {
-    speakers.mute(!speakers.muted);
-    game.note(speakers.muted ? 'Sound off' : 'Sound on');
-  } else if (code === 'Escape' || code === 'KeyP') pause(!game.paused);
+  if (code === 'KeyM') toggleSound();
+  else if (code === 'Escape' || code === 'KeyP') pause(!game.paused);
   else if (game.paused && (code === 'Space' || code === 'Enter')) pause(false);
   else if (code === 'KeyR' && game.paused) {
     game.retry();
@@ -143,6 +149,10 @@ const placeField = (): void => {
 };
 
 input.onTap = (x, y) => {
+  const button = buttonAt(x, y);
+  if (button === 'mute') toggleSound();
+  else if (button === 'pause') pause(!game.paused);
+  if (button) return true;
   if (game.finale) {
     game.finale.tap(x * display.view.w, y * display.view.h);
     // Phones only bring up the keyboard during the tap itself, so do not wait for the next frame.
@@ -160,6 +170,9 @@ input.onTap = (x, y) => {
   }
   return false;
 };
+canvas.addEventListener('pointermove', (e) => {
+  canvas.style.cursor = buttonAt(e.clientX / window.innerWidth, e.clientY / window.innerHeight) ? 'pointer' : '';
+});
 // The clock should not run while nobody is looking.
 window.addEventListener('blur', () => pause(true));
 document.addEventListener('visibilitychange', () => {
@@ -184,6 +197,7 @@ function frame(now: number): void {
   input.poll();
   game.device = input.device;
   game.thumbs = input.device === 'touch' ? input.thumbs : null;
+  game.muted = speakers.muted;
   game.focused = document.hasFocus();
   // Pads have no key events, so their button has to be noticed here.
   if (game.paused && input.device === 'pad' && input.take().pressed) pause(false);
