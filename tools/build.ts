@@ -1,0 +1,50 @@
+/**
+ * Bundles the game into one HTML file with no dependencies: double-click it, email it, host it.
+ * Each module becomes a function that returns its exports, in dependency order. Names and layout
+ * are left alone, so the output is still readable.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import { dirname, join, relative } from 'node:path';
+
+const root = join(import.meta.dirname, '..');
+const done = new Map<string, string>();
+const open = new Set<string>();
+const order: string[] = [];
+
+function visit(file: string): string {
+  const id = relative(join(root, 'src'), file);
+  if (done.has(id)) return id;
+  if (open.has(id)) throw new Error(`Import cycle through ${id}`);
+  open.add(id);
+  const names: string[] = [];
+  const code = stripTypeScriptTypes(readFileSync(file, 'utf8'))
+    .replace(/^import\s+(?:\*\s+as\s+(\w+)|\{([^}]*)\})\s+from\s+'(\.[^']+)';?/gm, (_m, star: string | undefined, list: string | undefined, from: string) => {
+      const dep = JSON.stringify(visit(join(dirname(file), from)));
+      if (star) return `const ${star} = $[${dep}];`;
+      const parts = list!.split(',').map((s) => s.trim()).filter(Boolean).map((s) => s.replace(/\s+as\s+/, ': '));
+      return parts.length ? `const { ${parts.join(', ')} } = $[${dep}];` : '';
+    })
+    .replace(/^export\s+\{([^}]*)\};?/gm, (_m, list: string) => {
+      names.push(...list.split(',').map((s) => s.trim()).filter(Boolean));
+      return '';
+    })
+    .replace(/^export\s+((?:async\s+)?(?:function|class|const|let)\*?\s+(\w+))/gm, (_m, decl: string, name: string) => {
+      names.push(name);
+      return decl;
+    });
+  if (/^\s*(import|export)\b/m.test(code)) throw new Error(`Unhandled import or export in ${id}`);
+  // Stripping types leaves the gaps where they were; close them up.
+  const tidy = code.split('\n').map((l) => l.trimEnd()).filter((l, i, a) => l || a[i - 1]).join('\n').trim();
+  done.set(id, `// ${id}\n$[${JSON.stringify(id)}] = (() => {\n${tidy}\nreturn { ${[...new Set(names)].join(', ')} };\n})();\n`);
+  open.delete(id);
+  order.push(id);
+  return id;
+}
+
+visit(join(root, 'src/main.ts'));
+const script = `const $ = {};\n${order.map((id) => done.get(id)).join('\n')}`.replaceAll('</script', '<\\/script');
+const page = readFileSync(join(root, 'index.html'), 'utf8').replace(/<script type="module" src="[^"]*"><\/script>/, () => `<script type="module">\n${script}</script>`);
+mkdirSync(join(root, 'dist'), { recursive: true });
+writeFileSync(join(root, 'dist/index.html'), page);
+console.log(`dist/index.html  ${order.length} modules  ${(page.length / 1024).toFixed(0)} KB`);

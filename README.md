@@ -1,0 +1,55 @@
+# Over Easy
+
+A climbing game about an egg. You fell out of the nest. The nest is a very long way up, everybody
+who lives in between can fly, and you cannot.
+
+Three climbs, three minutes each: the woods, the town, the sky. Run out of time and the stork carries
+you back to the last checkpoint. You will also fall a lot without his help.
+
+**Play it:** https://imtommyroberts.github.io/over-easy/
+
+| | Keys | Pad | Touch |
+|---|---|---|---|
+| Run | ← → or A D | stick or d-pad | left thumb |
+| Jump, hold to go higher | Space, ↑, W, Z, X, K | A or B | right thumb |
+| Pause | Esc or P | | |
+| Sound on or off | M | | |
+
+Pause also offers R, which gives up on the attempt and goes back to the checkpoint. Progress and best
+time are kept in the browser.
+
+## Working on it
+
+Needs Node 22.18 or newer and nothing else: Node runs the TypeScript directly, and the bundler is
+fifty lines in `tools/`.
+
+```bash
+npm run dev      # http://localhost:5173, reloads as you save
+npm test         # feel of the jump, rules of the game, and a robot that plays it start to finish
+npm run build    # writes dist/index.html
+```
+
+Every push to `main` runs the tests and, if they pass, updates the live game a minute or so later.
+
+### Where things are
+
+- `src/engine/` knows nothing about eggs: indexed-colour drawing, layers, input, sound synthesis.
+- `src/game/tuning.ts` is every number that decides how it feels. Start here.
+- `src/game/level/` is the three climbs, one file each. Heights are measured up from the section floor.
+- `src/game/sim.ts` is the physics: a fixed 120 steps a second, no drawing, fully deterministic.
+- `src/game/game.ts` is the running order: title, fall, owl, climb, checkpoint, stork, home.
+- `src/game/script.ts` is everything the birds say.
+- `src/game/palettes.ts` is the colours: eight or so per section, swapped as you arrive.
+
+### Is it still possible?
+
+After moving a platform, ask the robots. They play badly on purpose.
+
+```bash
+node tools/playtest.ts 1 novice      # section 0-2; novice, decent or expert
+node tools/plan.ts plan.png 1        # the section as a diagram
+node tools/strip.ts town.png 1 0     # the section as it looks
+node tools/feel.ts                   # jump height, air time, reach, stopping distance
+```
+
+A full-height jump clears 46 pixels, so keep steps to about 32 up with a gap under 45 across.
