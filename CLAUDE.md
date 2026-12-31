@@ -25,6 +25,9 @@ Everything else was the first agent's choice and is open to change: the title, t
 - World y points down; level files give heights up from the section floor. The field is 320 wide.
 - `sim.ts` must stay deterministic and free of drawing. `Math.random` is for visuals and sound only.
 - Whoever calls `sim.step` must empty `sim.events`. `Game.update` does.
+- Hazards, shutters and feathers run on `sim.t`. Draw them with that clock, not the game's own, or what the player sees is not what hits them.
+- Never make a crumbling ledge the only place to wait for something timed. The player has to be able to stand still and watch first.
+- A chain of falling feathers must start its descent out of reach of everything but the ledge meant to board it, or people get on one that is already too low.
 - Colours are palette slots, not RGB. `LINE` is pale at night and dark by day; `BLACK` is always dark. Outline with `LINE` anything that must show in every section.
 - Do not put a compressor on the audio output. It flattened the jump sound to a quarter of its level. Loudness is set in the `MIX` table in `sound.ts`.
 - Times on the leaderboard are only comparable on the same climb. When a change to the levels or `tuning.ts` makes climbing noticeably faster or slower, add one to `COURSE` in `src/game/board.ts`, which starts a fresh board.
@@ -34,8 +37,8 @@ Everything else was the first agent's choice and is open to change: the title, t
 ## Checking a change
 
 - Always `npm test`. It includes a robot finishing the whole game.
-- Levels or `tuning.ts`: also run `tools/playtest.ts` for each section and skill. Baseline share of runs inside 3:00: novice 100 / 100 / 93%, decent and expert 100% throughout. Baseline median seconds: novice 75 / 69 / 110, decent 54 / 51 / 74, expert 47 / 43 / 62.
-- The medians are the finer measure: over 4 seeds they moved by 6 s at most. Before believing a small change, run a second seed (fifth argument). `ROBOT STUCK` means the result is about the robot, not the level: fix `tools/bot.ts`.
+- Levels or `tuning.ts`: also run `tools/playtest.ts` for each section and skill. Baseline share of runs inside 3:00: novice about 88 / 95 / 77%, decent and expert 100% throughout. Baseline median seconds: novice 107 / 92 / 137, decent 62 / 60 / 81, expert 49 / 48 / 62.
+- Over 4 seeds, novice shares moved by 6 points at most, novice medians by 13 s and the others by 7 s. Before believing a smaller change, run more seeds (fifth argument). `ROBOT STUCK` means the result is about the robot, not the level: fix `tools/bot.ts`.
 - Visuals: `tools/scenes.ts <dir>` photographs the checkpoints, stork and ending without a browser; `tools/strip.ts` draws a section. Look at the images.
 
 ## Not yet known

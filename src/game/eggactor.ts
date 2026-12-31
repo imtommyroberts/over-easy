@@ -51,6 +51,7 @@ export class EggActor {
         this.wince = k > 0.75 ? 0.12 : 0;
         break;
       }
+      case 'ouch': this.squash.pos = -0.3; this.squash.vel = 6; this.wince = 0.4; this.flip(-e.face); break;
       case 'splat': this.squash.pos = -0.42; this.squash.vel = 0; break;
       case 'scramble': this.lift = clamp(before.y - ev.y, 0, 9); this.squash.vel += 2; break;
       default:

@@ -1,10 +1,11 @@
-import { clamp, Rng, TAU } from '../../engine/math.ts';
+import { clamp, mod, Rng, TAU } from '../../engine/math.ts';
 import { BLACK, DIM, FILL, LINE, WHITE, YOLK } from '../../engine/palette.ts';
 import { CLEAR, inked, Surface } from '../../engine/surface.ts';
 import { drawGoose, GOOSE_X, GOOSE_Y } from '../art/birds.ts';
 import type { Plat } from '../level/types.ts';
 import type { Sim } from '../sim.ts';
 import { CRUMBLE } from '../tuning.ts';
+import { drawFeather, drawSapling, drawShutter } from './hazards.ts';
 import { cloudShape, dither, foliage, grain, leaf } from './kit.ts';
 
 /** Everything that moves, sags, squashes or falls apart, drawn fresh each frame in world space. */
@@ -42,6 +43,9 @@ export class Props {
     const y = Math.round(this.sim.py[p.id]!);
     switch (p.look) {
       case 'twig': case 'tile': case 'plank': case 'wisp': return this.brittle(s, p, t);
+      case 'sapling': return drawSapling(s, p, (at) => this.sim.topAt(p, at));
+      case 'shutter': return drawShutter(s, p, this.sim.t);
+      case 'feather': return drawFeather(s, p, x, y, this.sim.t);
       case 'cap': return cap(s, x, y, p.w, this.give(p, t));
       case 'awning': return awning(s, x, y, p.w, this.give(p, t));
       case 'bell': return bell(s, x, y, p.w, this.give(p, t));
@@ -85,8 +89,9 @@ export class Props {
 
   private washing(s: Surface, p: Plat, t: number): void {
     const rng = new Rng(p.id * 53);
+    const span = p.w - 26;
     for (let i = 14; i < p.w - 12; i += rng.int(15, 24)) {
-      const x = p.x + i;
+      const x = p.x + 14 + mod(i - 14 + p.run * this.sim.t, span);
       const y = Math.round(this.sim.topAt(p, x)) + 2;
       const swing = Math.sin(t * 1.7 + i * 0.4) * 1.2;
       garment(s, rng.int(0, 4), x, y, swing);
@@ -95,13 +100,29 @@ export class Props {
       const y = Math.round(this.sim.topAt(p, p.x + i + 0.5));
       s.rect(p.x + i, y, 1, 2, LINE);
     }
+    if (p.run) this.pulleys(s, p);
   }
 
   private wire(s: Surface, p: Plat): void {
     for (let i = 0; i < p.w; i++) {
       const y = Math.round(this.sim.topAt(p, p.x + i + 0.5));
       s.set(p.x + i, y, LINE);
-      if (i % 9 < 2) s.set(p.x + i, y + 1, LINE);
+      if (mod(i - p.run * this.sim.t, 9) < 2) s.set(p.x + i, y + 1, LINE);
+    }
+    if (p.run) this.pulleys(s, p);
+  }
+
+  /** The wheels at either end of a line that runs, and bright pegs going the way it goes. */
+  private pulleys(s: Surface, p: Plat): void {
+    const turn = (p.run * this.sim.t) / 5;
+    for (const x of [p.x, p.x + p.w]) {
+      s.disc(x, p.y + 3, 5, LINE);
+      s.disc(x, p.y + 3, 4, YOLK);
+      s.line(x - Math.cos(turn) * 3, p.y + 3 - Math.sin(turn) * 3, x + Math.cos(turn) * 3, p.y + 3 + Math.sin(turn) * 3, BLACK);
+    }
+    for (let i = 0; i < p.w - 14; i += 21) {
+      const x = p.x + 7 + mod(i + p.run * this.sim.t, p.w - 14);
+      s.rect(x, Math.round(this.sim.topAt(p, x)), 3, 2, YOLK);
     }
   }
 }

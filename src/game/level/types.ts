@@ -1,4 +1,11 @@
-export type PlatKind = 'still' | 'crumble' | 'bounce' | 'rope' | 'mover';
+export type PlatKind = 'still' | 'crumble' | 'bounce' | 'rope' | 'mover' | 'bend' | 'timed';
+
+/** On for the first `on` of every period (a fraction), off for the rest. */
+export interface Beat {
+  period: number;
+  phase: number;
+  on: number;
+}
 
 /** Where a moving platform is, as a pure function of time. */
 export type Path =
@@ -7,7 +14,9 @@ export type Path =
   /** Flies one way and wraps round between x0 and x1, gaining `climb` over the crossing. */
   | { kind: 'loop'; x0: number; x1: number; speed: number; bob: number; climb: number }
   /** Rises by `rise`, waits, comes back, waits. */
-  | { kind: 'lift'; rise: number; period: number; phase: number };
+  | { kind: 'lift'; rise: number; period: number; phase: number }
+  /** Drifts down by `drop`, swaying `ax` either side, then starts again at the top. */
+  | { kind: 'fall'; drop: number; ax: number; period: number; phase: number };
 
 export interface Plat {
   id: number;
@@ -25,8 +34,12 @@ export interface Plat {
   section: number;
   /** Launch speed for `bounce`. */
   power: number;
-  /** How far a `rope` hangs in the middle. */
+  /** How far a `rope` hangs in the middle, or the tip of a `bend` gives way. */
   sag: number;
+  /** Pulls whoever stands on it along at this speed. */
+  run: number;
+  /** When a `timed` platform is there to stand on. */
+  beat: Beat | null;
   path: Path | null;
   /** Reaching this platform completes section `goal`. */
   goal: number;
@@ -43,6 +56,32 @@ export interface Wind {
   phase: number;
 }
 
+/** Something that knocks the egg flying. A box, live only on its beat. */
+export interface Hazard {
+  id: number;
+  look: 'bramble' | 'acorn' | 'cuckoo' | 'spark';
+  section: number;
+  /** Top-left corner and size, y down. An acorn's box is where it starts from. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Which way it shoves: -1, 1, or 0 for away from its middle. */
+  dir: number;
+  beat: Beat | null;
+  /** How far it falls, gathering speed, while its beat is on. */
+  drop: number;
+}
+
+/** A column of warm air that carries a jumping egg up. */
+export interface Updraft {
+  x0: number;
+  x1: number;
+  /** Top and bottom, y down. */
+  y0: number;
+  y1: number;
+}
+
 export interface Section {
   name: string;
   /** Floor and finish heights, y down (so `top` is smaller). */
@@ -54,6 +93,8 @@ export interface Section {
 export interface Level {
   plats: Plat[];
   winds: Wind[];
+  hazards: Hazard[];
+  updrafts: Updraft[];
   sections: Section[];
 }
 

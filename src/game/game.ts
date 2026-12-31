@@ -19,12 +19,13 @@ import { FIELD } from './level/types.ts';
 import type { Section } from './level/types.ts';
 import { MARGIN } from './level/builder.ts';
 import { PALETTES } from './palettes.ts';
+import { drawHazard, drawUpdraft } from './paint/hazards.ts';
 import { Props } from './paint/props.ts';
 import { FAR_RATE, NEAR_RATE, paintScenery } from './paint/scenery.ts';
 import { CLOCK_FACE } from './paint/town.ts';
 import * as script from './script.ts';
 import type { Device } from './script.ts';
-import { Sim, windAt } from './sim.ts';
+import { Sim, threat, windAt } from './sim.ts';
 import type { Controls, Egg, SimEvent } from './sim.ts';
 import { bubble, Talk } from './talk.ts';
 import type { Speaker, Voice } from './talk.ts';
@@ -33,7 +34,8 @@ import { DT, SECTION_SECONDS } from './tuning.ts';
 export type SoundName =
   | 'jump' | 'kick' | 'land' | 'splat' | 'step' | 'bounce' | 'bell' | 'shake' | 'crumble' | 'mend' | 'scramble'
   | 'flutter' | 'knock' | 'goal' | 'swell' | 'crow' | 'timeout' | 'flap' | 'grab' | 'drop' | 'tick' | 'page'
-  | 'crack' | 'hatch' | 'home' | 'pop' | 'honk' | 'rope' | 'start';
+  | 'crack' | 'hatch' | 'home' | 'pop' | 'honk' | 'rope' | 'start'
+  | 'ouch' | 'shutter' | 'acorn' | 'cuckoo' | 'crackle' | 'zap' | 'lift';
 
 /** What the game needs from the outside world. The tests pass in a silent one. */
 export interface Outside {
@@ -127,6 +129,8 @@ export class Game {
   private areaAge = 99;
   private flag = [0, 0];
   private lastTick = 0;
+  private live = new Set<number>();
+  private wasAloft = false;
   private rideFrom = { x: 0, y: 0 };
   private stork = { x: 0, y: 0, dir: 1, on: false, leaving: 0, flap: 0, holding: false, better: false };
   private hatch = { step: 0, t: 0 };
@@ -594,6 +598,7 @@ export class Game {
     this.areaAge += DT;
     if (this.heckler && (this.heckler.age += DT) > 3) this.heckler = null;
     this.ambience();
+    this.warnings();
     this.cast.update(DT, this.t, this.egg.x, this.egg.y, this.mode === 'play' && this.sim.egg.ground >= 0);
     this.dust.update(DT);
     this.moveCamera();
@@ -650,6 +655,17 @@ export class Game {
         if (p.look === 'bell' && !this.calm) this.freeze = 0.07;
         break;
       }
+      case 'ouch':
+        this.out.play('ouch');
+        this.kickCamera(0.35);
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * TAU;
+          this.dust.add({ x: ev.x, y: ev.y, vx: Math.cos(a) * 85, vy: Math.sin(a) * 85, drag: 4, life: 0.35, size: 3, colour: i % 2 ? YOLK : LINE, front: true });
+        }
+        break;
+      case 'open': case 'shut':
+        if (Math.abs(this.level.plats[ev.plat]!.y - e.y) < 110) this.out.play('shutter', ev.kind === 'shut' ? 1 : 0.5);
+        break;
       case 'shake': this.out.play('shake'); break;
       case 'crumble': {
         const p = this.level.plats[ev.plat]!;
@@ -710,6 +726,22 @@ export class Game {
       }
     } else if (zone === 2 && Math.random() < 0.006) {
       this.dust.add({ x: left + Math.random() * w, y: top - 4, vx: 8, vy: 18, life: 9, kind: 'feather', colour: WHITE });
+    }
+  }
+  /** The noises hazards make when you are close enough to care. */
+  private warnings(): void {
+    const e = this.sim.egg;
+    const { t } = this.sim;
+    if (e.aloft && !this.wasAloft && this.mode === 'play') this.out.play('lift');
+    this.wasAloft = e.aloft;
+    for (const h of this.level.hazards) {
+      if (!h.beat) continue;
+      const near = this.mode === 'play' && Math.abs(h.y + h.drop - e.y) < 100;
+      const on = threat(h, t) >= 0;
+      if (near && on && !this.live.has(h.id)) this.out.play(h.look === 'cuckoo' ? 'cuckoo' : h.look === 'spark' ? 'zap' : 'acorn');
+      if (near && h.look === 'spark' && threat(h, t + 0.9) >= 0 && threat(h, t + 0.9 - DT) < 0) this.out.play('crackle');
+      if (on) this.live.add(h.id);
+      else this.live.delete(h.id);
     }
   }
   private t0(): number {
@@ -811,11 +843,13 @@ export class Game {
     world.at(-ix, -iy);
     const seenTop = iy - 40;
     const seenBottom = iy + h + 40;
+    for (const u of this.level.updrafts) if (u.y0 < seenBottom && u.y1 > seenTop) drawUpdraft(world, u, this.t);
     for (const p of this.level.plats) {
       const y = this.sim.py[p.id]!;
       if (y > seenBottom + 30 || y < seenTop - 90) continue;
       if (p.kind !== 'still') this.props.draw(world, p, this.t);
     }
+    for (const q of this.level.hazards) if (q.y < seenBottom && q.y + q.h + q.drop > seenTop) drawHazard(world, q, this.sim.t);
     this.drawClockHands(world, seenTop, seenBottom);
     this.drawFlags(world);
     this.cast.draw(world, this.t, iy, iy + h, this.talk?.who ?? null, this.talk?.talking ?? false);

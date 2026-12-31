@@ -3,8 +3,8 @@
  * sometimes letting go of the button too soon. Used to measure how hard the levels really are.
  */
 import { clamp, Rng } from '../src/engine/math.ts';
-import type { Plat } from '../src/game/level/types.ts';
-import { pathAt, Sim, windAt } from '../src/game/sim.ts';
+import type { Hazard, Plat, Updraft } from '../src/game/level/types.ts';
+import { beatAt, pathAt, Sim, threat, windAt } from '../src/game/sim.ts';
 import type { Controls, SimEvent, SimSnapshot } from '../src/game/sim.ts';
 import { BODY, DT, RUN } from '../src/game/tuning.ts';
 
@@ -41,6 +41,8 @@ export interface Hop {
   /** For a bounce: where to steer once thrown. */
   then: number;
   shaft: Shaft | null;
+  /** Warm air to ride on the way. */
+  lift?: Updraft;
 }
 
 export interface Outcome {
@@ -108,8 +110,35 @@ export class Bot {
 
   private aimPoint(p: Plat, err: number, ahead: number): number {
     const x = this.future(p, ahead);
-    const inset = Math.min(9, p.w / 2);
-    return clamp(this.sim.egg.x, x + inset, x + p.w - inset) + err;
+    let [lo, hi] = [x, x + p.w];
+    // Thorns and cuckoos sit at one end or the other: treat the ledge as that much shorter.
+    for (const h of this.on(p)) {
+      if (h.look !== 'bramble' && h.look !== 'cuckoo') continue;
+      if (h.x + h.w / 2 < (lo + hi) / 2) {
+        if (this.sim.egg.x < h.x) hi = Math.min(hi, h.x);
+        else lo = Math.max(lo, h.x + h.w);
+      } else if (this.sim.egg.x > h.x + h.w) lo = Math.max(lo, h.x + h.w);
+      else hi = Math.min(hi, h.x);
+    }
+    const inset = Math.min(9, (hi - lo) / 2);
+    return clamp(this.sim.egg.x, lo + inset, hi - inset) + err;
+  }
+
+  /** Hazards that reach the top of a platform. */
+  private on(p: Plat): Hazard[] {
+    if (p.path) return [];
+    return this.sim.level.hazards.filter((h) => h.x < p.x + p.w && h.x + h.w > p.x && h.y + h.h + h.drop > p.y - 14 && h.y < p.y);
+  }
+
+  /** Will it be open, and will nothing be going off, when we come down on it? */
+  private clear(p: Plat): boolean {
+    const { t } = this.sim;
+    if (p.beat && (beatAt(p.beat, t) > p.beat.on - 0.95 / p.beat.period || beatAt(p.beat, t + 0.3) > p.beat.on)) return false;
+    for (const h of this.on(p)) {
+      if (!h.beat || h.look === 'cuckoo') continue;
+      for (let ahead = 0; ahead < 1.1; ahead += 0.1) if (threat(h, t + ahead) >= 0 && threat(h, t + ahead) >= h.drop - 40) return false;
+    }
+    return true;
   }
 
   /** Try one hop from the platform underfoot. Returns where the egg ended up standing. */
@@ -143,6 +172,8 @@ export class Bot {
     const ready = (): boolean => {
       if (absent()) return false;
       const e = s.egg;
+      if (!this.clear(b)) return false;
+      if (h.lift) return e.x > h.lift.x1 ? e.x - h.lift.x1 < 16 + early || e.x <= a.x + 3 + early : e.x < h.lift.x0 ? h.lift.x0 - e.x < 16 + early || e.x >= a.x + a.w - 3 - early : true;
       if (h.shaft) return Math.abs(e.x - (h.shaft.left + h.shaft.right) / 2) < 8;
       const bx = this.future(b, lead);
       if (moving) {
@@ -164,6 +195,7 @@ export class Bot {
       const bx = this.future(b, lead);
       let goal = e.x;
       if (h.shaft) goal = (h.shaft.left + h.shaft.right) / 2;
+      else if (h.lift) goal = clamp((h.lift.x0 + h.lift.x1) / 2, ax, ax + a.w);
       else if (bx > e.x) goal = Math.min(ax + a.w + 3, bx + 4);
       else if (bx + b.w < e.x) goal = Math.max(ax - 3, bx + b.w - 4);
       if (moving || absent()) goal = clamp(goal, ax + 3, ax + a.w - 3);
@@ -189,10 +221,18 @@ export class Bot {
     let halted = 0;
     while (!next() && halted <= skill.lag) {
       if (s.egg.ground < 0 && s.egg.coyote <= 0) break;
-      if (s.t - t0 > limit) return { on: from, time: s.t - t0, gaveUp: true };
+      if (s.t - t0 > limit && s.egg.ground >= 0) return { on: from, time: s.t - t0, gaveUp: true };
       const way = walkTo();
+      const thorn = way !== 0 && s.egg.ground >= 0 && this.on(a).find((q) => q.look === 'bramble' && (way > 0 ? q.x - s.egg.x : s.egg.x - q.x - q.w) > 0 && (way > 0 ? q.x - s.egg.x : s.egg.x - q.x - q.w) < 9 + early);
+      if (thorn) {
+        // A little hop over the prickly bit.
+        for (let i = 0; i < 90 && (i < 4 || s.egg.ground < 0); i++) this.tick(this.steer(way > 0 ? thorn.x + thorn.w + 9 : thorn.x - 9), i < 16);
+        if (s.egg.ground < 0) break;
+        if (s.egg.ground !== from) return { on: s.egg.ground, time: s.t - t0, gaveUp: false };
+        continue;
+      }
       this.tick(way, false);
-      halted = s.egg.vx === 0 && s.egg.stun <= 0 && (way !== 0 || !moving) && !absent() ? halted + 1 : 0;
+      halted = s.egg.vx === 0 && s.egg.stun <= 0 && (way !== 0 || !moving) && !absent() && this.clear(b) ? halted + 1 : 0;
       if (s.egg.ground >= 0 && s.egg.ground !== from) return { on: s.egg.ground, time: s.t - t0, gaveUp: false };
     }
 
@@ -204,10 +244,11 @@ export class Bot {
     let release = 0;
     let kickWait = 0;
     let wallDir = 0;
-    const jumpDir = Math.sign(this.aimPoint(b, 0, lead) - s.egg.x);
-    this.tick(h.shaft ? 0 : Math.abs(this.aimPoint(b, 0, lead) - s.egg.x) > 3 ? jumpDir : 0, true);
+    const jumpDir = h.lift ? Math.sign((h.lift.x0 + h.lift.x1) / 2 - s.egg.x) : Math.sign(this.aimPoint(b, 0, lead) - s.egg.x);
+    this.tick(h.shaft ? 0 : h.lift ? jumpDir : Math.abs(this.aimPoint(b, 0, lead) - s.egg.x) > 3 ? jumpDir : 0, true);
     // See it through to the ground: stopping in mid-air would hide where a miss ends up.
     const t1 = s.t;
+    let afloat = 0;
     while (s.t - t1 < FLIGHT) {
       const e = s.egg;
       if (e.ground >= 0 && e.stun <= 0) break;
@@ -238,6 +279,8 @@ export class Bot {
             }
           }
         }
+      } else if (h.lift && e.y > target.y - 3 && e.y < h.lift.y1 + 8) {
+        x = this.steer((h.lift.x0 + h.lift.x1) / 2 + aimErr, 3);
       } else {
         const ahead = clamp((target.y - e.y) / 200, 0.05, 0.45);
         x = this.steer(this.aimPoint(target, aimErr, target.path ? ahead : 0));
@@ -245,6 +288,9 @@ export class Bot {
         // Thrown by something it did not mean to land on: just get off it.
         if (bounces > 2) x = e.x < 160 ? 1 : -1;
       }
+      // Bobbing on warm air it did not mean to catch, or for too long: get off it, and mean it.
+      if (e.aloft) afloat += DT;
+      if (afloat > (h.lift ? limit : 1)) x = 1;
       this.tick(x, jump);
     }
     return { on: s.egg.ground, time: s.t - t0, gaveUp: false };
@@ -270,11 +316,19 @@ export class Bot {
     s.running = true;
     s.limp = false;
     s.step({ x: 0, jump: false, pressed: false });
+    // Find a moment when it is there to stand on.
+    for (let i = 0; i < 1200 && s.gone[id]; i++) s.step({ x: 0, jump: false, pressed: false });
+    // Feathers are caught from below, so never high up: anywhere else would flatter the next hop.
+    if (p.path?.kind === 'fall') {
+      const { period, phase } = p.path;
+      s.t += ((this.rng.range(0.5, 0.85) - phase - s.t / period) % 1 + 1) * period;
+      s.step({ x: 0, jump: false, pressed: false });
+    }
     const e = s.egg;
     const x = s.px[id]!;
     e.x = p.look === 'floor' ? this.rng.range(30, 290) : this.rng.range(x + 3, x + p.w - 3);
     e.x = clamp(e.x, 6, 314);
-    e.vx = e.carry = e.stun = e.lock = e.buffer = e.coyote = 0;
+    e.vx = e.mercy = e.carry = e.stun = e.lock = e.buffer = e.coyote = 0;
     e.ground = -1;
     e.y = s.topAt(p, e.x) - 0.5;
     e.vy = 5;
@@ -288,6 +342,7 @@ export class Bot {
 /** Things that go round in a line are interchangeable: the id of the first of the line `id` is in. */
 export function laneOf(plats: readonly Plat[], id: number): number {
   const p = plats[id];
+  if (p?.path?.kind === 'fall') return plats.find((q) => q.path?.kind === 'fall' && q.x === p.x && q.y === p.y)!.id;
   if (p?.path?.kind !== 'loop') return id;
   const { speed } = p.path;
   return plats.find((q) => q.path?.kind === 'loop' && q.y === p.y && q.path.speed === speed)!.id;
@@ -311,7 +366,7 @@ export function findShafts(sim: Sim): Shaft[] {
 }
 
 /** Hops worth trying from platform `a`. */
-export function hopsFrom(a: Plat, all: readonly Plat[], shafts: readonly Shaft[]): Hop[] {
+export function hopsFrom(a: Plat, all: readonly Plat[], shafts: readonly Shaft[], updrafts: readonly Updraft[] = []): Hop[] {
   const out: Hop[] = [];
   const spanGap = (p: Plat, q: Plat): number => {
     const [p0, p1] = extent(p);
@@ -338,6 +393,10 @@ export function hopsFrom(a: Plat, all: readonly Plat[], shafts: readonly Shaft[]
       continue;
     }
     if (rise <= 50 && drop <= 70 && gap <= 78) out.push({ to: b.id, then: -1, shaft: null });
+    for (const u of updrafts) {
+      const near = (p: Plat): boolean => p.x + p.w > u.x0 - 50 && p.x < u.x1 + 50;
+      if (rise > 20 && near(a) && near(b) && a.y - 30 < u.y1 && a.y > u.y0 && b.y > u.y0 - 4 && b.y < u.y1) out.push({ to: b.id, then: -1, shaft: null, lift: u });
+    }
     for (const s of shafts) {
       const [a0, a1] = extent(a);
       if (rise > 50 && a.y >= s.top && a.y - 16 <= s.bottom + 30 && a1 > s.left && a0 < s.right && b.y >= s.top - 40 && b.y <= s.top + 12 && spanGap({ ...a, x: s.left, w: s.right - s.left, path: null }, b) < 40)
@@ -350,6 +409,7 @@ export function hopsFrom(a: Plat, all: readonly Plat[], shafts: readonly Shaft[]
 /** Highest and lowest y this platform ever reaches. */
 function heights(p: Plat): [number, number] {
   if (p.path?.kind === 'lift') return [p.y - p.path.rise, p.y];
+  if (p.path?.kind === 'fall') return [p.y, p.y + p.path.drop];
   if (p.path?.kind === 'loop') return [p.y - p.path.climb * 0.8, p.y - p.path.climb * 0.2];
   return [p.y, p.y];
 }

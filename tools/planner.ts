@@ -40,6 +40,7 @@ const SURE = 60;
 /** Options per platform worth being sure about, climbs per rehearsal, and seconds before a climb is abandoned. */
 const RIVALS = 3;
 const CLIMBS = 20;
+const PLAYOFF = 80;
 const PATIENT = 400;
 /** Rounds of rehearsal before settling for the best climb so far. */
 const ROUNDS = 15;
@@ -74,7 +75,7 @@ export function planSection(sim: Sim, section: number, skill: Skill, samples: nu
   for (const a of plats) {
     if (a === goal || a.kind === 'bounce') continue;
     const list: Option[] = [];
-    for (const hop of hopsFrom(a, plats, shafts)) {
+    for (const hop of hopsFrom(a, plats, shafts, level.updrafts)) {
       const o: Option = { hop, ends: new Map(), n: 0 };
       practise(a, o, Math.max(samples, DOUBT));
       if (o.ends.has(hop.then >= 0 ? hop.then : hop.to)) list.push(o);
@@ -83,8 +84,7 @@ export function planSection(sim: Sim, section: number, skill: Skill, samples: nu
   }
 
   const known = new Set<Option>();
-  let champion: Plan | null = null;
-  let record = Infinity;
+  const tried: { plan: Plan; mean: number }[] = [];
   let route = '';
   for (let round = 0; ; round++) {
     const ranked = solve(plats, goal, options);
@@ -93,10 +93,7 @@ export function planSection(sim: Sim, section: number, skill: Skill, samples: nu
     const plan: Plan = { sec, plats, floor, goal, options, ranked, best };
 
     const { mean, arrivals, lived } = rehearse(bot, plan);
-    if (mean < record || !champion) {
-      record = mean;
-      champion = plan;
-    }
+    tried.push({ plan, mean });
     const was = route;
     route = [...arrivals.keys()].map((id) => `${id}:${options.get(id)?.indexOf(best.get(id)!)}`).sort().join();
 
@@ -119,17 +116,29 @@ export function planSection(sim: Sim, section: number, skill: Skill, samples: nu
         practise(level.plats[id]!, o, SURE, from);
       }
     }
-    if ((!vague && route === was) || round >= ROUNDS) return champion;
+    if ((!vague && route === was) || round >= ROUNDS) break;
   }
+
+  // A few climbs can flatter a route, so the best few get a longer play-off.
+  let champion = tried[0]!.plan;
+  let record = Infinity;
+  for (const { plan } of tried.sort((a, b) => a.mean - b.mean).slice(0, RIVALS)) {
+    const { mean } = rehearse(bot, plan, PLAYOFF);
+    if (mean < record) {
+      record = mean;
+      champion = plan;
+    }
+  }
+  return champion;
 }
 
 /** Climb the section by the plan a few times, noting how each hop on the way began and ended. */
-function rehearse(bot: Bot, plan: Plan): { mean: number; arrivals: Map<number, SimSnapshot[]>; lived: Map<Option, Ends> } {
+function rehearse(bot: Bot, plan: Plan, climbs = CLIMBS): { mean: number; arrivals: Map<number, SimSnapshot[]>; lived: Map<Option, Ends> } {
   const { sim } = bot;
   const arrivals = new Map<number, SimSnapshot[]>();
   const lived = new Map<Option, Ends>();
   let total = 0;
-  for (let i = 0; i < CLIMBS; i++) {
+  for (let i = 0; i < climbs; i++) {
     bot.place(plan.floor.id);
     const climber = new Climber(bot, plan);
     let t = 0;
@@ -151,7 +160,7 @@ function rehearse(bot: Bot, plan: Plan): { mean: number; arrivals: Map<number, S
     }
     total += Math.min(t, PATIENT);
   }
-  return { mean: total / CLIMBS, arrivals, lived };
+  return { mean: total / climbs, arrivals, lived };
 }
 
 function note(ends: Ends, on: number, time: number): void {
