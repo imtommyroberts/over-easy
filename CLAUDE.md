@@ -30,6 +30,8 @@ Everything else was the first agent's choice and is open to change: the title, t
 - A chain of falling feathers must start its descent out of reach of everything but the ledge meant to board it, or people get on one that is already too low.
 - Colours are palette slots, not RGB. `LINE` is pale at night and dark by day; `BLACK` is always dark. Outline with `LINE` anything that must show in every section.
 - Do not put a compressor on the audio output. It flattened the jump sound to a quarter of its level. Loudness is set in the `MIX` table in `sound.ts`.
+- Times on the leaderboard are only comparable on the same climb. When a change to the levels or `tuning.ts` makes climbing noticeably faster or slower, add one to `COURSE` in `src/game/board.ts`, which starts a fresh board.
+- `leaderboard/` is deployed to Cloudflare by itself, so nothing in it may import from outside it. A push to `main` updates the service too, through the Cloudflare project connected to this repo.
 - Animation frames stop in a hidden browser pane. Step it by hand from the console: `overEasy.game.update(...)`, then `overEasy.display.present(layers, tint)` with the result of `overEasy.game.draw(1)`.
 
 ## Checking a change

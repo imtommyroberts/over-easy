@@ -8,9 +8,12 @@ import { CLEAR, Surface } from '../engine/surface.ts';
 import { drawText } from '../engine/font.ts';
 import { CHICK, drawStork, SPARROW, STORK_STAND, STORK_X, STORK_Y } from './art/birds.ts';
 import { drawShellBottom, drawShellTop, EGG_BOX } from './art/egg.ts';
+import type { Board } from './board.ts';
 import { Cast, VOICES } from './cast.ts';
+import { BEAT, danceStep } from './dance.ts';
 import { EggActor } from './eggactor.ts';
-import { clockText, drawAreaName, drawCard, drawClock, drawRail, drawThumbs, titleLogo } from './hud.ts';
+import { Finale } from './finale.ts';
+import { clockText, drawAreaName, drawClock, drawCornerButtons, drawRail, drawThumbs, titleLogo } from './hud.ts';
 import { buildLevel } from './level/index.ts';
 import { FIELD } from './level/types.ts';
 import type { Section } from './level/types.ts';
@@ -43,6 +46,8 @@ export interface Outside {
   wind(strength: number): void;
   load(): Save;
   save(s: Save): void;
+  /** Left out when there is nowhere to keep shared scores. */
+  board?: Board | null;
 }
 
 export interface Save {
@@ -70,6 +75,9 @@ export interface Snapshot {
 
 type Mode = 'title' | 'plunge' | 'wake' | 'talk' | 'play' | 'cheer' | 'carry' | 'ending';
 
+/** Seconds after hatching. The chick needs a moment first. */
+const DANCE_AT = 1.7;
+
 const IDLE: Controls = { x: 0, jump: false, pressed: false };
 
 export class Game {
@@ -83,6 +91,8 @@ export class Game {
 
   mode: Mode = 'title';
   paused = false;
+  /** Whether the sound is off, for drawing the button. */
+  muted = false;
   device: Device = 'keys';
   /** Set when the player has asked their system for less motion. */
   calm = false;
@@ -125,6 +135,10 @@ export class Game {
   private stork = { x: 0, y: 0, dir: 1, on: false, leaving: 0, flap: 0, holding: false, better: false };
   private hatch = { step: 0, t: 0 };
   private chick = false;
+  /** When the tune at home began, so the dance can keep time with it. */
+  private tuneAt = 0;
+  /** The card at the end, once it is up. */
+  finale: Finale | null = null;
 
   constructor(out: Outside) {
     this.out = out;
@@ -184,6 +198,7 @@ export class Game {
     this.chick = false;
     this.stork.on = false;
     this.hatch = { step: 0, t: 0 };
+    this.finale = null;
     this.sim.respawn(0);
     this.sim.limp = true;
     this.puppet = { ...this.sim.egg, x: 160, y: this.nestY, ground: 0, face: 1 };
@@ -448,6 +463,7 @@ export class Game {
       this.hatch.step = 1;
       this.out.play('land', 0.5);
       this.out.tune(4);
+      this.tuneAt = this.t + 0.35;
       const who: Speaker = { x: 186, y: this.nestY - 12, voice: VOICES.stork };
       const lines = script.storkLines(this.save.rides);
       const at = this.modeT;
@@ -485,6 +501,11 @@ export class Game {
     if (passed(2.5)) this.out.play('home');
     if (h.step === 3 && h.t > 3.2) {
       h.step = 4;
+      const { time, falls, rides, best } = this.save;
+      this.finale = new Finale({ seconds: time, falls, rides }, best, this.out.board ?? null, () => this.out.play('page'), () => {
+        this.save = this.out.load();
+        this.toTitle();
+      });
       this.save.section = 0;
       this.out.save({ ...emptySave(), best: this.save.best, met: true });
     }
@@ -517,9 +538,10 @@ export class Game {
       }
     } else if (this.mode === 'play') forSim = pad;
     else if (this.mode === 'title' && pad.pressed && this.modeT > 0.3) this.begin(false);
-    else if (this.mode === 'ending' && pad.pressed && this.hatch.step >= 4 && this.hatch.t > 4.4) {
-      this.save = this.out.load();
-      return this.toTitle();
+    else if (this.finale) {
+      this.finale.update(DT, pad);
+      if (!this.finale) return;
+      if (this.device === 'pad') this.finale.suggest();
     }
 
     const e = this.sim.egg;
@@ -761,7 +783,7 @@ export class Game {
     }
     if (this.mode === 'ending' || (this.mode === 'talk' && this.hatch.step > 0)) {
       // Leave room above the nest for the score.
-      smoothDamp(this.camY, this.nestY - (this.hatch.step > 2 ? Math.max(h * 0.62, Math.min(h - 46, 184)) : h * 0.62), 0.7, DT);
+      smoothDamp(this.camY, this.nestY - (this.hatch.step > 2 ? Math.max(h * 0.62, Math.min(h - 30, 210)) : h * 0.62), 0.7, DT);
       return;
     }
     if (this.mode === 'carry' && this.puppet) {
@@ -860,6 +882,7 @@ export class Game {
     L.hud.clear();
     L.hud.at(0, 0);
     this.drawHud(L.hud, cx, cy);
+    drawCornerButtons(L.hud, this.view.w, this.mode === 'play', this.paused, this.muted);
     layers.push({ s: L.hud, x: 0, y: 0 });
     return { layers, tint: this.tint(cx, cy) };
   }
@@ -941,11 +964,21 @@ export class Game {
     }
     if (!this.chick) return;
     const h = this.hatch.t - 1.95;
-    const hop = Math.abs(Math.sin(h * 6)) * (h < 3 ? 5 : 1.5);
-    const c = (this.t * 3) % 2 < 1 || h < 1.2 ? CHICK.cheer : CHICK.idle;
-    s.blit(c, p.x - c.w / 2, y - c.h - hop - 1);
     const bottom = drawShellBottom();
-    s.blit(bottom, p.x - 11, y - 11);
+    const out = h - DANCE_AT;
+    if (out < 0) {
+      // Delighted, but still wearing half an egg.
+      const c = (this.t * 3) % 2 < 1 || h < 1.2 ? CHICK.cheer : CHICK.idle;
+      s.blit(c, p.x - c.w / 2, y - c.h - Math.abs(Math.sin(h * 6)) * 5 - 1);
+      s.blit(bottom, p.x - 11, y - 11);
+    } else {
+      // One hop kicks the shell away, and then there is dancing.
+      const u = clamp(out / 0.45, 0, 1);
+      const d = u < 1 ? { x: danceStep((this.t - this.tuneAt) / BEAT, this.calm).x, hop: 4 * u * (1 - u) * 12, pose: 'cheer' as const, flip: false } : danceStep((this.t - this.tuneAt) / BEAT, this.calm);
+      const c = CHICK[d.pose];
+      if (out < 2) s.blit(bottom, p.x - 11 - out * 46, y - 11 - out * 84 + out * out * 150);
+      s.blit(c, p.x + d.x * u - c.w / 2, y - c.h - d.hop - 2, { flip: d.flip });
+    }
     const top = drawShellTop();
     if (h < 1.6) s.blit(top, p.x - 11 - h * 38, y - 26 - h * 70 + h * h * 90);
   }
@@ -980,16 +1013,7 @@ export class Game {
       const tip = who.voice === VOICES.stork ? { x: who.x - 12, y: who.y - 30 } : Cast.beakOf(who);
       this.talk.draw(s, tip.x - cx, tip.y - cy, w, h, this.t);
     }
-    if (this.mode === 'ending' && this.hatch.step >= 4) {
-      const { time, falls, rides, best } = this.save;
-      const again = this.device === 'touch' ? 'Tap to go again' : this.device === 'pad' ? 'A to go again' : 'Space to go again';
-      drawCard(s, w, this.nestY - this.camY.pos - 60, [
-        ['Climbing', clockText(time)],
-        ['Falls', String(falls)],
-        ['Stork rides', String(rides)],
-        ['Best climb', clockText(best)],
-      ], 'Home', again, this.hatch.t - 3.2);
-    }
+    this.finale?.draw(s, w, this.nestY - this.camY.pos - 52, this.device, this.t);
     if (this.thumbs && climbing) drawThumbs(s, w, h, this.thumbs);
     this.drawToast(s);
     if (this.paused) this.drawPause(s);
