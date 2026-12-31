@@ -66,7 +66,7 @@ test('climbs are ranked, and everybody hears where they came', async () => {
   assert.doesNotMatch(text, /0000-0000/, 'player ids stay private');
 });
 
-test('a player has one entry: the best climb under the latest name', async () => {
+test('sending the same entry again changes it, and never makes a second', async () => {
   await post(entry(1, { ms: 400_000 }));
   await post(entry(1, { ms: 350_000, falls: 1 }));
   const said = (await (await post(entry(1, { ms: 500_000, falls: 9, name: 'Wren' }))).json()) as { top: object[] };
@@ -109,10 +109,16 @@ test('the game and the service understand each other', async (t) => {
   assert.equal(kept, null);
   const said = (await a.add('Wren', climb)) as Standings;
   assert.deepEqual([said.you!.name, said.you!.ms], ['Wren', 401_230]);
+  // The reply got lost, so the player tries again, and corrects the name while they are there.
+  assert.equal(((await a.add('Wren2', climb)) as Standings).top.length, 1);
+  // Another climb is another entry, slower or not, whatever the name.
+  const slower = (await a.add('Wren', { ...climb, seconds: 500 })) as Standings;
+  assert.deepEqual(slower.top.map((e) => [e.name, e.you]), [['Wren2', false], ['Wren', true]]);
+  assert.equal(slower.you!.rank, 2);
   // Next visit.
   const b = new OnlineBoard('https://board.example', memory);
   assert.equal(b.name, 'Wren');
-  assert.equal(((await b.look()) as Standings).you!.rank, 1);
+  assert.equal(((await b.look()) as Standings).you!.rank, 2, 'the latest entry is still marked');
   assert.equal(await b.add('Wren', { ...climb, seconds: 5 }), 'unlikely');
   t.mock.method(globalThis, 'fetch', () => Promise.reject(new Error('offline')));
   assert.equal(await b.look(), 'away');

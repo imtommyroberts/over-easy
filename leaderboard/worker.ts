@@ -1,7 +1,7 @@
 /**
  * The shared leaderboard: a Cloudflare Worker with one D1 table behind it.
  *
- *   GET  /scores?course=1&player=<id>   the best climbs, and where that player stands
+ *   GET  /scores?course=1&player=<id>   the best climbs, and where one entry stands
  *   POST /scores                        add a climb; the reply is the same as GET
  *
  * A browser cannot be trusted, so everything the game checks is checked again here. That keeps rude
@@ -26,6 +26,7 @@ export interface Env {
 }
 
 interface Row {
+  /** A random id for one climb. The game makes a new one each time, so a person can have many entries. */
   player: string;
   name: string;
   ms: number;
@@ -59,7 +60,7 @@ async function prepare(db: Database): Promise<void> {
   ready = db;
 }
 
-/** Player ids are private: whoever knows one can change that entry. They are never sent out. */
+/** These ids are private: whoever knows one can change that entry. They are never sent out. */
 async function standings(db: Database, course: number, player: string): Promise<unknown> {
   const { results } = await db.prepare(`SELECT * FROM scores WHERE course = ? ORDER BY ${ORDER} LIMIT ${SHOWN}`).bind(course).all<Row>();
   const show = (r: Row, rank: number): object => ({ rank, name: r.name, ms: r.ms, falls: r.falls, rides: r.rides, you: r.player === player });
@@ -89,7 +90,7 @@ async function add(db: Database, raw: string, now: number): Promise<Refusal | { 
   if (!whole(ms, FASTEST_MS, SLOWEST_MS) || !whole(falls, 0, 100_000) || !whole(rides, 0, 100_000) || ms < rides * RIDE_MS) return [422, 'unlikely'];
   const recent = await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE at > ?').bind(now - 60_000).first<{ n: number }>();
   if (recent!.n >= PER_MINUTE) return [429, 'busy'];
-  // One row per player: the name is always the latest, the climb is always the best.
+  // The same id twice is one climb sent again, perhaps under a corrected name. It is never a second row.
   await db.prepare(`INSERT INTO scores (course, player, name, ms, falls, rides, at) VALUES (?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (course, player) DO UPDATE SET name = excluded.name,
       falls = CASE WHEN excluded.ms < ms THEN excluded.falls ELSE falls END,
