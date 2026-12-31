@@ -7,11 +7,11 @@ import { emptySave, Game } from './game/game.ts';
 import type { Outside, Save } from './game/game.ts';
 import { cornerButtonAt, THUMB_SPLIT } from './game/hud.ts';
 import type { CornerButton } from './game/hud.ts';
-import { chirp, Jukebox, playSound } from './game/sound.ts';
+import { chirp, Jukebox, MUTE_KEYS, playSound, savedMutes } from './game/sound.ts';
+import type { Muted } from './game/sound.ts';
 import { DT } from './game/tuning.ts';
 
 const KEY = 'over-easy';
-const QUIET = 'over-easy-muted';
 const PLAYER = 'over-easy-player';
 
 const remember = (key: string, value: string): void => {
@@ -31,12 +31,13 @@ const recall = (key: string): string | null => {
 
 /** Sound starts on the first key press or tap, which is the earliest a browser allows it. */
 class Speakers implements Outside {
-  muted = recall(QUIET) === 'yes';
+  readonly muted = savedMutes(recall);
   board = BOARD_URL ? new OnlineBoard(BOARD_URL, { read: () => recall(PLAYER), write: (v) => remember(PLAYER, v) }) : null;
   private synth: Synth | null = null;
   private box: Jukebox | null = null;
   private air: GainNode | null = null;
   private wanted = 0;
+  private ducked = false;
 
   wake(): void {
     if (this.synth) {
@@ -51,21 +52,30 @@ class Speakers implements Outside {
       this.box = new Jukebox(this.synth);
       this.box.tune(this.wanted);
       this.air = this.synth.breeze();
-      this.mute(this.muted);
+      this.balance();
     } catch {
       // No audio on this device; the game is fine without it.
     }
   }
 
-  mute(on: boolean): void {
-    this.muted = on;
-    remember(QUIET, on ? 'yes' : 'no');
-    if (this.synth) this.synth.master.gain.setTargetAtTime(on ? 0 : 0.8, this.synth.ctx.currentTime, 0.02);
+  mute(half: keyof Muted, on: boolean): void {
+    this.muted[half] = on;
+    remember(MUTE_KEYS[half], on ? 'yes' : 'no');
+    this.balance();
   }
 
   /** Hush the music while paused. */
   duck(on: boolean): void {
-    if (this.synth) this.synth.music.gain.setTargetAtTime(on ? MUSIC_LEVEL * 0.25 : MUSIC_LEVEL, this.synth.ctx.currentTime, 0.08);
+    this.ducked = on;
+    this.balance(0.08);
+  }
+
+  /** Bring both halves to the level they should be at. The music plays on unheard, so it comes back in its place. */
+  private balance(ease = 0.02): void {
+    if (!this.synth) return;
+    const { ctx, music, effects } = this.synth;
+    music.gain.setTargetAtTime(this.muted.music ? 0 : this.ducked ? MUSIC_LEVEL * 0.25 : MUSIC_LEVEL, ctx.currentTime, ease);
+    effects.gain.setTargetAtTime(this.muted.sounds ? 0 : 1, ctx.currentTime, ease);
   }
 
   update(): void {
@@ -73,10 +83,10 @@ class Speakers implements Outside {
   }
 
   play: Outside['play'] = (name, strength = 1) => {
-    if (this.synth && !this.muted) playSound(this.synth, name, strength);
+    if (this.synth && !this.muted.sounds) playSound(this.synth, name, strength);
   };
   chirp: Outside['chirp'] = (voice, ch) => {
-    if (this.synth && !this.muted) chirp(this.synth, voice, ch);
+    if (this.synth && !this.muted.sounds) chirp(this.synth, voice, ch);
   };
   tune: Outside['tune'] = (section) => {
     this.wanted = section;
@@ -118,16 +128,19 @@ const pause = (on: boolean): void => {
   input.letGo();
 };
 
-const toggleSound = (): void => {
-  speakers.mute(!speakers.muted);
-  game.note(speakers.muted ? 'Sound off' : 'Sound on');
+const toggle = (half: keyof Muted): void => {
+  const off = !speakers.muted[half];
+  speakers.mute(half, off);
+  if (half === 'music') game.note(off ? 'Music off' : 'Music on');
+  else game.note(off ? 'Game sounds off' : 'Game sounds on');
 };
 /** The corner button under a point given as fractions of the screen. */
 const buttonAt = (x: number, y: number): CornerButton | null => cornerButtonAt(display.view.w, x * display.view.w, y * display.view.h, game.mode === 'play');
 
 input.onWake = () => speakers.wake();
 input.onKey = (code) => {
-  if (code === 'KeyM') toggleSound();
+  if (code === 'KeyM') toggle('music');
+  else if (code === 'KeyG') toggle('sounds');
   else if (code === 'Escape' || code === 'KeyP') pause(!game.paused);
   else if (game.paused && (code === 'Space' || code === 'Enter')) pause(false);
   else if (code === 'KeyR' && game.paused) {
@@ -150,8 +163,8 @@ const placeField = (): void => {
 
 input.onTap = (x, y) => {
   const button = buttonAt(x, y);
-  if (button === 'mute') toggleSound();
-  else if (button === 'pause') pause(!game.paused);
+  if (button === 'pause') pause(!game.paused);
+  else if (button) toggle(button);
   if (button) return true;
   if (game.finale) {
     game.finale.tap(x * display.view.w, y * display.view.h);

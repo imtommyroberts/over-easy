@@ -154,6 +154,24 @@ export function chirp(s: Synth, v: Voice, ch: string): void {
   s.level = 1;
 }
 
+// ------------------------------------------------------------------ mutes
+
+/** The two halves of what comes out of the speakers, and whether the player has switched each one off. */
+export interface Muted {
+  music: boolean;
+  /** Everything that is not music, birds talking and the wind included. */
+  sounds: boolean;
+}
+
+/** Where each choice is kept in the browser, as yes or no. */
+export const MUTE_KEYS: Record<keyof Muted, string> = { music: 'over-easy-music-muted', sounds: 'over-easy-sounds-muted' };
+
+/** There used to be one button for both, so whatever it was left on counts for each until that one is changed. */
+export function savedMutes(recall: (key: string) => string | null): Muted {
+  const off = (half: keyof Muted): boolean => (recall(MUTE_KEYS[half]) ?? recall('over-easy-muted')) === 'yes';
+  return { music: off('music'), sounds: off('sounds') };
+}
+
 // ------------------------------------------------------------------ music
 
 interface Tune {

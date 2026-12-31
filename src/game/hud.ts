@@ -4,6 +4,7 @@ import type { Surface } from '../engine/surface.ts';
 import { art, box, part, stand } from './art/art.ts';
 import { drawText, textWidth } from './art/font.ts';
 import type { Level } from './level/types.ts';
+import type { Muted } from './sound.ts';
 import { SECTION_SECONDS } from './tuning.ts';
 
 export const clockText = (seconds: number): string => {
@@ -67,11 +68,13 @@ export function drawAreaName(s: Surface, viewW: number, name: string, index: num
 const ICONS = {
   pause: art('Interface/Buttons/Pause'),
   resume: art('Interface/Buttons/Resume'),
-  loud: art('Interface/Buttons/Sound on'),
-  muted: art('Interface/Buttons/Sound off'),
+  music: art('Interface/Buttons/Music on'),
+  noMusic: art('Interface/Buttons/Music off'),
+  sounds: art('Interface/Buttons/Sound on'),
+  noSounds: art('Interface/Buttons/Sound off'),
 };
 
-export type CornerButton = 'pause' | 'mute';
+export type CornerButton = 'pause' | keyof Muted;
 
 /** Size of a corner button, how far it sits from the edge, and the reach of each one's tap area. */
 const BUTTON = 20;
@@ -82,18 +85,19 @@ const REACH = 29;
 export function cornerButtonAt(viewW: number, x: number, y: number, canPause: boolean): CornerButton | null {
   const slot = Math.floor((viewW - x) / REACH);
   if (y > REACH + 3) return null;
-  return slot <= 0 ? 'mute' : slot === 1 && canPause ? 'pause' : null;
+  return slot <= 0 ? 'sounds' : slot === 1 ? 'music' : slot === 2 && canPause ? 'pause' : null;
 }
 
-/** Sound in the corner, and beside it pause, which is only there while there is a climb to pause. */
-export function drawCornerButtons(s: Surface, viewW: number, canPause: boolean, paused: boolean, muted: boolean): void {
+/** Sounds in the corner, then music, then pause, which is only there while there is a climb to pause. */
+export function drawCornerButtons(s: Surface, viewW: number, canPause: boolean, paused: boolean, muted: Muted): void {
   const button = (slot: number, icon: Surface): void => {
     const x = Math.round(viewW) - INSET - BUTTON - slot * (BUTTON + 6);
     box(s, 'Interface/Box/Dark', x - 1, INSET - 2, BUTTON + 2, BUTTON + 2);
     s.blit(icon, x + (BUTTON - icon.w) / 2, INSET - 1 + (BUTTON - icon.h) / 2);
   };
-  button(0, muted ? ICONS.muted : ICONS.loud);
-  if (canPause) button(1, paused ? ICONS.resume : ICONS.pause);
+  button(0, muted.sounds ? ICONS.noSounds : ICONS.sounds);
+  button(1, muted.music ? ICONS.noMusic : ICONS.music);
+  if (canPause) button(2, paused ? ICONS.resume : ICONS.pause);
 }
 
 /** Left of this many pixels runs left; from here to the middle of the screen runs right. */

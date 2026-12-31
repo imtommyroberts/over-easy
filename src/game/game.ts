@@ -32,6 +32,7 @@ import * as script from './script.ts';
 import type { Device } from './script.ts';
 import { Sim, threat, windAt } from './sim.ts';
 import type { Controls, Egg, SimEvent, SimSnapshot } from './sim.ts';
+import type { Muted } from './sound.ts';
 import { bubble, Talk } from './talk.ts';
 import type { Speaker, Voice } from './talk.ts';
 import { DT, SECTION_SECONDS } from './tuning.ts';
@@ -117,8 +118,8 @@ export class Game {
 
   mode: Mode = 'title';
   paused = false;
-  /** Whether the sound is off, for drawing the button. */
-  muted = false;
+  /** What has been switched off, for drawing the buttons. */
+  muted: Muted = { music: false, sounds: false };
   device: Device = 'keys';
   /** Set when the player has asked their system for less motion. */
   calm = false;
@@ -1059,7 +1060,9 @@ export class Game {
     const { w, h } = this.view;
     const logo = art('Interface/Title/Logo');
     const bob = Math.round(Math.sin(this.t * 1.6) * 1.5);
-    const y = Math.max(8, Math.round(h * 0.2 - logo.h / 2 + 10)) + bob;
+    // In a small square window the corner buttons would be on top of it.
+    const least = w < logo.w + 110 ? 32 : 8;
+    const y = Math.max(least, Math.round(h * 0.2 - logo.h / 2 + 10)) + bob;
     s.blit(logo, w / 2 - logo.w / 2, y);
     const go = this.device === 'touch' ? 'Tap to jump' : this.device === 'pad' ? 'Press A to jump' : this.focused ? 'Press space to jump' : 'Click to jump';
     const saved = this.underway;
@@ -1091,7 +1094,7 @@ export class Game {
     const x = Math.round(w / 2);
     const rows = this.device === 'touch'
       ? [['Tap', 'carry on']] as const
-      : [['Space', 'carry on'], ['R', 'back to checkpoint'], ['M', 'sound on or off'], ['\u2190 \u2192', 'run'], ['Space', 'jump. Hold to go higher']] as const;
+      : [['Space', 'carry on'], ['R', 'back to checkpoint'], ['M', 'music on or off'], ['G', 'game sounds on or off'], ['\u2190 \u2192', 'run'], ['Space', 'jump. Hold to go higher']] as const;
     const tall = 38 + rows.length * 12;
     const y = Math.round((h - tall) / 2);
     box(s, 'Interface/Box/Light', x - 88, y - 1, 176, tall + 2);
