@@ -8,10 +8,9 @@ import { buildLevel } from '../src/game/level/index.ts';
 import { Sim } from '../src/game/sim.ts';
 import type { Controls, SimEvent } from '../src/game/sim.ts';
 import type { Game } from '../src/game/game.ts';
-import { Bot, laneOf, SKILLS } from './bot.ts';
+import { Bot, SKILLS } from './bot.ts';
 import type { Skill } from './bot.ts';
-import { planSection } from './planner.ts';
-import type { Plan } from './planner.ts';
+import { Climber, planSection } from './planner.ts';
 import { press, quiet, still } from './shot.ts';
 
 export interface Playthrough {
@@ -25,7 +24,7 @@ export interface Playthrough {
 }
 
 export function autoplay(skill: Skill, seed = 1, samples = 10, idle = 6): Playthrough {
-  const plans: Plan[] = [0, 1, 2].map((i) => planSection(new Sim(buildLevel()), i, skill, samples));
+  const plans = [0, 1, 2].map((i) => planSection(new Sim(buildLevel()), i, skill, samples));
   const game = quiet();
   const { sim } = game;
   const out: Playthrough = { game, tape: [], spare: [], heard: [], modes: [game.mode] };
@@ -49,6 +48,7 @@ export function autoplay(skill: Skill, seed = 1, samples = 10, idle = 6): Playth
   };
   const bot = new Bot(sim, skill, seed);
   bot.drive = drive;
+  const climbers = plans.map((p) => new Climber(bot, p));
   const wait = (seconds: number): void => {
     for (let i = 0; i < seconds * 120; i++) drive(still);
   };
@@ -57,10 +57,7 @@ export function autoplay(skill: Skill, seed = 1, samples = 10, idle = 6): Playth
   drive(press);
   for (let ticks = 0; game.mode !== 'ending' && ticks < 120 * 3600; ) {
     if (game.mode === 'play') {
-      const at = laneOf(game.level.plats, sim.egg.ground);
-      const o = plans[sim.section]!.best.get(at);
-      if (o) bot.hop(o.hop);
-      else drive(still);
+      if (!climbers[sim.section]!.hop()) drive(still);
     } else drive(game.mode === 'talk' && out.tape.length % 80 === 0 ? press : still);
     ticks = out.tape.length;
   }

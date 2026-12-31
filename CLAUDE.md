@@ -34,7 +34,8 @@ Everything else was the first agent's choice and is open to change: the title, t
 ## Checking a change
 
 - Always `npm test`. It includes a robot finishing the whole game.
-- Levels or `tuning.ts`: also run `tools/playtest.ts` for each section and skill. Baseline share of runs inside 3:00: novice 89 / 100 / 93%, decent 100 / 91 / 100%, expert 100% throughout.
+- Levels or `tuning.ts`: also run `tools/playtest.ts` for each section and skill. Baseline share of runs inside 3:00: novice 100 / 100 / 93%, decent and expert 100% throughout. Baseline median seconds: novice 75 / 69 / 110, decent 54 / 51 / 74, expert 47 / 43 / 62.
+- The medians are the finer measure: over 4 seeds they moved by 6 s at most. Before believing a small change, run a second seed (fifth argument). `ROBOT STUCK` means the result is about the robot, not the level: fix `tools/bot.ts`.
 - Visuals: `tools/scenes.ts <dir>` photographs the checkpoints, stork and ending without a browser; `tools/strip.ts` draws a section. Look at the images.
 
 ## Not yet known

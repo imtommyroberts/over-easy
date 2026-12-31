@@ -5,7 +5,7 @@
 import { clamp, Rng } from '../src/engine/math.ts';
 import type { Plat } from '../src/game/level/types.ts';
 import { pathAt, Sim, windAt } from '../src/game/sim.ts';
-import type { Controls, SimEvent } from '../src/game/sim.ts';
+import type { Controls, SimEvent, SimSnapshot } from '../src/game/sim.ts';
 import { BODY, DT, RUN } from '../src/game/tuning.ts';
 
 export interface Skill {
@@ -44,10 +44,15 @@ export interface Hop {
 }
 
 export interface Outcome {
-  /** Platform stood on at the end, or -1 if the clock ran out first. */
+  /** Platform stood on at the end, or -1 if it never came down. */
   on: number;
   time: number;
+  /** Waited the whole time for a chance to jump and never saw one. */
+  gaveUp: boolean;
 }
+
+/** Nothing in the game keeps an egg in the air this long, even sliding down a wall from the top. */
+const FLIGHT = 40;
 
 const gauss = (r: Rng): number => Math.sqrt(-2 * Math.log(1 - r.next())) * Math.cos(6.2831853 * r.next());
 
@@ -133,7 +138,10 @@ export class Bot {
     const lead = 0.5;
     const moving = !!(a.path || b.path);
     const early = clamp(slip, -3, 6);
+    // Crumbled, or about to: nobody jumps at a gap, they wait for it to grow back.
+    const absent = (): boolean => b.kind === 'crumble' && (s.gone[b.id]! > 0 || s.wear[b.id]! > 0);
     const ready = (): boolean => {
+      if (absent()) return false;
       const e = s.egg;
       if (h.shaft) return Math.abs(e.x - (h.shaft.left + h.shaft.right) / 2) < 8;
       const bx = this.future(b, lead);
@@ -158,7 +166,7 @@ export class Bot {
       if (h.shaft) goal = (h.shaft.left + h.shaft.right) / 2;
       else if (bx > e.x) goal = Math.min(ax + a.w + 3, bx + 4);
       else if (bx + b.w < e.x) goal = Math.max(ax - 3, bx + b.w - 4);
-      if (moving) goal = clamp(goal, ax + 3, ax + a.w - 3);
+      if (moving || absent()) goal = clamp(goal, ax + 3, ax + a.w - 3);
       return Math.abs(goal - e.x) < 1.5 ? 0 : Math.sign(goal - e.x);
     };
     const next = (): boolean => {
@@ -176,11 +184,16 @@ export class Bot {
       b = close;
       return false;
     };
-    while (!next()) {
+    // Pressed against something solid, or a hair short of the edge it meant to reach, waiting changes
+    // nothing: jump. The target may be on top of the obstacle, or beyond it.
+    let halted = 0;
+    while (!next() && halted <= skill.lag) {
       if (s.egg.ground < 0 && s.egg.coyote <= 0) break;
-      if (s.t - t0 > limit) return { on: from, time: s.t - t0 };
-      this.tick(walkTo(), false);
-      if (s.egg.ground >= 0 && s.egg.ground !== from) return { on: s.egg.ground, time: s.t - t0 };
+      if (s.t - t0 > limit) return { on: from, time: s.t - t0, gaveUp: true };
+      const way = walkTo();
+      this.tick(way, false);
+      halted = s.egg.vx === 0 && s.egg.stun <= 0 && (way !== 0 || !moving) && !absent() ? halted + 1 : 0;
+      if (s.egg.ground >= 0 && s.egg.ground !== from) return { on: s.egg.ground, time: s.t - t0, gaveUp: false };
     }
 
     // In the air.
@@ -193,7 +206,9 @@ export class Bot {
     let wallDir = 0;
     const jumpDir = Math.sign(this.aimPoint(b, 0, lead) - s.egg.x);
     this.tick(h.shaft ? 0 : Math.abs(this.aimPoint(b, 0, lead) - s.egg.x) > 3 ? jumpDir : 0, true);
-    while (s.t - t0 < limit + 5) {
+    // See it through to the ground: stopping in mid-air would hide where a miss ends up.
+    const t1 = s.t;
+    while (s.t - t1 < FLIGHT) {
       const e = s.egg;
       if (e.ground >= 0 && e.stun <= 0) break;
       held += DT;
@@ -232,7 +247,13 @@ export class Bot {
       }
       this.tick(x, jump);
     }
-    return { on: s.egg.ground, time: s.t - t0 };
+    return { on: s.egg.ground, time: s.t - t0, gaveUp: false };
+  }
+
+  /** Carry on from a saved moment. */
+  resume(s: SimSnapshot): void {
+    this.sim.load(s);
+    this.seen.length = 0;
   }
 
   /** Stand the egg on platform `id` at a random spot and a random moment. */

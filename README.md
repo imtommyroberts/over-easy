@@ -50,6 +50,7 @@ After moving a platform, ask the robots. They play badly on purpose.
 
 ```bash
 node tools/playtest.ts 1 novice      # section 0-2; novice, decent or expert
+node tools/playtest.ts 1 novice 20 200 2   # the same with other luck: samples, runs, seed
 node tools/plan.ts plan.png 1        # the section as a diagram
 node tools/strip.ts town.png 1 0     # the section as it looks
 node tools/feel.ts                   # jump height, air time, reach, stopping distance
