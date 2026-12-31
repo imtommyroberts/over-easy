@@ -28,6 +28,7 @@ Everything else was the first agent's choice and is open to change: the title, t
 - Ledges are cut or lengthened near the middle to suit the platform. Repeating pieces need matching edges.
 - Letters are sprites (`font.ts` finds them). Particles take their shape from a sprite and their colour from the game. Fading, squashing, spinning and colour changes are done by code.
 - Random looks in `paint/` go through `looksOf` in `kit.ts`. Painters place everything from the platforms, and must cope with any of them missing.
+- The Codixel skill in `.claude/skills/codixel/` helps with making pixel art. It is a working tool, not part of the game, and the rules here win over it: what it makes is a draft until it is a sprite in `sprites.ts`, in the palette's slots, and movement is sprites or code in `art.ts`, not its PNG or GIF files. It is a copy of https://github.com/mankidev/codixel at 604a9dc without the example images. Only `package.json` is ours: without it Node reads `pixel.js` as a module and it will not load.
 - GitHub will not send the editor a file over 1 MB, and `sprites.ts` is about 0.55 MB.
 - Sprites are placed by the middle of their bottom edge and the editor can make them bigger, so do not rely on their size.
 - The editor holds the owner's GitHub key in the browser's storage. Its pages may only talk to `api.github.com` (see the policy in each `index.html` under `editor/`). Never put a key in the repo.
