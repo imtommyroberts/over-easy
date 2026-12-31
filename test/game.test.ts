@@ -7,6 +7,8 @@ import { press, quiet as silent, run, still } from '../tools/shot.ts';
 import { emptySave, Game } from '../src/game/game.ts';
 import type { Save } from '../src/game/game.ts';
 import { cornerButtonAt } from '../src/game/hud.ts';
+import { MUTE_KEYS, savedMutes } from '../src/game/sound.ts';
+import type { Muted } from '../src/game/sound.ts';
 import type { Plat } from '../src/game/level/types.ts';
 import { SECTION_SECONDS } from '../src/game/tuning.ts';
 import { course } from './course.ts';
@@ -306,10 +308,20 @@ test('the whole game can be finished, in time, by something with no idea what a 
 
 test('the corner buttons are where they are drawn, and pause is only there mid-climb', () => {
   for (const w of [230, 384, 636]) {
-    assert.equal(cornerButtonAt(w, w - 17, 16, true), 'mute');
-    assert.equal(cornerButtonAt(w, w - 43, 16, true), 'pause');
-    assert.equal(cornerButtonAt(w, w - 43, 16, false), null);
-    assert.equal(cornerButtonAt(w, w / 2, 16, true), null, 'the clock is not a button');
+    assert.equal(cornerButtonAt(w, w - 17, 16, true), 'sounds');
+    assert.equal(cornerButtonAt(w, w - 43, 16, true), 'music');
+    assert.equal(cornerButtonAt(w, w - 69, 16, true), 'pause');
+    assert.equal(cornerButtonAt(w, w - 69, 16, false), null);
+    assert.equal(cornerButtonAt(w, w / 2 + 25, 16, true), null, 'the clock is not a button');
     assert.equal(cornerButtonAt(w, w - 17, 60, true), null, 'below the buttons is for jumping');
   }
+});
+
+test('whoever muted the game before music had its own button keeps both halves off until they say otherwise', () => {
+  const kept = (saved: Record<string, string>): Muted => savedMutes((key) => saved[key] ?? null);
+  assert.deepEqual(kept({}), { music: false, sounds: false });
+  assert.deepEqual(kept({ 'over-easy-muted': 'no' }), { music: false, sounds: false });
+  assert.deepEqual(kept({ 'over-easy-muted': 'yes' }), { music: true, sounds: true });
+  assert.deepEqual(kept({ 'over-easy-muted': 'yes', [MUTE_KEYS.sounds]: 'no' }), { music: true, sounds: false });
+  assert.deepEqual(kept({ [MUTE_KEYS.music]: 'yes' }), { music: true, sounds: false });
 });

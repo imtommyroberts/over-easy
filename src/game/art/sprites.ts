@@ -10048,6 +10048,30 @@ ooooo...
 oooo....
 oo......
 `,
+  'Interface/Buttons/Music on': `
+...ooooooooo
+...ooooooooo
+...oo.....oo
+...oo.....oo
+...oo.....oo
+...oo.....oo
+.oooo...oooo
+ooooo..ooooo
+ooooo..ooooo
+.ooo....ooo.
+`,
+  'Interface/Buttons/Music off': `
+...oooooo...
+...oooooo...
+...oo.......
+...oo..o...o
+...oo...o.o.
+...oo....o..
+.oooo...o.o.
+ooooo..o...o
+ooooo.......
+.ooo........
+`,
   'Interface/Buttons/Sound on': `
 ....oo...o..
 ...ooo....o.

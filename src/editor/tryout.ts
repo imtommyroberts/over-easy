@@ -17,7 +17,7 @@ export function tryOut(level: Level, section: number, from: number, done: (h: nu
   const display = new Display(canvas);
   const game = new Game({ play() {}, chirp() {}, tune() {}, wind() {}, load: emptySave, save() {} }, level);
   const input = new Input(canvas, over.signal);
-  game.muted = true;
+  game.muted = { music: true, sounds: true };
 
   const begin = (): void => {
     const { sim } = game;
@@ -53,7 +53,7 @@ export function tryOut(level: Level, section: number, from: number, done: (h: nu
   input.onTap = (x, y) => {
     const { w, h } = display.view;
     const corner = cornerButtonAt(w, x * w, y * h, game.mode === 'play');
-    if (corner === 'mute') game.note('There is no sound in here');
+    if (corner && corner !== 'pause') game.note('There is no sound in here');
     else if (corner || game.paused) pause(!game.paused);
     else return false;
     return true;
