@@ -160,7 +160,7 @@ wire x=152 h=1336 w=104 sag=7 run=-30
 shutter x=292 h=1366 w=28 side=r open=2.2 period=3.6 phase=0.1
 lamp x=252 h=1398 w=18
 
-# The bell tower, climbed from the inside. Third new thing: cuckoos. Stand clear of the little doors.
+# The clock tower, climbed from the inside. Third new thing: cuckoos. Stand clear of the little doors.
 bridge x=158 h=1430 w=74
 tower x=86 h=1880 w=14 tall=408 side=l
 tower x=220 h=1880 w=14 tall=370 side=r
@@ -181,7 +181,7 @@ pendulum x=148 h=1784 w=24 ax=24 ay=2 period=3 phase=0.5
 beam x=100 h=1816 w=30 side=l seed=125
 cuckoo x=100 h=1816 side=l period=2.4 phase=0.2
 beam x=188 h=1846 w=32 side=r seed=126
-bell x=134 h=1868 w=38 rise=170
+hen x=134 h=1868 w=38 rise=170
 
 # Who lives here, and what they say.
 bird x=200 h=16 face=-1 hat=chef say="That awning is not a trampoline."
@@ -190,7 +190,7 @@ bird x=308 h=290 face=-1 hat=cap say="Stairs? What are stairs?"
 bird x=124 h=474 face=1 hat=bowler say="Most of us just fly."
 bird x=82 h=716 face=1 hat=cap say="Bucket goes up. Bucket comes down."
 bird x=10 h=930 face=1 hat=bonnet say="Those roofs are older than they look."
-bird x=168 h=1430 face=1 hat=bonnet say="Everybody is asleep. Do not ring the bell."
+bird x=168 h=1430 face=1 hat=bonnet say="Everybody is asleep. Do not wake the hen."
 bird x=10 h=192 face=-1 hat=bonnet say="This line runs. So should you."
 bird x=230 h=746 face=-1 hat=bowler say="Shutters rattle just before they shut."
 bird x=226 h=1430 face=-1 hat=cap say="Cuckoos upstairs. Mind the little doors."

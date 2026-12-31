@@ -615,7 +615,7 @@ export class Board {
           'Arrow keys nudge by one pixel, or eight with Shift.', 'Drag a new piece in from the left, or click it.', 'The dashed box around a ledge is how far a jump from it goes.',
           'The buttons above the climb show and hide its layers. What is hidden cannot be picked.',
           'Things in the other layers slide past at their own speed. They are shown where they will be when that height is in the middle of the screen.',
-          ...['The walls of the hollow trunk stay where they are.', 'The walls of the bell tower stay where they are.'].slice(this.climb, this.climb + 1),
+          ...['The walls of the hollow trunk stay where they are.', 'The walls of the clock tower stay where they are.'].slice(this.climb, this.climb + 1),
         ].map((x) => el('li', {}, x))));
       return;
     }

@@ -49,7 +49,7 @@ export class Props {
       case 'feather': return drawFeather(s, p, x, y, this.sim.t);
       case 'cap': return cap(s, x, y, p.w, this.give(p, t));
       case 'awning': return awning(s, x, y, p.w, this.give(p, t));
-      case 'bell': return bell(s, x, y, p.w, this.give(p, t));
+      case 'hen': return this.hen(s, p, x, y, t);
       case 'washing': return this.washing(s, p, t);
       case 'wire': return this.wire(s, p);
       case 'nest': if (p.path) hangingNest(s, p, x, y); return;
@@ -66,6 +66,23 @@ export class Props {
         s.blit(g, right ? x + p.w / 2 - GOOSE_X : x + p.w / 2 - (g.w - GOOSE_X), y - GOOSE_Y, { flip: !right });
         return;
       }
+    }
+  }
+
+  /** She snores, until somebody lands on her. Then she is up for a bit. */
+  private hen(s: Surface, p: Plat, x: number, y: number, t: number): void {
+    const cx = x + p.w / 2;
+    stand(s, 'The town/Hen/Perch', cx + 16, y + 38);
+    const since = t - (this.struck.get(p.id) ?? -Infinity);
+    if (since >= 0 && since < UP_FOR) {
+      const give = this.give(p, t);
+      return stretch(s, 'The town/Hen/Awake', cx, y + 33, give * 6, -give * 7);
+    }
+    // Breathing.
+    stretch(s, 'The town/Hen/Asleep', cx, y + 33, Math.sin(t * 1.8) > 0.3 ? 2 : 0, 0);
+    for (const at of [0, 0.5]) {
+      const u = mod(t / 3 + at, 1);
+      if (u < 0.8) stand(s, 'The town/Hen/Snore', cx - 20 - u * 10 + Math.sin(u * 9) * 2, y + 2 - u * 22);
     }
   }
 
@@ -131,6 +148,9 @@ export class Props {
   }
 }
 
+/** Seconds the hen stays awake. */
+const UP_FOR = 4;
+
 const BRITTLE: Record<string, LedgeId> = {
   twig: 'The woods/Twig/Crumbling', tile: 'The town/Roof tiles/Crumbling', plank: 'The town/Plank/Crumbling', wisp: 'The sky/Thin cloud/Crumbling',
 };
@@ -154,11 +174,6 @@ function awning(s: Surface, x: number, y: number, w: number, give: number): void
   const { id, wider } = sized(w, AWNINGS);
   if (wider) return stretch(s, id, x + w / 2, y + 12, wider, -give * 5);
   bend(s, id, x + w / 2, y + 12, (u) => ({ x: 0, y: Math.sin(u * Math.PI) * give * 5 }));
-}
-
-function bell(s: Surface, x: number, y: number, w: number, give: number): void {
-  stand(s, 'The town/Bell/Beam', x + w / 2 + 7, y + 9);
-  bend(s, 'The town/Bell/Swinging', x + w / 2, y + 33, (_u, v) => ({ x: -give * 5 * Math.min(1, v * 1.2), y: 0 }));
 }
 
 const GARMENTS = [['The town/Washing/Shirt', 0, 10], ['The town/Washing/Socks', 0.5, 7], ['The town/Washing/Scarf', 0, 13], ['The town/Washing/Sheet', 0, 11]] as const;

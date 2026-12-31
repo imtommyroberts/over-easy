@@ -82,7 +82,7 @@ Mind the paint.
   // At the second checkpoint.
   'The rooster/Before crowing': `
 Well done!
-That was our bell, you know. The whole town is up.
+That was our hen, you know. The whole town is up.
 Might as well make it official.
 `,
   'The rooster/After crowing': `

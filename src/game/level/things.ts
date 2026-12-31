@@ -122,7 +122,7 @@ add(1, 'Ledges', 'house', 'Birdhouse', [X, H, W(62, 40, 100), number('tall', 'Ta
 add(1, 'Ledges', 'tile', 'Crumbling tiles', [X, H, W(24)], (b, n) => b.crumbly('tile', n.x!, n.h!, n.w!), strip(8));
 add(1, 'Ledges', 'plank', 'Crumbling plank', [X, H, W(26)], (b, n) => b.crumbly('plank', n.x!, n.h!, n.w!), strip(8));
 add(1, 'Ledges', 'awning', 'Bouncy awning', [X, H, W(44, 24, 80), RISE(100)], (b, n) => b.bouncy('awning', n.x!, n.h!, n.w!, n.rise!), strip(12), { firm: false });
-add(1, 'Ledges', 'bell', 'Bell', [X, H, W(38, 24, 60), RISE(170)], (b, n) => b.bouncy('bell', n.x!, n.h!, n.w!, n.rise!), strip(33), { firm: false });
+add(1, 'Ledges', 'hen', 'Sleeping hen', [X, H, W(38, 24, 60), RISE(170)], (b, n) => b.bouncy('hen', n.x!, n.h!, n.w!, n.rise!), strip(33), { firm: false });
 add(1, 'Ledges', 'washing', 'Washing line', [X, H, W(140, 60, 240), number('sag', 'Sags by', 9, 0, 30), RUN, SEED], (b, n) => (b.rope('washing', n.x!, n.h!, n.w!, n.sag!, n.run!).seed = n.seed!), (n) => ({ x: n.x!, top: n.h! + 5, w: n.w!, tall: n.sag! + 16 }), { firm: false });
 add(1, 'Ledges', 'wire', 'Wire', [X, H, W(100, 40, 240), number('sag', 'Sags by', 7, 0, 30), RUN], (b, n) => b.rope('wire', n.x!, n.h!, n.w!, n.sag!, n.run!), (n) => ({ x: n.x!, top: n.h! + 8, w: n.w!, tall: n.sag! + 14 }), { firm: false });
 add(1, 'Ledges that move', 'shutter', 'Shutter', [X, H, W(26), WALL, number('open', 'Seconds open', 2.2, 0.5, 10, 0.1), PERIOD(3.6), PHASE],
@@ -172,10 +172,10 @@ add(-1, 'Decoration', 'decor', 'Decoration', [{ ...X, min: -SIDE_ROOM, max: FIEL
   (b, n, s) => b.decorate(s.art!, n.x!, n.h!, n.face! < 0, s.layer as DecorLayer), (n) => ({ x: n.x! - 8, top: n.h! + 16, w: 16, tall: 16 }), // Only what is in the same layer as a ledge can be standing on it.
   { foot: (n, s) => (s.layer === 'back' || s.layer === 'front' ? n.h! : -Infinity) });
 
-// The hollow trunk and the bell tower are part of the scenery around them, so the editor leaves them be.
+// The hollow trunk and the clock tower are part of the scenery around them, so the editor leaves them be.
 const PART = [X, H, W(14, 14, 14), number('tall', 'Tall', 200, 20, 500), SIDE];
 add(0, 'Fixed', 'bark', 'Hollow trunk', PART, (b, n, s) => b.block('bark', n.x!, n.h!, n.w!, n.tall!, side(s)), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
-add(1, 'Fixed', 'tower', 'Bell tower', PART, (b, n, s) => b.block('tower', n.x!, n.h!, n.w!, n.tall!, side(s)), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
+add(1, 'Fixed', 'tower', 'Clock tower', PART, (b, n, s) => b.block('tower', n.x!, n.h!, n.w!, n.tall!, side(s)), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
 
 /** The layer a piece is in. Only decorations can be anywhere but with the egg. */
 export const layerOfThing = (t: Thing): LayerKey => LAYERS.find((l) => l.key === t.s.layer)?.key ?? 'gameplay';
@@ -195,17 +195,21 @@ export const LONGEST = 90;
 const PLAIN = /^[ !#%-[\]_a-z{|}~]*$/;
 export const plain = (text: string): string => [...text].filter((c) => PLAIN.test(c)).join('').slice(0, LONGEST);
 
+/** Pieces that used to be called something else, so that edits kept in a browser from before still open. */
+const RENAMED: Record<string, string> = { bell: 'hen' };
+
 /** Throws, saying which line, if anything is not as it should be. */
 export function readClimb(text: string, climb: number): Line[] {
   return text.replace(/^\n|\n$/g, '').split('\n').map((line, i) => {
     if (!line.trim() || line.startsWith('#')) return line;
     const wrong = (why: string): Error => new Error(`Line ${i + 1} of climb ${climb + 1}, "${line}": ${why}`);
-    const look = /^\w+/.exec(line)?.[0] ?? '';
+    const word = /^\w+/.exec(line)?.[0] ?? '';
+    const look = RENAMED[word] ?? word;
     const kind = KINDS.get(look);
     if (!kind || (kind.climb >= 0 && kind.climb !== climb)) throw wrong('there is no such thing here');
     const t: Thing = { look, n: {}, s: {} };
-    PART_OF_LINE.lastIndex = look.length;
-    let end = look.length;
+    PART_OF_LINE.lastIndex = word.length;
+    let end = word.length;
     for (let m; (m = PART_OF_LINE.exec(line)); end = PART_OF_LINE.lastIndex) {
       const key = m[1]!;
       const value = m[2] ?? m[3]!;

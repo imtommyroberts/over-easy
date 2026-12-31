@@ -126,7 +126,7 @@ export const REPEATS = {
   'The town/Wall/Boards': 'both', 'The town/Wall/Shingles': 'both', 'The town/Wall/Bricks': 'both', 'The town/Wall/Plaster': 'both',
   'The town/Wall/Corner': 'up', 'The town/Eaves/Repeats sideways': 'across', 'The town/Boardwalk/Repeats sideways': 'across',
   'The town/Birdhouse/Post': 'up', 'The town/Lamp/Post': 'up', 'The town/Shop sign/Pole': 'up', 'The town/Awning/Pole': 'up',
-  'The town/Bell tower/Back wall': 'both', 'The town/Bell tower/Side wall': 'up',
+  'The town/Clock tower/Back wall': 'both', 'The town/Clock tower/Side wall': 'up',
   'The town/Washing line/Rope': 'across', 'The town/Wire/Cable': 'across', 'The town/Bucket/Rope': 'up', 'The town/Pendulum/Rod': 'up',
   'The town/Cuckoo/Spring': 'across',
   'The sky/Cloud floor/Repeats sideways': 'across', 'The sky/Cloud bank/Repeats upwards': 'up',
