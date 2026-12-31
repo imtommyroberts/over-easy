@@ -13,7 +13,7 @@ import { Cast, VOICES } from './cast.ts';
 import { BEAT, danceStep } from './dance.ts';
 import { EggActor } from './eggactor.ts';
 import { Finale } from './finale.ts';
-import { clockText, drawAreaName, drawClock, drawRail, drawThumbs, titleLogo } from './hud.ts';
+import { clockText, drawAreaName, drawClock, drawCornerButtons, drawRail, drawThumbs, titleLogo } from './hud.ts';
 import { buildLevel } from './level/index.ts';
 import { FIELD } from './level/types.ts';
 import type { Section } from './level/types.ts';
@@ -89,6 +89,8 @@ export class Game {
 
   mode: Mode = 'title';
   paused = false;
+  /** Whether the sound is off, for drawing the button. */
+  muted = false;
   device: Device = 'keys';
   /** Set when the player has asked their system for less motion. */
   calm = false;
@@ -846,6 +848,7 @@ export class Game {
     L.hud.clear();
     L.hud.at(0, 0);
     this.drawHud(L.hud, cx, cy);
+    drawCornerButtons(L.hud, this.view.w, this.mode === 'play', this.paused, this.muted);
     layers.push({ s: L.hud, x: 0, y: 0 });
     return { layers, tint: this.tint(cx, cy) };
   }
