@@ -26,6 +26,8 @@ export class Input {
   onTap: (x: number, y: number) => boolean = () => false;
   /** Where, across the screen, "left" ends and "right" begins for thumbs. */
   split = 0.2;
+  /** Is a touch anywhere the button? Otherwise only the right half of the screen is. */
+  anywhere = false;
 
   /** Directions held, most recent last, so rolling from one key to the other turns at once. */
   private dirs: number[] = [];
@@ -74,7 +76,7 @@ export class Input {
         return;
       }
       this.fingers.set(e.pointerId, f);
-      if (f.x >= 0.5) this.pressed = true;
+      if (this.anywhere || f.x >= 0.5) this.pressed = true;
     }, opt);
     el.addEventListener('pointermove', (e) => {
       if (this.fingers.has(e.pointerId)) this.fingers.set(e.pointerId, at(e));

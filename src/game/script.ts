@@ -14,6 +14,14 @@ export const introLines = (device: Device): string[] => [
   'The clock starts when you leave the ground. Off you pop.',
 ];
 
+/** At the bottom of the screen while the owl talks. `click` is for when the page cannot hear the keys. */
+export const turnPage = {
+  keys: 'Press space to continue',
+  touch: 'Tap to continue',
+  pad: 'Press A to continue',
+  click: 'Click to continue',
+};
+
 /** For eggs who have done this before. */
 export const introAgain = ['Hoo. You again. Three climbs, three minutes each. You know the rest.'];
 

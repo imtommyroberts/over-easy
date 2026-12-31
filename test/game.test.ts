@@ -58,6 +58,32 @@ test('a bird introduces the game', () => {
   assert.match(g.saying!, /Hoo/);
 });
 
+test('the owl is the one bird who comes with instructions for turning the page', () => {
+  const g = quiet();
+  run(g, 1);
+  assert.equal(g.prompt, null);
+  g.update(press);
+  for (let i = 0; i < 120 * 10 && g.mode !== 'talk'; i++) g.update(still);
+  assert.match(g.prompt!, /space/);
+  g.focused = false;
+  assert.match(g.prompt!, /Click/);
+  g.device = 'touch';
+  assert.match(g.prompt!, /Tap/);
+  g.device = 'pad';
+  assert.match(g.prompt!, /Press A/);
+  for (let i = 0; i < 120 * 30 && g.mode === 'talk'; i++) {
+    assert.ok(g.prompt, 'on every page');
+    g.update(i % 40 === 0 ? press : still);
+  }
+  assert.equal(g.mode, 'play');
+  assert.equal(g.prompt, null);
+
+  finish(g);
+  for (let i = 0; i < 120 * 10 && g.mode !== 'talk'; i++) g.update(still);
+  assert.match(g.saying!, /Well done/);
+  assert.equal(g.prompt, null);
+});
+
 test('the clock waits for the first jump, then keeps honest time', () => {
   const g = ready();
   run(g, 3);

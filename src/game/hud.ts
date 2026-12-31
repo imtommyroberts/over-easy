@@ -110,3 +110,12 @@ export function drawThumbs(s: Surface, viewW: number, viewH: number, down: { lef
   button(50, down.right, '\u2192');
   button(Math.round(viewW) - 46, down.jump, '\u2191');
 }
+
+/** What to press, along the bottom, or just above the thumb buttons when those are out. */
+export function drawPrompt(s: Surface, viewW: number, viewH: number, text: string, thumbs: boolean): void {
+  const w = textWidth(text) + 16;
+  const cx = Math.round(viewW / 2);
+  const y = Math.round(viewH) - (thumbs ? 62 : 27);
+  box(s, 'Interface/Box/Dark', Math.round(cx - w / 2), y, w, 15);
+  drawText(s, text, cx, y + 4, WHITE, { align: 'center' });
+}
