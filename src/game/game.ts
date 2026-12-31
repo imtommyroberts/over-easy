@@ -37,7 +37,7 @@ import type { Speaker, Voice } from './talk.ts';
 import { DT, SECTION_SECONDS } from './tuning.ts';
 
 export type SoundName =
-  | 'jump' | 'kick' | 'land' | 'splat' | 'step' | 'bounce' | 'bell' | 'shake' | 'crumble' | 'mend' | 'scramble'
+  | 'jump' | 'kick' | 'land' | 'splat' | 'step' | 'bounce' | 'squawk' | 'shake' | 'crumble' | 'mend' | 'scramble'
   | 'flutter' | 'knock' | 'goal' | 'swell' | 'crow' | 'timeout' | 'flap' | 'grab' | 'drop' | 'tick' | 'page'
   | 'crack' | 'hatch' | 'home' | 'pop' | 'honk' | 'rope' | 'start'
   | 'ouch' | 'shutter' | 'acorn' | 'cuckoo' | 'crackle' | 'zap' | 'lift';
@@ -704,10 +704,14 @@ export class Game {
       case 'bounce': {
         const p = this.level.plats[ev.plat]!;
         this.props.struck.set(ev.plat, this.t);
-        this.out.play(p.look === 'bell' ? 'bell' : 'bounce');
+        const hen = p.look === 'hen';
+        this.out.play(hen ? 'squawk' : 'bounce');
         this.dust.add({ x: ev.x, y: ev.y, life: 0.35, size: 22, kind: 'ring', colour: LINE });
-        this.kickCamera(p.look === 'bell' ? 0.6 : 0.18);
-        if (p.look === 'bell' && !this.calm) this.freeze = 0.07;
+        this.kickCamera(hen ? 0.6 : 0.18);
+        if (hen) {
+          if (!this.calm) this.freeze = 0.07;
+          for (let i = 0; i < 9; i++) this.dust.add({ x: p.x + Math.random() * p.w, y: p.y + 6, vx: Math.random() * 120 - 60, vy: -30 - Math.random() * 60, gravity: 60, drag: 1.4, life: 1.8, kind: 'feather', colour: WHITE, front: true });
+        }
         break;
       }
       case 'ouch':

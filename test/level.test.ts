@@ -135,3 +135,9 @@ test('only gameplay decorations ride on ledges', () => {
 test('every sprite is filed under a layer, or is not part of the picture', () => {
   for (const id of Object.keys(SPRITES)) assert.ok(/^(Interface|Lettering)\//.test(id) ? layerOf(id) === null : LAYERS.some((l) => l.key === layerOf(id)), id);
 });
+
+test('a climb being rearranged from before the hen moved in still opens', () => {
+  const [t] = readClimb('bell x=148 h=2264 w=38 rise=170', 1);
+  assert.ok(t && isThing(t));
+  assert.equal(writeThing(t), 'hen x=148 h=2264 w=38 rise=170');
+});

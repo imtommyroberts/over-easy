@@ -56,7 +56,7 @@ const SINK = 1;
 /** The top of the weather: floor of the last section, ceiling of the town. */
 export function paintCloudDeck(s: Surface, front: Surface, sec: Section, margin: number, field: number): void {
   const y = sec.floor;
-  // The tip of the bell tower's weathervane. The rooster on it is real.
+  // The tip of the clock tower's weathervane. The rooster on it is real.
   const vx = field / 2;
   stand(s, 'The sky/Weathervane/Under the rooster', vx + 0.5, y + 2);
   const id = 'The sky/Cloud floor/Repeats sideways';

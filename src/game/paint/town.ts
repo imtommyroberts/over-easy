@@ -158,7 +158,7 @@ export function paintSign(s: Surface, p: Plat, post: number | null, field: numbe
   stretch(s, wares[p.seed % 3]!, cx, y + 19, w - 24, 0);
 }
 
-/** Where the town clock hangs: inside the bell tower, if there is one. */
+/** Where the town clock hangs: inside the clock tower, if there is one. */
 export function clockFace(level: Level): { x: number; y: number } | null {
   const t = insideTower(level.plats);
   return t && { x: t.clockX, y: t.clockY };
@@ -179,7 +179,7 @@ function insideTower(plats: readonly Plat[]): { left: number; right: number; top
   return { left, right, top, bottom, clockX: hub ? hub.x + hub.w / 2 : (left + right) / 2, clockY: hub ? hub.y + 2 : top + Math.round((bottom - top) * 0.554) };
 }
 
-/** The bell tower: two brick walls with the works of a clock in between. */
+/** The clock tower: two brick walls with the works of a clock in between. */
 export function paintTower(s: Surface, plats: readonly Plat[], sec: Section): void {
   const inside = insideTower(plats);
   if (inside) {
@@ -187,15 +187,15 @@ export function paintTower(s: Surface, plats: readonly Plat[], sec: Section): vo
     const cx = (left + right) / 2;
     // Spire first: it is behind everything, and its tip is the weathervane at the next checkpoint.
     const eave = top - 34;
-    if (eave > sec.top) stand(s, 'The town/Bell tower/Spire', cx + 1, eave);
-    stand(s, 'The town/Bell tower/Belfry', cx, top);
-    fill(s, 'The town/Bell tower/Back wall', left, top, right - left, bottom - top);
+    if (eave > sec.top) stand(s, 'The town/Clock tower/Spire', cx + 1, eave);
+    stand(s, 'The town/Clock tower/Open top', cx, top);
+    fill(s, 'The town/Clock tower/Back wall', left, top, right - left, bottom - top);
     stand(s, 'The town/Clock/Face', clockX, clockY + 37);
   }
   for (const p of plats) if (p.look === 'tower') {
-    fill(s, 'The town/Bell tower/Side wall', p.x, p.y, p.w, p.h);
-    stand(s, 'The town/Bell tower/Side wall foot', p.x + p.w / 2, p.y + p.h);
-    stand(s, 'The town/Bell tower/Side wall cap', p.x + p.w / 2, p.y + 4);
+    fill(s, 'The town/Clock tower/Side wall', p.x, p.y, p.w, p.h);
+    stand(s, 'The town/Clock tower/Side wall foot', p.x + p.w / 2, p.y + p.h);
+    stand(s, 'The town/Clock tower/Side wall cap', p.x + p.w / 2, p.y + 4);
   }
 }
 

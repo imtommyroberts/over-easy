@@ -239,7 +239,7 @@ roof x=55 h=1860 w=24 seed=118
 shutter x=0 h=1890 w=28 side=l open=2.1 period=3.5 phase=0.5
 cuckoo x=0 h=1890 side=l period=3.5 phase=0.08
 
-# The clock tower: all three at once, from 1920 to the bell. One wall is long gone, and a line runs out through the gap.
+# The clock tower: all three at once, from 1920 to the hen on top. One wall is long gone, and a line runs out through the gap.
 bridge x=63 h=1920 w=110
 tower x=86 h=2296 w=14 tall=346 side=l
 tower x=220 h=2296 w=14 tall=182 side=r
@@ -254,7 +254,7 @@ wheel x=160 h=2140 w=24 count=4 period=9
 beam x=192 h=2208 w=28 side=r seed=121
 cuckoo x=220 h=2208 side=r period=2.2 phase=0.5
 shutter x=100 h=2240 w=41 side=l open=2.2 period=3.6 phase=0.7
-bell x=148 h=2264 w=38 rise=170
+hen x=148 h=2264 w=38 rise=170
 
 # Who lives here, and what they say.
 bird x=200 h=16 face=-1 hat=chef say="That awning is not a trampoline."
@@ -264,7 +264,7 @@ bird x=82 h=730 face=1 hat=cap say="Bucket goes up. Bucket comes down."
 bird x=230 h=760 face=-1 hat=bowler say="Shutters rattle just before they shut."
 bird x=10 h=944 face=1 hat=bonnet say="Those roofs are older than they look."
 bird x=120 h=1610 face=-1 hat=cap say="Cuckoos from here up. Mind the little doors."
-bird x=166 h=1920 face=-1 hat=bonnet say="Everybody is asleep. Do not ring the bell."
+bird x=166 h=1920 face=-1 hat=bonnet say="Everybody is asleep. Do not wake the hen."
 
 # A sign where each step begins.
 decor x=24 h=122 art="The town/Signpost/Running lines" face=1 layer=back
