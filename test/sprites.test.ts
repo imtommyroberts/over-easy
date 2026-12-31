@@ -6,8 +6,8 @@ import { test } from 'node:test';
 import { sprite } from '../src/engine/sprite.ts';
 import { CLEAR, Surface } from '../src/engine/surface.ts';
 import { readSprites, replaceSprite, written } from '../src/editor/format.ts';
-import { art, repaint, stand } from '../src/game/art/art.ts';
-import type { SpriteId } from '../src/game/art/art.ts';
+import { art, LEDGES, ledge, lengthened, repaint, stand } from '../src/game/art/art.ts';
+import type { LedgeId, SpriteId } from '../src/game/art/art.ts';
 import { drawEgg, restPose } from '../src/game/art/egg.ts';
 import { SPRITES } from '../src/game/art/sprites.ts';
 
@@ -63,4 +63,24 @@ test('the egg at rest is the shell exactly as drawn', () => {
   const shell = art('The egg/Egg/Shell');
   const seen = [...egg.data].filter((c) => c !== CLEAR).length;
   assert.equal(seen, [...shell.data].filter((c) => c !== CLEAR).length);
+});
+
+test('ledges keep their ends and their surface at any width', () => {
+  for (const [id, [base, below]] of Object.entries(LEDGES) as [LedgeId, readonly [number, number]][]) {
+    const a = art(id);
+    const column = (s: Surface, x: number): number[] => Array.from({ length: s.h }, (_, y) => s.get(x, y));
+    for (const by of [-12, -5, 0, 5, 14]) {
+      const b = lengthened(a, by);
+      assert.equal(b.w, a.w + by, id);
+      assert.deepEqual(column(b, 0), column(a, 0));
+      assert.deepEqual(column(b, b.w - 1), column(a, a.w - 1));
+      const s = new Surface(200, 100);
+      ledge(s, id, 60, 50, base + by);
+      assert.ok(below > 0 && below <= a.h, id);
+      // Something to stand on at both ends and in the middle, bar the gaps that crumbling things have.
+      for (const x of [62, 60 + Math.floor((base + by) / 2), 60 + base + by - 4]) {
+        assert.ok([0, 1, 2].some((d) => [50, 51, 52].some((y) => s.get(x + d - 1, y) !== CLEAR)), `${id} at ${x}`);
+      }
+    }
+  }
 });

@@ -1,7 +1,7 @@
 import { Rng } from '../../engine/math.ts';
 import { DIM, FAR, FILL, LINE, MID, SKY } from '../../engine/palette.ts';
 import { inked, Surface } from '../../engine/surface.ts';
-import { stand, stretch } from '../art/art.ts';
+import { ledge, nearest, stand, stretch } from '../art/art.ts';
 import type { Plat, Section } from '../level/types.ts';
 import { foliage, grain, wander, within } from './kit.ts';
 
@@ -115,37 +115,7 @@ export function paintForestFloor(s: Surface, front: Surface, sec: Section, margi
 
 /** A bough growing out of a trunk (`side` says which end is attached). */
 export function paintBranch(s: Surface, front: Surface, p: Plat): void {
-  const rng = new Rng(p.id * 7919 + 5);
-  const { x, y, w } = p;
-  const rooted = p.side === 'r' ? 1 : -1;
-  const under = wander(rng, w + 8, 1.3, 7);
-  const x0 = rooted < 0 ? x - 3 : x;
-  const span = w + 3;
-  inked(s, x0, y, span, 22, (m) => {
-    for (let i = 0; i < span; i++) {
-      const u = rooted < 0 ? i / span : 1 - i / span; // 0 at the trunk, 1 at the tip
-      const thick = 4 + (1 - u) * 5 + Math.max(0, 0.16 - u) * 46 + under[i]!;
-      m.rect(x0 + i, y, 1, Math.max(3, thick), 0);
-    }
-  }, FILL, LINE, (t) => {
-    grain(t, rng, x0 + 3, y + 2, span - 6, 7, DIM, 0.6, false);
-  });
-  s.rect(rooted < 0 ? x : x + 1, y + 1, w - 1, 1, LINE);
-  // Sprigs under the tip, tufts on top.
-  const tip = rooted < 0 ? x + w : x;
-  for (let i = 0; i < 3; i++) {
-    const sx = tip + rooted * rng.int(3, Math.floor(w * 0.6));
-    const drop = rng.int(4, 9);
-    s.line(sx, y + 5, sx - rooted * 3, y + 5 + drop, LINE);
-    foliage(s, rng, sx - rooted * 3, y + 6 + drop, 4, 4, [LINE, DIM, DIM]);
-  }
-  foliage(s, rng, tip, y + 4, 6, 6, [LINE, DIM]);
-  for (let i = 4; i < w - 3; i += rng.int(6, 17)) {
-    const t = rng.chance(0.6) ? front : s;
-    t.rect(x + i, y - 2, 1, 2, LINE);
-    if (rng.chance(0.5)) t.set(x + i + 1, y - 1, LINE);
-    if (rng.chance(0.35)) t.set(x + i - 1, y - 3, LINE);
-  }
+  ledge(s, nearest(p.w, ['The woods/Branch/Short', 'The woods/Branch/Medium', 'The woods/Branch/Long']), p.x, p.y, p.w, p.side === 'r', front);
 }
 
 /** Bracket fungus on the face of the trunk. */

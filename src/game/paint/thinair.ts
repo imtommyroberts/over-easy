@@ -1,10 +1,10 @@
 import { Rng } from '../../engine/math.ts';
 import { DIM, FAR, FILL, GLOW, LINE, YOLK } from '../../engine/palette.ts';
 import { inked, Surface } from '../../engine/surface.ts';
-import { stand } from '../art/art.ts';
+import { art, ledge, nearest, stand } from '../art/art.ts';
 import type { Level, Plat, Section } from '../level/types.ts';
 import { paintStorm } from './hazards.ts';
-import { cloudShape, dither, foliage, wander } from './kit.ts';
+import { dither, foliage, wander } from './kit.ts';
 
 /** Sun, streaks and soft clouds, for the slow layers. */
 export function paintFarSky(far: Surface, near: Surface, f1: number, n1: number): void {
@@ -30,12 +30,7 @@ export function paintFarSky(far: Surface, near: Surface, f1: number, n1: number)
     const x = rng.int(-50, near.w - 30);
     const w = rng.int(70, 150);
     const h = rng.int(18, 34);
-    const n = Math.round(w / 15);
-    for (let i = 0; i < n; i++) {
-      const u = i / (n - 1);
-      near.disc(x + u * w, y + h * 0.5 - Math.sin(u * Math.PI) * h * 0.3, h * (0.22 + Math.sin(u * Math.PI) * 0.26) + 2, FAR);
-    }
-    near.rect(x, y + h * 0.5, w, h * 0.3, FAR);
+    stand(near, w < 90 ? 'The sky/Distant cloud/Small' : w < 125 ? 'The sky/Distant cloud/Medium' : 'The sky/Distant cloud/Large', x + w / 2, y + h * 0.8);
   }
   // Someone else's commute.
   for (let i = 0; i < 9; i++) {
@@ -52,74 +47,40 @@ export function paintFarSky(far: Surface, near: Surface, f1: number, n1: number)
 
 /** Banks of cloud closing off either side of the open sky. */
 export function paintCloudBanks(s: Surface, sec: Section, margin: number, field: number): void {
-  const rng = new Rng(97);
+  const id = 'The sky/Cloud bank/Repeats upwards';
+  const a = art(id);
   const top = sec.top - 330;
-  const h = sec.floor - top;
-  for (const right of [false, true]) {
-    const x0 = right ? field : -margin;
-    inked(s, x0, top, margin, h, (m) => {
-      let y = top - 10;
-      while (y < sec.floor + 20) {
-        const r = rng.int(12, 25);
-        const reach = rng.int(0, 9);
-        const cx = right ? field + 3 + reach + r : -3 - reach - r;
-        m.disc(cx, y, r, 0);
-        if (right) m.rect(cx, y - r, margin, r * 2, 0);
-        else m.rect(-margin, y - r, cx + margin, r * 2, 0);
-        y += r * rng.range(0.9, 1.35);
-      }
-    }, FILL, LINE);
-    for (let y = top + 20; y < sec.floor - 20; y += rng.int(18, 44)) {
-      const cx = right ? field + rng.int(26, 60) : -rng.int(26, 60);
-      const r = rng.int(6, 13);
-      for (let a = 0.2; a < 1.5; a += 0.06) s.set(cx + (right ? -1 : 1) * Math.cos(a) * r, y - Math.sin(a) * r, DIM);
-    }
+  const deep = 40 + Math.floor(a.w / 2);
+  s.rect(field + deep, top, margin - deep, sec.floor - top, FILL);
+  s.rect(-margin, top, margin - deep, sec.floor - top, FILL);
+  for (let y = sec.floor; y > top; y -= a.h) {
+    stand(s, id, field + 40, y);
+    stand(s, id, -40, y, { flip: true });
   }
 }
 
+/** How deep feet go into a cloud. Any more and the legs disappear. */
+const SINK = 1;
+
 /** The top of the weather: floor of the last section, ceiling of the town. */
 export function paintCloudDeck(s: Surface, front: Surface, sec: Section, margin: number, field: number): void {
-  const rng = new Rng(101);
   const y = sec.floor;
-  const w = field + margin * 2;
   // The tip of the bell tower's weathervane. The rooster on it is real.
   const vx = field / 2;
   stand(s, 'The sky/Weathervane/Under the rooster', vx + 0.5, y + 2);
-  inked(s, -margin, y - 6, w, 52, (m) => {
-    m.rect(-margin, y, w, 22, 0);
-    for (let x = -margin; x < field + margin; x += rng.int(9, 15)) m.disc(x, y + 5, rng.range(6, 8.5), 0);
-    for (let x = -margin; x < field + margin; x += rng.int(14, 26)) m.disc(x, y + 22, rng.range(9, 19), 0);
-  }, FILL, LINE, (t) => {
-    for (let x = -margin; x < field + margin; x += rng.int(20, 46)) {
-      const r = rng.int(5, 9);
-      const cy = y + rng.int(14, 26);
-      for (let a = 0.4; a < 2.7; a += 0.07) t.set(x + Math.cos(a) * r, cy - Math.sin(a) * r, DIM);
-    }
-  });
-  fluff(front, rng, -margin, y, w);
-}
-
-/** A few puffs in front of whoever is standing here, so they sink in a little. */
-function fluff(front: Surface, rng: Rng, x: number, y: number, w: number): void {
-  for (let i = rng.int(4, 9); i < w - 5; i += rng.int(10, 21)) {
-    const r = rng.range(3.4, 5.4);
-    const n = Math.floor(r);
-    for (let d = -n; d <= n; d++) {
-      const top = Math.round(y + r - 2.4 - Math.sqrt(r * r - d * d));
-      if (Math.abs(d) < n) front.rect(x + i + d, top + 1, 1, Math.max(1, y + 3 - top), FILL);
-      front.set(x + i + d, top, LINE);
-      if (Math.abs(d) === n) front.set(x + i + d, top + 1, LINE);
-    }
+  const id = 'The sky/Cloud floor/Repeats sideways';
+  const a = art(id);
+  const lip = new Surface(a.w, SINK);
+  lip.blit(a, 0, SINK + 44 - a.h);
+  for (let x = -margin; x < field + margin; x += a.w) {
+    s.blit(a, x, y + 44 - a.h);
+    // Whoever is standing here sinks in a little.
+    front.blit(lip, x, y - lip.h);
   }
 }
 
 export function paintCloud(s: Surface, front: Surface, p: Plat): void {
-  const rng = new Rng(p.id * 71 + 3);
-  const { x, y, w } = p;
-  inked(s, x - 3, y - 5, w + 6, 26, (m) => cloudShape(m, rng, x, y, w), FILL, LINE, (t) => {
-    for (let i = 8; i < w - 8; i += rng.int(9, 15)) t.rect(x + i, y + rng.int(8, 11), rng.int(3, 6), 1, DIM);
-  });
-  fluff(front, rng, x + 2, y, w - 2);
+  ledge(s, nearest(p.w, ['The sky/Cloud/Small', 'The sky/Cloud/Medium', 'The sky/Cloud/Large']), p.x, p.y, p.w, false, front, SINK);
 }
 
 const TREE_X = 160;
@@ -132,7 +93,7 @@ export function paintLastTree(s: Surface, sec: Section): void {
   const h = y0 - y1;
   const l = wander(rng, h, 1.6, 40);
   // Its feet are lost in a big soft cloud.
-  for (let i = 0; i < 15; i++) s.disc(TREE_X - 74 + i * 11, y0 + 4 - Math.sin((i / 14) * Math.PI) * 9, 9 + Math.sin((i / 14) * Math.PI) * 7, FAR);
+  stand(s, 'The sky/Big cloud/Under the birch', TREE_X + 3, y0 + 20);
   inked(s, TREE_X - 12, y1, 24, h, (m) => {
     for (let i = 0; i < h; i++) {
       const half = 3 + (i / h) * 3.5;
@@ -145,27 +106,14 @@ export function paintLastTree(s: Surface, sec: Section): void {
     const len = rng.int(2, 5);
     s.rect(TREE_X + o + (side ? -3 : 3 - len), y, len, rng.chance(0.3) ? 2 : 1, LINE);
   }
-  for (let i = 0; i < 15; i++) if (i % 2) s.disc(TREE_X - 74 + i * 11, y0 + 12, 8, FAR);
+  const cloud = art('The sky/Big cloud/Under the birch');
+  const low = new Surface(cloud.w, 16);
+  low.blit(cloud, 0, 16 - cloud.h);
+  s.blit(low, TREE_X + 3 - cloud.w / 2, y0 + 4);
 }
 
 export function paintBough(s: Surface, p: Plat): void {
-  const rng = new Rng(p.id * 37);
-  const { x, y, w } = p;
-  const rooted = p.side === 'r' ? 1 : -1;
-  inked(s, x, y, w, 12, (m) => {
-    for (let i = 0; i < w; i++) {
-      const u = rooted < 0 ? i / w : 1 - i / w;
-      m.rect(x + i, y, 1, Math.max(3, 4 + (1 - u) * 3 + Math.max(0, 0.2 - u) * 14), 0);
-    }
-  }, FILL, LINE);
-  s.rect(x, y + 1, w, 1, LINE);
-  for (let i = 6; i < w - 4; i += rng.int(7, 12)) s.rect(x + i, y + 3, 2, 1, LINE);
-  const tip = rooted < 0 ? x + w : x;
-  for (let k = 0; k < 2; k++) {
-    const lx = tip + rooted * rng.int(1, 9);
-    s.line(lx, y + 4, lx - rooted * 2, y + 9 + k * 3, LINE);
-    foliage(s, rng, lx - rooted * 2, y + 11 + k * 3, 4, 4, [LINE, YOLK]);
-  }
+  ledge(s, nearest(p.w, ['The sky/Branch/Short', 'The sky/Branch/Long']), p.x, p.y, p.w, p.side === 'r');
 }
 
 export function paintNest(s: Surface, front: Surface, p: Plat): void {

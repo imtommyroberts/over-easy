@@ -1,10 +1,10 @@
 /** Where one sprite is drawn. */
-import { BLACK, DIM, FILL, LINE, MID, WHITE, YOLK } from '../engine/palette.ts';
+import { BLACK, DIM, FAR, FILL, LINE, MID, WHITE, YOLK } from '../engine/palette.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
-import { repaint } from '../game/art/art.ts';
-import type { SpriteId } from '../game/art/art.ts';
+import { ledge, LEDGES, repaint } from '../game/art/art.ts';
+import type { LedgeId, SpriteId } from '../game/art/art.ts';
 import { drawGoose, drawStork } from '../game/art/birds.ts';
-import { drawEgg, restPose } from '../game/art/egg.ts';
+import { drawEgg, EGG_X, EGG_Y, restPose } from '../game/art/egg.ts';
 import { written } from './format.ts';
 import { css, el, paint, SCENES } from './paper.ts';
 import { parts, title } from './store.ts';
@@ -13,7 +13,7 @@ import type { Store } from './store.ts';
 const COLOURS = [
   [BLACK, 'Black', 'Always dark'], [WHITE, 'White', 'Always pale'], [YOLK, 'Yolk', 'The one accent colour'],
   [LINE, 'Line', 'Pale at night, dark by day'], [FILL, 'Fill', 'Inside solid things: dark at night, pale by day'],
-  [MID, 'Mid', 'Quiet detail'], [DIM, 'Dim', 'Louder detail'],
+  [MID, 'Mid', 'Quiet detail'], [DIM, 'Dim', 'Louder detail'], [FAR, 'Far', 'Things in the distance, barely there'],
 ] as const;
 
 const TOOLS = [
@@ -65,7 +65,7 @@ export class Easel {
     const note = store.entry(id)?.note;
     this.root = el('main', { class: 'studio' },
       el('div', { class: 'studio-head' },
-        el('div', {}, el('a', { class: 'back', href: '#' }, '\u2190 All sprites'), el('h1', {}, name, el('span', {}, pose)), el('p', { class: 'note' }, note || category)),
+        el('div', {}, el('a', { class: 'back', href: '#' }, '\u2190 All sprites'), el('h1', {}, name, el('span', {}, pose)), el('p', { class: 'note' }, [note || category, id in LEDGES && 'The pink line is where feet go.'].filter(Boolean).join(id in LEDGES && !note ? '. ' : ' '))),
         this.buttons),
       this.notice,
       el('div', { class: 'desk' }, this.bench, this.stage, this.side),
@@ -309,6 +309,12 @@ export class Easel {
       for (let x = 1; x < s.w; x++) g.fillRect(edge(x), 0, 1, canvas.height);
       for (let y = 1; y < s.h; y++) g.fillRect(0, edge(y), canvas.width, 1);
     }
+    if (this.id in LEDGES) {
+      // Where feet go.
+      g.fillStyle = '#e0457b';
+      const y = edge(s.h - LEDGES[this.id as LedgeId][1]);
+      for (let x = 0; x < canvas.width; x += 12) g.fillRect(x, y - 1, 7, 2);
+    }
     if (hand.mirror) {
       g.fillStyle = '#2f6bff';
       g.fillRect(Math.round(canvas.width / 2) - 1, 0, 2, canvas.height);
@@ -344,14 +350,32 @@ export class Easel {
       const legs = name !== 'Legs' ? 'stand' : pose.startsWith('Running') ? 'run' : pose.startsWith('Falling') ? 'fall' : pose === 'Jumping' ? 'rise' : pose === 'Holding on' ? 'grip' : pose === 'Splat' ? 'splat' : 'stand';
       s = drawEgg({ ...restPose(), eyes, legs, stride: (this.frame % 4) * (Math.PI / 4), lean: legs === 'run' ? 1.5 : 0, ...(legs === 'splat' ? { sx: 1.5, sy: 0.58 } : {}) });
     } else if (category === 'Birds in flight') s = name === 'Stork' ? drawStork(t * 6, pose === 'Sling') : drawGoose(t * 6);
-    else {
+    else if (this.id in LEDGES) {
+      // Somebody standing on it, at a few of the widths it might have to be.
+      const id = this.id as LedgeId;
+      const [base] = LEDGES[id];
+      const w = base + [0, 6, 0, -6][Math.floor(this.frame / 12) % 4]!;
+      const wide = this.s.w + 10;
+      const tall = this.s.h + 22;
+      s = new Surface(wide, tall);
+      const y = tall - LEDGES[id][1];
+      const front = new Surface(wide, tall);
+      ledge(s, id, (wide - w) / 2, y, w, false, front, name === 'Cloud' ? 1 : 9);
+      s.blit(drawEgg(restPose()), wide / 2 - EGG_X - 1, y - EGG_Y - 1);
+      if (['Branch', 'Cloud'].includes(name)) s.blit(front, 0, 0);
+    } else if (pose.startsWith('Repeats')) {
+      const up = pose.endsWith('upwards');
+      s = new Surface(this.s.w * (up ? 1 : 2), this.s.h * (up ? 2 : 1));
+      s.blit(this.s, 0, 0);
+      s.blit(this.s, up ? 0 : this.s.w, up ? this.s.h : 0);
+    } else {
       const all = this.frames();
       if (all.length > 1) s = this.store.surface(all[this.frame % all.length]!);
     }
     const scene = SCENES[hand.scene]!;
     paint(this.look, s, scene);
     const z = Math.max(1, Math.min(4, Math.floor(Math.min(200 / s.w, 150 / s.h))));
-    this.look.style.width = `${s.w * z}px`;
+    this.look.style.width = `${s.w * Math.min(z, 224 / s.w, 164 / s.h)}px`;
     this.lookBox.style.background = css(scene.colours, 0);
   }
 
