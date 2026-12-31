@@ -64,4 +64,22 @@ export const FALL = {
 
 export const CRUMBLE = { hold: 0.55, gone: 2.4 };
 
+export const BEND = {
+  /** A sapling's tip gives way this fast under an egg, and springs back this fast without one. */
+  give: 21,
+  back: 46,
+};
+
+export const KNOCK = {
+  out: 125,
+  up: 135,
+  /** Dazed for a moment, then safe for a little longer. */
+  lock: 0.24,
+  mercy: 0.8,
+  /** Hazards are kinder than they look: this much is shaved off each side of the egg. */
+  trim: 1.5,
+};
+
+export const UPDRAFT = { speed: 92, pull: 1500 };
+
 export const SECTION_SECONDS = 180;

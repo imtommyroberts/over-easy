@@ -2,6 +2,7 @@ import { Rng } from '../../engine/math.ts';
 import { DIM, FAR, FILL, GLOW, LINE, YOLK } from '../../engine/palette.ts';
 import { inked, Surface } from '../../engine/surface.ts';
 import type { Level, Plat, Section } from '../level/types.ts';
+import { paintStorm } from './hazards.ts';
 import { cloudShape, dither, foliage, wander } from './kit.ts';
 
 /** Sun, streaks and soft clouds, for the slow layers. */
@@ -212,6 +213,7 @@ export function paintThinAir(s: Surface, front: Surface, level: Level, sec: Sect
   paintCloudDeck(s, front, sec, margin, field);
   for (const p of all) {
     if (p.look === 'cloud') paintCloud(s, front, p);
+    else if (p.look === 'storm') paintStorm(s, p);
     else if (p.look === 'bough') paintBough(s, p);
     else if (p.look === 'nest') paintNest(s, front, p);
   }

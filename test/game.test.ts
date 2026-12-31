@@ -7,6 +7,8 @@ import { press, quiet, run, still } from '../tools/shot.ts';
 import { emptySave, Game } from '../src/game/game.ts';
 import type { Save } from '../src/game/game.ts';
 import { cornerButtonAt } from '../src/game/hud.ts';
+import { buildLevel } from '../src/game/level/index.ts';
+import type { Plat } from '../src/game/level/types.ts';
 import { SECTION_SECONDS } from '../src/game/tuning.ts';
 
 /** Opens the game as a browser would, with storage that outlives each visit. */
@@ -178,6 +180,49 @@ test('reloading mid-climb gives back the same ledge, the same clock and the same
   run(g, 1);
   assert.deepEqual(again.sim.save(), g.sim.save(), 'and carries on exactly as it would have');
 });
+
+const PERCHES: [string, (p: Plat) => boolean][] = [
+  ['a bending branch', (p) => p.kind === 'bend'],
+  ['a crumbling ledge', (p) => p.kind === 'crumble'],
+  ['a running washing line', (p) => p.run !== 0],
+  ['a shutter', (p) => p.kind === 'timed'],
+  ['a goose', (p) => p.path?.kind === 'loop'],
+  ['a sinking feather', (p) => p.path?.kind === 'fall'],
+];
+for (const [name, find] of PERCHES) {
+  test(`reloading while standing on ${name} changes nothing`, () => {
+    const section = buildLevel().plats.find(find)!.section;
+    const b = browser({ section });
+    const g = ready(section, b.open());
+    g.update(press);
+    const { sim } = g;
+    const p = sim.level.plats.find(find)!;
+    const e = sim.egg;
+    for (let i = 0; i < 1200 && e.ground !== p.id; i++) {
+      if (!sim.gone[p.id]) {
+        const x = sim.px[p.id]! + p.w / 2;
+        const y = sim.topAt(p, x) - 0.5;
+        Object.assign(e, { x, y, vx: 0, vy: 0, ground: -1, peak: y, lastGround: y, mercy: 1 });
+      }
+      g.update(still);
+    }
+    run(g, 0.2);
+    assert.equal(e.ground, p.id, 'standing on it');
+    g.keep();
+    const again = b.open();
+    run(again, 1);
+    again.update(press);
+    assert.deepEqual(again.sim.save(), sim.save());
+    again.paused = false;
+    for (let i = 0; i < 360; i++) {
+      const c = { x: i % 90 < 45 ? 1 : -1, jump: i % 100 > 60, pressed: i % 100 === 61 };
+      g.update(c);
+      again.update(c);
+    }
+    assert.equal(g.mode, 'play');
+    assert.deepEqual(again.sim.save(), sim.save(), 'three seconds later, still in step');
+  });
+}
 
 test('a tab that dies without warning loses no more than a second', () => {
   const b = browser();

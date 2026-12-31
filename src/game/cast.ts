@@ -90,9 +90,22 @@ export class Cast {
     resident(10, 122, 1, 'bonnet', 'Mind the washing.');
     resident(308, 290, -1, 'cap', 'Stairs? What are stairs?');
     resident(124, 474, 1, 'bowler', 'Most of us just fly.');
-    resident(312, 808, -1, 'cap', 'Bucket goes up. Bucket comes down.');
+    resident(82, 716, 1, 'cap', 'Bucket goes up. Bucket comes down.');
     resident(10, 930, 1, 'bonnet', 'Those roofs are older than they look.');
-    resident(310, 1366, -1, 'cap', 'Everybody is asleep. Do not ring the bell.');
+    resident(168, 1430, 1, 'bonnet', 'Everybody is asleep. Do not ring the bell.');
+    // One bird by the first of every new thing, to say what it does.
+    const neighbour = (section: number, x: number, h: number, hat: Townsbird['hat'], line: string): void => {
+      this.town.push({ x, y: level.sections[section]!.floor - h, on: -1, face: -1, hat, line, quiet: 0 });
+    };
+    neighbour(0, 172, 160, null, 'Young branches bend. Keep moving.');
+    neighbour(0, 225, 724, null, 'Brambles across the way. Hop over.');
+    neighbour(0, 63, 1140, null, 'Jays up there. They drop acorns. They are not sorry.');
+    neighbour(1, 10, 192, 'bonnet', 'This line runs. So should you.');
+    neighbour(1, 230, 746, 'bowler', 'Shutters rattle just before they shut.');
+    neighbour(1, 226, 1430, 'cap', 'Cuckoos upstairs. Mind the little doors.');
+    neighbour(2, 128, 126, null, 'Warm air, that. Jump in, then lean out at the top.');
+    neighbour(2, 126, 740, null, 'Black clouds crackle. Then they bite.');
+    neighbour(2, 247, 1424, null, 'Feathers only go down. Do not stay for the ride.');
     const basket = level.plats.find((p) => p.look === 'basket');
     if (basket) this.town.push({ x: 24, y: 0, on: basket.id, face: -1, hat: 'cap', line: 'Less ballast! Less ballast!', quiet: 0 });
 
