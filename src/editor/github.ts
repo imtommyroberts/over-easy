@@ -115,10 +115,12 @@ export async function push(change: (text: string) => string, title: string, me: 
 
 /** How the tests are getting on, or null if none have started. */
 export async function checks(sha: string): Promise<Checks | null> {
-  type Runs = { check_runs: { status: string; conclusion: string | null }[] };
+  type Runs = { check_runs: { status: string; conclusion: string | null; app: { slug: string } }[] };
   const path = `/repos/${REPO}/commits/${sha}/check-runs`;
   // Keys of this kind are sometimes refused here, though anybody may look without one.
-  const { check_runs: runs } = await ask<Runs>(path).catch(() => ask<Runs>(path, 'GET', undefined, ''));
+  const all = await ask<Runs>(path).catch(() => ask<Runs>(path, 'GET', undefined, ''));
+  // Cloudflare's build of the leaderboard fails on every branch but `main`, and has nothing to do with sprites.
+  const runs = all.check_runs.filter((r) => r.app.slug === 'github-actions');
   if (!runs.length) return null;
   if (runs.some((r) => ['failure', 'timed_out', 'cancelled', 'action_required'].includes(r.conclusion ?? ''))) return 'failed';
   return runs.some((r) => r.status !== 'completed') ? 'running' : 'passed';
