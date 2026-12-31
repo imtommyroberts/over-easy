@@ -3,7 +3,6 @@ import { Input } from './engine/input.ts';
 import { MUSIC_LEVEL, Synth } from './engine/synth.ts';
 import { emptySave, Game } from './game/game.ts';
 import type { Outside, Save } from './game/game.ts';
-import type { Snapshot } from './game/game.ts';
 import { THUMB_SPLIT } from './game/hud.ts';
 import { chirp, Jukebox, playSound } from './game/sound.ts';
 import { DT } from './game/tuning.ts';
@@ -131,7 +130,7 @@ input.onTap = (_x, y) => {
     pause(false);
     return true;
   }
-  if (game.mode === 'title' && game.save.section > 0 && y > 1 - 18 / display.view.h) {
+  if (game.mode === 'title' && game.underway && y > 1 - 18 / display.view.h) {
     game.begin(true);
     return true;
   }
@@ -139,7 +138,13 @@ input.onTap = (_x, y) => {
 };
 // The clock should not run while nobody is looking.
 window.addEventListener('blur', () => pause(true));
-document.addEventListener('visibilitychange', () => document.hidden && pause(true));
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  pause(true);
+  // On a phone this is often the last thing a page is told.
+  game.keep();
+});
+window.addEventListener('pagehide', () => game.keep());
 
 let last = performance.now();
 let owed = 0;
@@ -156,9 +161,11 @@ function frame(now: number): void {
   game.device = input.device;
   game.thumbs = input.device === 'touch' ? input.thumbs : null;
   game.focused = document.hasFocus();
+  // Pads have no key events, so their button has to be noticed here.
+  if (game.paused && input.device === 'pad' && input.take().pressed) pause(false);
   if (!game.paused) {
     owed += dt;
-    while (owed >= DT) {
+    while (owed >= DT && !game.paused) {
       game.update(input.take());
       owed -= DT;
     }
@@ -170,10 +177,10 @@ function frame(now: number): void {
 
 /** Where the page is hosted, an update can replace it mid-climb. Carry the climb across. */
 interface Host {
-  hot?: { snapshot(fn: () => unknown): void; ready?: (start: (data: { climb?: Snapshot | null }) => void) => void; data?: { climb?: Snapshot | null } };
+  hot?: { snapshot(fn: () => unknown): void; ready?: (start: (data: { climb?: Save | null }) => void) => void; data?: { climb?: Save | null } };
 }
 const { hot } = (window as unknown as { claude?: Host }).claude ?? {};
-const start = (data: { climb?: Snapshot | null } = {}): void => {
+const start = (data: { climb?: Save | null } = {}): void => {
   if (data.climb) game.thaw(data.climb);
   requestAnimationFrame(frame);
 };

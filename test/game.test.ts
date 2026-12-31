@@ -4,13 +4,33 @@ import { test } from 'node:test';
 import { autoplay } from '../tools/autoplay.ts';
 import { SKILLS } from '../tools/bot.ts';
 import { press, quiet, run, still } from '../tools/shot.ts';
-import { emptySave } from '../src/game/game.ts';
-import type { Game } from '../src/game/game.ts';
+import { emptySave, Game } from '../src/game/game.ts';
+import type { Save } from '../src/game/game.ts';
 import { SECTION_SECONDS } from '../src/game/tuning.ts';
 
+/** Opens the game as a browser would, with storage that outlives each visit. */
+function browser(first: Partial<Save> = {}): { kept: Save; open(): Game } {
+  const b = {
+    kept: { ...emptySave(), ...first },
+    open: () => new Game({
+      play() {}, chirp() {}, tune() {}, wind() {},
+      load: () => structuredClone(b.kept),
+      save: (s) => void (b.kept = JSON.parse(JSON.stringify(s)) as Save),
+    }),
+  };
+  return b;
+}
+
+/** Put the egg down on the finish line of the section it is in. */
+function finish(g: Game): void {
+  const goal = g.level.plats.find((p) => p.goal === g.sim.section)!;
+  Object.assign(g.sim.egg, { x: goal.x + goal.w / 2, y: goal.y - 2, vx: 0, vy: 0, ground: -1 });
+  for (let i = 0; i < 60 && g.mode === 'play'; i++) g.update(still);
+  assert.notEqual(g.mode, 'play', 'reached the goal');
+}
+
 /** Skip the fall and the talking, and stand ready to climb. */
-function ready(section = 0): Game {
-  const g = quiet({ ...emptySave(), section });
+function ready(section = 0, g = quiet({ ...emptySave(), section })): Game {
   run(g, 1);
   g.update(press);
   for (let i = 0; i < 120 * 30 && g.mode !== 'play'; i++) g.update(i % 40 === 0 ? press : still);
@@ -90,7 +110,7 @@ test('a climb survives the page being replaced underneath it', () => {
   const g = ready(1);
   g.update(press);
   run(g, 5);
-  const kept = JSON.parse(JSON.stringify(g.snapshot()));
+  const kept = JSON.parse(JSON.stringify(g.snapshot())) as Save;
   const next = quiet();
   next.thaw(kept);
   assert.equal(next.sim.section, 1);
@@ -99,7 +119,106 @@ test('a climb survives the page being replaced underneath it', () => {
   next.paused = false;
   run(next, 1);
   assert.equal(next.mode, 'play');
-  assert.ok(next.sim.clock < kept.clock);
+  assert.ok(next.sim.clock < g.sim.clock);
+});
+
+for (const section of [0, 1]) {
+  test(`leaving while the bird says well done keeps checkpoint ${section + 1}`, () => {
+    const b = browser({ section });
+    const g = ready(section, b.open());
+    g.update(press);
+    run(g, 0.5);
+    finish(g);
+    assert.equal(b.kept.section, section + 1);
+    assert.equal(b.kept.climb, null);
+    assert.ok(b.kept.time > 0.4);
+    assert.equal(ready(section + 1, b.open()).sim.section, section + 1);
+  });
+}
+
+test('leaving before the egg has hatched keeps the finished climb and its best time', () => {
+  const b = browser({ section: 2, time: 200, best: 400, falls: 3 });
+  const g = ready(2, b.open());
+  g.update(press);
+  run(g, 0.5);
+  finish(g);
+  assert.equal(g.mode, 'ending');
+  assert.ok(g.save.time > 200.4 && g.save.time < 202, `finished in ${g.save.time}`);
+  assert.deepEqual(b.kept, { ...emptySave(), best: g.save.time, met: true });
+  g.keep();
+  assert.equal(b.kept.section, 0, 'closing the tab does not undo it');
+});
+
+test('a slower climb leaves the best time alone', () => {
+  const b = browser({ section: 2, time: 500, best: 400 });
+  const g = ready(2, b.open());
+  g.update(press);
+  run(g, 0.5);
+  finish(g);
+  assert.equal(b.kept.best, 400);
+});
+
+test('reloading mid-climb gives back the same ledge, the same clock and the same total', () => {
+  const b = browser({ section: 1, time: 100 });
+  const g = ready(1, b.open());
+  g.update(press);
+  run(g, 20);
+  g.keep();
+  const again = b.open();
+  assert.ok(again.underway);
+  run(again, 1);
+  again.update(press);
+  assert.equal(again.mode, 'play');
+  assert.ok(again.paused, 'waits for the player to be ready');
+  assert.deepEqual(again.sim.save(), g.sim.save());
+  assert.equal(again.save.time, g.save.time);
+  again.paused = false;
+  run(again, 1);
+  run(g, 1);
+  assert.deepEqual(again.sim.save(), g.sim.save(), 'and carries on exactly as it would have');
+});
+
+test('a tab that dies without warning loses no more than a second', () => {
+  const b = browser();
+  const g = ready(0, b.open());
+  g.update(press);
+  run(g, 10.5);
+  assert.ok(g.save.time - b.kept.time <= 1.01 && b.kept.time > 9, `kept ${b.kept.time} of ${g.save.time}`);
+  assert.ok(b.kept.climb);
+});
+
+test('a climb on a level that has since changed goes back to the checkpoint, time included', () => {
+  const b = browser({ section: 1 });
+  const g = ready(1, b.open());
+  g.update(press);
+  run(g, 5);
+  g.keep();
+  b.kept.climb!.level = 'older';
+  const again = ready(1, b.open());
+  assert.equal(again.sim.clock, SECTION_SECONDS);
+  assert.ok(Math.abs(again.save.time - 5) < 0.05);
+});
+
+test('starting over forgets the climb but not the best time', () => {
+  const b = browser({ section: 1, best: 300, met: true });
+  const g = ready(1, b.open());
+  g.update(press);
+  run(g, 5);
+  g.keep();
+  const again = b.open();
+  run(again, 1);
+  again.begin(true);
+  assert.equal(again.mode, 'plunge');
+  assert.deepEqual(again.save, { ...emptySave(), best: 300, met: true });
+});
+
+test('a tab left open does not overwrite a better time from another', () => {
+  const b = browser({ section: 1, best: 300 });
+  const g = ready(1, b.open());
+  g.update(press);
+  b.kept.best = 250;
+  run(g, 2);
+  assert.equal(b.kept.best, 250);
 });
 
 test('the whole game can be finished, in time, by something with no idea what a bird is', () => {

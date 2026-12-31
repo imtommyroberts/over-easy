@@ -13,7 +13,7 @@ import { EggActor } from './eggactor.ts';
 import { clockText, drawAreaName, drawCard, drawClock, drawRail, drawThumbs, titleLogo } from './hud.ts';
 import { buildLevel } from './level/index.ts';
 import { FIELD } from './level/types.ts';
-import type { Section } from './level/types.ts';
+import type { Level, Section } from './level/types.ts';
 import { MARGIN } from './level/builder.ts';
 import { PALETTES } from './palettes.ts';
 import { Props } from './paint/props.ts';
@@ -22,7 +22,7 @@ import { CLOCK_FACE } from './paint/town.ts';
 import * as script from './script.ts';
 import type { Device } from './script.ts';
 import { Sim, windAt } from './sim.ts';
-import type { Controls, Egg, SimEvent } from './sim.ts';
+import type { Controls, Egg, SimEvent, SimSnapshot } from './sim.ts';
 import { bubble, Talk } from './talk.ts';
 import type { Speaker, Voice } from './talk.ts';
 import { DT, SECTION_SECONDS } from './tuning.ts';
@@ -48,23 +48,38 @@ export interface Save {
   section: number;
   /** Best total time, in seconds, or 0. */
   best: number;
+  /** Seconds on the clock this climb, failed attempts included. Still the finished time throughout the ending. */
   time: number;
   falls: number;
   rides: number;
   /** Has the owl explained everything already? */
   met: boolean;
+  /** An attempt that was under way when this was written, or null. */
+  climb: Climb | null;
 }
 
-export const emptySave = (): Save => ({ section: 0, best: 0, time: 0, falls: 0, rides: 0, met: false });
-
-/** Enough to pick up mid-climb after the page is replaced underneath the player. */
-export interface Snapshot {
-  save: Save;
-  clock: number;
-  running: boolean;
-  x: number;
-  y: number;
+/** An attempt, stopped mid-step. */
+export interface Climb {
+  /** The level it was made on. A climb cannot be resumed once the ledges have moved. */
+  level: string;
+  sim: SimSnapshot;
 }
+
+export const emptySave = (): Save => ({ section: 0, best: 0, time: 0, falls: 0, rides: 0, met: false, climb: null });
+
+/** The quicker of two times, where 0 means there isn't one. */
+const quicker = (a: number, b: number): number => (a && b ? Math.min(a, b) : a || b);
+
+/** A short name for a level that changes whenever anything in it does. */
+const fingerprint = (level: Level): string => {
+  let h = 0;
+  for (const ch of JSON.stringify(level)) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+  return h.toString(36);
+};
+
+/** Typed arrays do not survive JSON; ordinary ones do. */
+const storable = (s: SimSnapshot): SimSnapshot =>
+  Object.fromEntries(Object.entries(s).map(([k, v]) => [k, ArrayBuffer.isView(v) ? Array.from(v as Float64Array) : v])) as unknown as SimSnapshot;
 
 type Mode = 'title' | 'plunge' | 'wake' | 'talk' | 'play' | 'cheer' | 'carry' | 'ending';
 
@@ -72,6 +87,7 @@ const IDLE: Controls = { x: 0, jump: false, pressed: false };
 
 export class Game {
   readonly level = buildLevel();
+  private readonly levelId = fingerprint(this.level);
   readonly sim = new Sim(this.level);
   readonly scenery = paintScenery(this.level);
   readonly props = new Props(this.sim);
@@ -117,6 +133,8 @@ export class Game {
   private areaAge = 99;
   private flag = [0, 0];
   private lastTick = 0;
+  /** Seconds of climbing since it was last written down. */
+  private unkept = 0;
   private rideFrom = { x: 0, y: 0 };
   private stork = { x: 0, y: 0, dir: 1, on: false, leaving: 0, flap: 0, holding: false, better: false };
   private hatch = { step: 0, t: 0 };
@@ -195,6 +213,8 @@ export class Game {
   /** Leave the nest. Pressing jump on the title really is what starts all this. */
   begin(fresh: boolean): void {
     if (this.mode !== 'title') return;
+    if (!fresh && this.resumable) return this.thaw(this.save);
+    this.save.climb = null;
     if (fresh) this.save = { ...emptySave(), best: this.save.best, met: this.save.met };
     this.flag = [this.save.section > 0 ? 1 : 0, this.save.section > 1 ? 1 : 0];
     this.enter('plunge');
@@ -253,7 +273,7 @@ export class Game {
     const lines = this.save.met ? script.introAgain : script.introLines(this.device);
     if (this.sim.section === 0) this.speak(this.cast.owl, lines.map((text) => ({ text })), () => {
       this.save.met = true;
-      this.out.save(this.save);
+      this.store();
       this.play();
     });
     else {
@@ -316,8 +336,6 @@ export class Game {
 
   private nextSection(): void {
     this.sim.advance();
-    this.save.section = this.sim.section;
-    this.out.save(this.save);
     this.out.tune(this.sim.section + 1);
     this.play();
   }
@@ -334,7 +352,10 @@ export class Game {
       this.dust.add({ x: e.x, y: e.y - 8, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95 - 30, gravity: 130, drag: 1.4, life: 0.9 + Math.random() * 0.4, size: 3, colour: i % 2 ? YOLK : WHITE, front: true });
     }
     if (section === 0) this.bloom(e.x, e.y - 8, 1);
-    if (section === 2) this.startEnding();
+    if (section === 2) return this.startEnding();
+    // Bank it now: the player may leave before the bird has finished talking.
+    this.save.section = section + 1;
+    this.store();
   }
 
   // ------------------------------------------------------------------ time's up
@@ -342,7 +363,7 @@ export class Game {
   private startCarry(): void {
     this.enter('carry');
     this.save.rides++;
-    this.out.save(this.save);
+    this.store();
     const e = this.sim.egg;
     const dir = e.x > FIELD / 2 ? -1 : 1;
     this.stork = { x: e.x - dir * 260, y: e.y - 150, dir, on: true, leaving: 0, flap: 0, holding: false, better: e.y < this.lowest };
@@ -422,8 +443,9 @@ export class Game {
     this.out.tune(0);
     this.stork = { x: 470, y: this.nestY - 150, dir: -1, on: true, leaving: 0, flap: 0, holding: false, better: false };
     this.rideFrom = { x: 470, y: this.nestY - 150 };
-    const total = this.save.time;
-    if (!this.save.best || total < this.save.best) this.save.best = total;
+    // The climb is over as far as the next visit is concerned. `this.save` keeps the numbers for the card.
+    this.save.best = quicker(this.save.time, quicker(this.save.best, this.out.load().best));
+    this.out.save({ ...emptySave(), best: this.save.best, met: true });
   }
 
   private ending(): void {
@@ -481,8 +503,6 @@ export class Game {
     if (passed(2.5)) this.out.play('home');
     if (h.step === 3 && h.t > 3.2) {
       h.step = 4;
-      this.save.section = 0;
-      this.out.save({ ...emptySave(), best: this.save.best, met: true });
     }
     if (h.t > 2 && Math.random() < 0.05) {
       this.dust.add({ x: 60 + Math.random() * 200, y: this.camY.pos - 4, vx: 6, vy: 22, life: 8, kind: 'feather', colour: WHITE, front: true });
@@ -512,8 +532,10 @@ export class Game {
         if (!typing) this.out.play('page');
       }
     } else if (this.mode === 'play') forSim = pad;
-    else if (this.mode === 'title' && pad.pressed && this.modeT > 0.3) this.begin(false);
-    else if (this.mode === 'ending' && pad.pressed && this.hatch.step >= 4 && this.hatch.t > 4.4) {
+    else if (this.mode === 'title' && pad.pressed && this.modeT > 0.3) {
+      this.begin(false);
+      if (this.paused) return;
+    } else if (this.mode === 'ending' && pad.pressed && this.hatch.step >= 4 && this.hatch.t > 4.4) {
       this.save = this.out.load();
       return this.toTitle();
     }
@@ -523,7 +545,10 @@ export class Game {
     const clockWas = this.sim.clock;
     const running = this.sim.running;
     this.sim.step(forSim);
-    if (running) this.save.time += Math.max(0, clockWas - this.sim.clock);
+    if (running) {
+      this.save.time += Math.max(0, clockWas - this.sim.clock);
+      this.unkept += DT;
+    }
     const events = this.sim.events.splice(0);
     for (const ev of events) this.react(ev, before);
 
@@ -540,6 +565,9 @@ export class Game {
       this.after = null;
       run();
     }
+
+    // In case the tab dies without saying so.
+    if (this.unkept >= 1) this.keep();
 
     // A tick a second at the very end.
     const whole = Math.ceil(this.sim.clock);
@@ -968,7 +996,7 @@ export class Game {
     const y = Math.max(8, Math.round(h * 0.2 - logo.h / 2 + 10)) + bob;
     s.blit(logo, w / 2 - logo.w / 2, y);
     const go = this.device === 'touch' ? 'Tap to jump' : this.device === 'pad' ? 'Press A to jump' : this.focused ? 'Press space to jump' : 'Click to jump';
-    const saved = this.save.section > 0;
+    const saved = this.underway;
     const base = Math.round(h - 34);
     if (this.t % 1.1 < 0.75) drawText(s, go, w / 2, base, WHITE, { align: 'center', edge: BLACK });
     if (saved) {
@@ -1009,25 +1037,45 @@ export class Game {
     });
   }
 
-  /** What to hand to `thaw`, or null when there is nothing worth keeping. */
-  snapshot(): Snapshot | null {
-    if (this.mode !== 'play') return null;
-    const { clock, running, egg } = this.sim;
-    return { save: this.save, clock, running, x: egg.x, y: egg.y };
+  /** Is there a climb to carry on with, or start over? */
+  get underway(): boolean {
+    return this.save.section > 0 || this.resumable;
   }
-  thaw(s: Snapshot): void {
-    this.save = { ...emptySave(), ...s.save };
-    this.sim.respawn(this.save.section);
-    this.sim.clock = s.clock;
-    this.sim.running = s.running;
-    const e = this.sim.egg;
-    e.x = s.x;
-    e.y = e.peak = e.lastGround = s.y;
-    e.ground = -1;
+  private get resumable(): boolean {
+    return this.save.climb?.level === this.levelId;
+  }
+
+  /** Write everything down, keeping any better time another tab has set since. */
+  private store(climb: Climb | null = null): void {
+    this.unkept = 0;
+    this.save.best = quicker(this.save.best, this.out.load().best);
+    this.out.save({ ...this.save, climb });
+  }
+  /** Write down a climb in progress. Every other moment worth keeping is stored as it happens. */
+  keep(): void {
+    const s = this.snapshot();
+    if (s) this.store(s.climb);
+  }
+
+  /** What to hand to `thaw`, or null when nobody is climbing. */
+  snapshot(): Save | null {
+    if (this.mode !== 'play') return null;
+    return { ...this.save, climb: this.sim.running ? { level: this.levelId, sim: storable(this.sim.save()) } : null };
+  }
+  /** Carry on from a snapshot, paused until the player is ready. */
+  thaw(s: Save): void {
+    this.save = { ...emptySave(), ...s };
+    if (this.resumable) this.sim.load(this.save.climb!.sim);
+    else this.sim.respawn(this.save.section);
+    this.save.climb = null;
+    const { y } = this.sim.egg;
     this.puppet = null;
+    this.actor.reset();
+    this.actor.pose.cracks = clamp(1 + Math.floor(this.save.falls / 3), 1, 5);
     this.pal = this.save.section;
     this.flag = [this.save.section > 0 ? 1 : 0, this.save.section > 1 ? 1 : 0];
-    this.camY = { pos: this.framing(s.y), vel: 0 };
+    this.camY = { pos: this.framing(y), vel: 0 };
+    this.camX = { pos: this.wantX(), vel: 0 };
     this.out.tune(this.save.section + 1);
     this.snap();
     this.play();
@@ -1043,5 +1091,6 @@ export class Game {
     this.camY = { pos: this.framing(this.here.floor), vel: 0 };
     this.snap();
     this.paused = false;
+    this.keep();
   }
 }
