@@ -1,7 +1,8 @@
-import { drawText, textWidth } from '../engine/font.ts';
 import { clamp } from '../engine/math.ts';
-import { BLACK, WHITE, YOLK } from '../engine/palette.ts';
+import { BLACK, WHITE } from '../engine/palette.ts';
 import type { Surface } from '../engine/surface.ts';
+import { box, stand } from './art/art.ts';
+import { drawText, textWidth } from './art/font.ts';
 import type { Box } from '../engine/textfield.ts';
 import { checkName, tidyName } from '../../leaderboard/names.ts';
 import type { Board, Climb, Entry, Refusal, Standings } from './board.ts';
@@ -167,8 +168,7 @@ export class Finale {
     const y = Math.max(5, Math.round(below - h));
     const open = clamp(this.age / 0.22, 0, 1);
     const hh = Math.max(4, Math.round(h * open));
-    s.slab(x - 1, y - 1, WIDTH + 2, hh + 2, BLACK, 2);
-    s.slab(x, y, WIDTH, hh, WHITE, 2);
+    box(s, 'Interface/Box/Light', x - 1, y - 1, WIDTH + 2, hh + 2);
     if (open < 1) return;
     const mid = x + WIDTH / 2;
     drawText(s, this.page === 'stats' ? 'Home' : this.page === 'name' ? 'Your name?' : boardWords.title, mid, y + 6, BLACK, { scale: 2, align: 'center' });
@@ -190,14 +190,13 @@ export class Finale {
 
   private drawName(s: Surface, x: number, y: number, t: number): void {
     const { seconds, falls, rides } = this.climb;
-    const box = { x: x + 12, y, w: WIDTH - 24, h: 17 };
-    this.box = box;
-    s.slab(box.x, box.y, box.w, box.h, BLACK, 1);
-    s.slab(box.x + 1, box.y + 1, box.w - 2, box.h - 2, WHITE, 1);
-    drawText(s, this.text, box.x + 6, box.y + 5, BLACK);
+    const field = { x: x + 12, y, w: WIDTH - 24, h: 17 };
+    this.box = field;
+    box(s, 'Interface/Name box/Empty', field.x, field.y, field.w, field.h);
+    drawText(s, this.text, field.x + 6, field.y + 5, BLACK);
     if (!this.busy && t % 1 < 0.6) {
       const upTo = this.text.slice(0, this.caret ?? this.text.length);
-      s.rect(box.x + 6 + (upTo ? textWidth(upTo) + 1 : 0), box.y + 4, 1, 9, YOLK);
+      stand(s, 'Interface/Name box/Cursor', field.x + 6.5 + (upTo ? textWidth(upTo) + 1 : 0), field.y + 13);
     }
     const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
     const note = this.busy ? boardWords.adding : this.problem ? refusals[this.problem] : `${clockText(seconds)}, ${count(falls, 'fall')}, ${count(rides, 'stork ride')}`;
@@ -215,7 +214,7 @@ export class Finale {
     if (you && you.rank > rows.length) rows[rows.length - 1] = you;
     rows.forEach((r, i) => {
       const ry = y + i * ROW;
-      if (r.you) s.slab(x + 6, ry - 2, WIDTH - 12, ROW, YOLK, 1);
+      if (r.you) box(s, 'Interface/Leaderboard/Your row', x + 6, ry - 2, WIDTH - 12, ROW);
       drawText(s, String(r.rank), x + 24, ry, BLACK, { align: 'right' });
       drawText(s, tidyName(r.name), x + 32, ry, BLACK);
       drawText(s, clockText(r.ms / 1000), x + WIDTH - 12, ry, BLACK, { align: 'right' });
@@ -230,8 +229,7 @@ export class Finale {
     buttons.forEach((b, i) => {
       const w = wide[i]!;
       const on = i === Math.min(this.pick, buttons.length - 1);
-      s.slab(x, y, w, 13, BLACK, 1);
-      if (!on) s.slab(x + 1, y + 1, w - 2, 11, WHITE, 1);
+      box(s, on ? 'Interface/Choice/Picked' : 'Interface/Choice/Waiting', x, y, w, 13);
       drawText(s, b.label, x + 6, y + 3, on ? WHITE : BLACK);
       // Thumbs are bigger than buttons.
       this.hits.push({ box: { x: x - gap / 2, y: y - 6, w: w + gap, h: 30 }, act: b.act });

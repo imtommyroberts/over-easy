@@ -1,4 +1,4 @@
-import { BLACK, DIM, FAR, FILL, LINE, MID, WHITE, YOLK } from './palette.ts';
+import { BLACK, DIM, FAR, FILL, GLOW, LINE, MID, SKY, WHITE, YOLK } from './palette.ts';
 import { CLEAR, Surface } from './surface.ts';
 
 /** The letters sprites are written in. */
@@ -13,9 +13,11 @@ export const INK: Record<string, number> = {
   m: MID,
   d: DIM,
   f: FAR,
+  s: SKY,
+  g: GLOW,
 };
 
-/** Turn rows of text into a surface. `.` clear, `#` black, `o` white, `y` yolk. */
+/** Turn rows of text into a surface. */
 export function sprite(art: string): Surface {
   const rows = art.split('\n').filter((r) => r.trim().length > 0);
   const pad = Math.min(...rows.map((r) => r.length - r.trimStart().length));

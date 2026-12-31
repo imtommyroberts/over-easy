@@ -37,6 +37,9 @@ function shelf(): HTMLElement {
     const a = store.surface(e.id);
     size.set(kin(e.id), Math.min(size.get(kin(e.id)) ?? 6, 132 / a.w, 132 / a.h));
   }
+  // Ways down a long page.
+  const jumps = el('nav', { class: 'jumps' });
+  main.append(jumps);
   for (const category of categories) {
     const grid = el('div', { class: 'grid' });
     for (const e of store.entries.filter((x) => parts(x.id).category === category)) {
@@ -51,7 +54,9 @@ function shelf(): HTMLElement {
         el('span', { class: 'box' }, canvas, tag && el('span', { class: 'tag' }, tag)),
         el('span', { class: 'name' }, name), el('span', { class: 'pose' }, pose)));
     }
-    main.append(el('section', {}, el('h2', {}, category), grid));
+    const section = el('section', {}, el('h2', {}, category), grid);
+    jumps.append(button(category, () => section.scrollIntoView({ behavior: 'smooth' }), 'link'));
+    main.append(section);
   }
   return main;
 }

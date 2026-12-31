@@ -1,7 +1,8 @@
-import { drawText, LINE_HEIGHT, textWidth, wrapText } from '../engine/font.ts';
 import { clamp, easeOutBack } from '../engine/math.ts';
-import { BLACK, WHITE, YOLK } from '../engine/palette.ts';
+import { BLACK } from '../engine/palette.ts';
 import type { Surface } from '../engine/surface.ts';
+import { art, box, stand } from './art/art.ts';
+import { drawText, LINE_HEIGHT, textWidth, wrapText } from './art/font.ts';
 
 export interface Voice {
   /** Base pitch in Hz and how much it wanders. */
@@ -104,22 +105,18 @@ export function bubble(
   if (below) y = Math.round(tipY + 30);
   y = Math.max(5, y);
   const tail = Math.round(clamp(tipX, x + 8, x + w - 9));
-  s.slab(x - 1, y - 1, w + 2, h + 2, BLACK, 2);
-  if (below) {
-    for (let i = 0; i < 6; i++) s.rect(tail - 4 + i * 0.7, y - 6 + i, 1 + i * 1.4 + 2, 1, BLACK);
-  } else for (let i = 0; i < 7; i++) s.rect(tail - 4 + i * 0.7, y + h + i, Math.max(1, 9 - i * 1.4), 1, BLACK);
-  s.slab(x, y, w, h, WHITE, 2);
-  if (below) for (let i = 0; i < 5; i++) s.rect(tail - 2 + (4 - i) * 0.4, y - 4 + i, 1 + i * 1.1, 1, WHITE);
-  else for (let i = 0; i < 6; i++) s.rect(tail - 3 + i * 0.7, y + h - 1 + i, Math.max(1, 7 - i * 1.4), 1, WHITE);
+  box(s, 'Interface/Box/Light', x - 1, y - 1, w + 2, h + 2);
+  // Each tail covers one row of the box, to open up its edge.
+  if (below) stand(s, 'Interface/Speech bubble/Tail up', tail + 0.5, y + 1);
+  else {
+    const tip = art('Interface/Speech bubble/Tail down');
+    s.blit(tip, tail + 0.5 - tip.w / 2, y + h - 1);
+  }
   if (h < full - 2) return;
   let left = shown;
   lines.forEach((line, i) => {
     if (left > 0) drawText(s, line.slice(0, left), x + 7, y + 6 + i * LINE_HEIGHT, BLACK);
     left -= line.length + 1;
   });
-  if (more) {
-    s.rect(x + w - 10, y + h - 6, 5, 1, YOLK);
-    s.rect(x + w - 9, y + h - 5, 3, 1, YOLK);
-    s.rect(x + w - 8, y + h - 4, 1, 1, YOLK);
-  }
+  if (more) stand(s, 'Interface/Speech bubble/More to come', x + w - 7.5, y + h - 3);
 }

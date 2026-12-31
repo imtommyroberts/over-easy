@@ -1,8 +1,8 @@
 /** Where one sprite is drawn. */
-import { BLACK, DIM, FAR, FILL, LINE, MID, WHITE, YOLK } from '../engine/palette.ts';
+import { BLACK, DIM, FAR, FILL, GLOW, LINE, MID, SKY, WHITE, YOLK } from '../engine/palette.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
-import { ledge, LEDGES, repaint } from '../game/art/art.ts';
-import type { LedgeId, SpriteId } from '../game/art/art.ts';
+import { box, BOXES, fill, ledge, LEDGES, REPEATS, repaint, SPANS } from '../game/art/art.ts';
+import type { BoxId, LedgeId, RepeatId, SpanId, SpriteId } from '../game/art/art.ts';
 import { drawGoose, drawStork } from '../game/art/birds.ts';
 import { drawEgg, EGG_X, EGG_Y, restPose } from '../game/art/egg.ts';
 import { written } from './format.ts';
@@ -14,6 +14,7 @@ const COLOURS = [
   [BLACK, 'Black', 'Always dark'], [WHITE, 'White', 'Always pale'], [YOLK, 'Yolk', 'The one accent colour'],
   [LINE, 'Line', 'Pale at night, dark by day'], [FILL, 'Fill', 'Inside solid things: dark at night, pale by day'],
   [MID, 'Mid', 'Quiet detail'], [DIM, 'Dim', 'Louder detail'], [FAR, 'Far', 'Things in the distance, barely there'],
+  [GLOW, 'Glow', 'The sun, the moon and warm air'], [SKY, 'Sky', 'The same colour as the sky behind'],
 ] as const;
 
 const TOOLS = [
@@ -22,6 +23,8 @@ const TOOLS = [
 type Tool = (typeof TOOLS)[number][0];
 
 const BIGGEST = 220;
+
+const CRACKED = ['First', 'Second', 'Third', 'Fourth', 'Fifth'];
 
 /** Kept from one sprite to the next. */
 const hand = { tool: 'pencil' as Tool, colour: BLACK as number, brush: 1, mirror: false, grid: true, scene: 0 };
@@ -246,7 +249,7 @@ export class Easel {
     }
     if (e.metaKey || e.ctrlKey || e.altKey || this.stroke) return;
     const tool = TOOLS.find((t) => t[2].toLowerCase() === k);
-    const colour = COLOURS[Number(k) - 1];
+    const colour = /^\d$/.test(k) ? COLOURS[(Number(k) + 9) % 10] : undefined;
     if (tool) hand.tool = tool[0];
     else if (colour) this.take(colour[0]);
     else if (k === 'm') hand.mirror = !hand.mirror;
@@ -345,29 +348,49 @@ export class Easel {
     const { category, name, pose } = parts(this.id);
     const t = this.frame * 0.09;
     let s = this.s;
+    const { id } = this;
     if (category === 'The egg' && name !== 'Broken shell') {
       const eyes = name === 'Eyes' ? (pose.toLowerCase() as 'open' | 'shut' | 'wide' | 'dizzy') : 'open';
       const legs = name !== 'Legs' ? 'stand' : pose.startsWith('Running') ? 'run' : pose.startsWith('Falling') ? 'fall' : pose === 'Jumping' ? 'rise' : pose === 'Holding on' ? 'grip' : pose === 'Splat' ? 'splat' : 'stand';
-      s = drawEgg({ ...restPose(), eyes, legs, stride: (this.frame % 4) * (Math.PI / 4), lean: legs === 'run' ? 1.5 : 0, ...(legs === 'splat' ? { sx: 1.5, sy: 0.58 } : {}) });
+      s = drawEgg({ ...restPose(), eyes, legs, stride: (this.frame % 4) * (Math.PI / 4), lean: legs === 'run' ? 1.5 : 0, cracks: name === 'Crack' ? CRACKED.indexOf(pose) + 1 : 0, ...(legs === 'splat' ? { sx: 1.5, sy: 0.58 } : {}) });
     } else if (category === 'Birds in flight') s = name === 'Stork' ? drawStork(t * 6, pose === 'Sling') : drawGoose(t * 6);
     else if (this.id in LEDGES) {
       // Somebody standing on it, at a few of the widths it might have to be.
-      const id = this.id as LedgeId;
-      const [base] = LEDGES[id];
+      const [base, below] = LEDGES[id as LedgeId];
       const w = base + [0, 6, 0, -6][Math.floor(this.frame / 12) % 4]!;
       const wide = this.s.w + 10;
       const tall = this.s.h + 22;
       s = new Surface(wide, tall);
-      const y = tall - LEDGES[id][1];
+      const y = tall - below;
       const front = new Surface(wide, tall);
-      ledge(s, id, (wide - w) / 2, y, w, false, front, name === 'Cloud' ? 1 : 9);
+      ledge(s, id as LedgeId, (wide - w) / 2, y, w, false, front, name === 'Cloud' ? 1 : 9);
       s.blit(drawEgg(restPose()), wide / 2 - EGG_X - 1, y - EGG_Y - 1);
       if (['Branch', 'Cloud'].includes(name)) s.blit(front, 0, 0);
-    } else if (pose.startsWith('Repeats')) {
-      const up = pose.endsWith('upwards');
-      s = new Surface(this.s.w * (up ? 1 : 2), this.s.h * (up ? 2 : 1));
-      s.blit(this.s, 0, 0);
-      s.blit(this.s, up ? 0 : this.s.w, up ? this.s.h : 0);
+    } else if (id in SPANS) {
+      const [base, below] = SPANS[id as SpanId];
+      const w = base + [0, 6, 0, -6][Math.floor(this.frame / 12) % 4]! * Math.max(1, Math.round(base / 50));
+      s = new Surface(this.s.w + 24, this.s.h + 4);
+      ledge(s, id as SpanId, (s.w - w) / 2, s.h - 2 - below, w);
+    } else if (id in REPEATS) {
+      const way = REPEATS[id as RepeatId];
+      const times = (n: number): number => n * Math.max(2, Math.ceil(48 / n));
+      s = new Surface(way === 'up' ? this.s.w : times(this.s.w), way === 'across' ? this.s.h : times(this.s.h));
+      fill(s, id as RepeatId, 0, 0, s.w, s.h);
+    } else if (id in BOXES) {
+      s = new Surface(66, 40);
+      const w = [64, 46, 30][Math.floor(this.frame / 12) % 3]!;
+      box(s, id as BoxId, (66 - w) / 2, 1, w, [38, 26, 18][Math.floor(this.frame / 12) % 3]!);
+    } else if (category === 'Lettering') {
+      // Among its neighbours, spaced as they are in the game.
+      const kin = this.store.entries.map((e) => e.id).filter((e) => e.startsWith(`${category}/${name}/`));
+      const from = Math.max(0, Math.min(kin.length - 7, kin.indexOf(id) - 3));
+      const near = kin.slice(from, from + 7).map((e) => this.store.surface(e));
+      s = new Surface(near.reduce((n, a) => n + a.w + 1, -1), Math.max(...near.map((a) => a.h)));
+      let x = 0;
+      for (const a of near) {
+        s.blit(a, x, s.h - a.h);
+        x += a.w + 1;
+      }
     } else {
       const all = this.frames();
       if (all.length > 1) s = this.store.surface(all[this.frame % all.length]!);
@@ -454,7 +477,7 @@ export class Easel {
       el('div', { class: 'group' }, el('h2', {}, 'Colour'), el('div', { class: 'colours' }, ...COLOURS.map(([slot, label, about], i) => {
         const chip = el('i', {});
         chip.style.background = css(scene.colours, slot);
-        return pressed(el('button', { title: `${about} (${i + 1})` }, chip, label), drawing && hand.colour === slot, () => this.take(slot));
+        return pressed(el('button', { title: `${about} (${(i + 1) % 10})` }, chip, label), drawing && hand.colour === slot, () => this.take(slot));
       }))),
       el('div', { class: 'group' }, el('h2', {}, 'Colours as seen in'), el('div', { class: 'row' }, ...SCENES.map((p, i) => pressed(el('button', {}, p.name), hand.scene === i, () => (hand.scene = i))))),
       el('div', { class: 'group' }, el('h2', {}, 'In the game'), this.lookBox),

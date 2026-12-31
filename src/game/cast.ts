@@ -1,7 +1,7 @@
 import { Rng } from '../engine/math.ts';
-import { YOLK } from '../engine/palette.ts';
 import { CLEAR } from '../engine/surface.ts';
 import type { Surface } from '../engine/surface.ts';
+import { stand } from './art/art.ts';
 import { HATS, MAYOR, OWL, ROOSTER, SPARROW, WOODPECKER } from './art/birds.ts';
 import type { Level } from './level/types.ts';
 import type { Sim } from './sim.ts';
@@ -206,11 +206,8 @@ export class Cast {
       const c = (t * 0.35 + e.seed) % 7;
       if (c > 3.4 || (c * 6) % 5 < 0.22) continue;
       if (s.get(e.x - 2, e.y) !== CLEAR || s.get(e.x + e.gap + 2, e.y) !== CLEAR) continue;
-      const look = Math.sin(t * 0.5 + e.seed) > 0.3 ? 1 : 0;
-      for (const d of [0, e.gap]) {
-        s.rect(e.x + d, e.y, 2, 2, YOLK);
-        s.set(e.x + d + look, e.y + 1, CLEAR);
-      }
+      const look = Math.sin(t * 0.5 + e.seed) > 0.3 ? 'The woods/Eyes in the dark/Looking right' : 'The woods/Eyes in the dark/Looking left';
+      for (const d of [0, e.gap]) stand(s, look, e.x + d + 1, e.y + 2);
     }
 
     const beak = (who: Speaker): boolean => speaking === who && talking && (t * 11) % 2 < 1;

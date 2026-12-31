@@ -1,5 +1,5 @@
 import { mod } from '../../engine/math.ts';
-import { BLACK, DIM, WHITE } from '../../engine/palette.ts';
+import { BLACK, WHITE } from '../../engine/palette.ts';
 import { smooth, SMOOTH } from '../../engine/sprite.ts';
 import { CLEAR, outlined, Surface } from '../../engine/surface.ts';
 import { art, stand } from './art.ts';
@@ -33,7 +33,7 @@ export const EGG_BOX = 40;
 export const EGG_X = 20;
 export const EGG_Y = 32;
 
-/** Size of the shell inside its edge: cracks and eyes are placed by it. */
+/** Size of the shell inside its edge: eyes are placed by it. */
 const W = 5.7;
 const H = 13;
 const LEG = 3;
@@ -52,16 +52,27 @@ function peeled(a: Surface): Surface {
 /** A moving egg is drawn a touch narrower than the sprite, or rounding gives it a bump on one side. */
 const SLIM = 6 / W;
 
-let shell: { from: Surface; flat: Surface; big: Surface } | null = null;
+let shell: { from: Surface[]; flat: Surface; big: Surface } | null = null;
 
-/** Hairlines, in shell coordinates: x in half-widths, y in heights. Kept short and clear of the face. */
-const CRACKS: readonly (readonly [number, number])[][] = [
-  [[0.95, 0.3], [0.6, 0.36], [0.5, 0.26], [0.2, 0.3]],
-  [[-0.3, 1], [-0.2, 0.86], [-0.42, 0.8]],
-  [[-0.95, 0.42], [-0.66, 0.36], [-0.56, 0.26], [-0.3, 0.28]],
-  [[0.75, 0.86], [0.42, 0.88], [0.34, 0.8]],
-  [[0, 0], [0.02, 0.12], [-0.2, 0.16], [-0.12, 0.26]],
-];
+const CRACKS: readonly SpriteId[] = ['The egg/Crack/First', 'The egg/Crack/Second', 'The egg/Crack/Third', 'The egg/Crack/Fourth', 'The egg/Crack/Fifth'];
+
+/** The shell with its first `n` cracks, and a smooth copy to squash and spin. */
+function cracked(n: number): { flat: Surface; big: Surface } {
+  const from = [art('The egg/Egg/Shell'), ...CRACKS.slice(0, n).map((id) => art(id))];
+  if (shell?.from.length === from.length && from.every((a, i) => a === shell!.from[i])) return shell;
+  const flat = peeled(from[0]!);
+  for (const c of from.slice(1)) {
+    // Lined up by the middle of the bottom edge, like everything else.
+    const dx = Math.round((flat.w - c.w) / 2);
+    const dy = flat.h - c.h;
+    for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) {
+      const colour = c.get(x, y);
+      if (colour !== CLEAR && flat.get(x + dx, y + dy) === WHITE) flat.set(x + dx, y + dy, colour);
+    }
+  }
+  shell = { from, flat, big: smooth(flat) };
+  return shell;
+}
 
 export function drawEgg(p: EggPose): Surface {
   const s = new Surface(EGG_BOX, EGG_BOX).at(EGG_X, EGG_Y);
@@ -82,12 +93,7 @@ export function drawEgg(p: EggPose): Surface {
 
   legs(s, p);
 
-  const from = art('The egg/Egg/Shell');
-  if (shell?.from !== from) {
-    const flat = peeled(from);
-    shell = { from, flat, big: smooth(flat) };
-  }
-  const { flat, big } = shell;
+  const { flat, big } = cracked(p.cracks);
   // At rest the sprite is copied as it is; otherwise pixels come from the smooth copy.
   const resting = p.spin === 0 && Math.abs(p.sx - 1) < 0.04 && Math.abs(p.sy - 1) < 0.04 && Math.abs(p.lean) < 0.4;
   if (resting) s.blit(flat, -flat.w / 2, 1 - legRoom - flat.h);
@@ -99,18 +105,6 @@ export function drawEgg(p: EggPose): Surface {
       const v = 0.5 - (dx * sin + dy * cos) / h;
       const c = big.get((flat.w / 2 + ((rx - p.lean * v) / p.sx) * SLIM) * SMOOTH, (flat.h - 1 - v * H) * SMOOTH);
       if (c !== CLEAR) s.set(x, y, c);
-    }
-  }
-
-  const dot = (x: number, y: number, c: number): void => {
-    if (s.get(Math.round(x), Math.round(y)) === WHITE) s.set(Math.round(x), Math.round(y), c);
-  };
-  for (const line of CRACKS.slice(0, p.cracks)) {
-    for (let i = 0; i + 1 < line.length; i++) {
-      const [ax, ay] = place(...line[i]!);
-      const [bx, by] = place(...line[i + 1]!);
-      const n = Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay))) + 1;
-      for (let k = 0; k <= n; k++) dot(ax + ((bx - ax) * k) / n - 0.5, ay + ((by - ay) * k) / n - 0.5, DIM);
     }
   }
 

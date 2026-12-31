@@ -5,10 +5,10 @@ import { BLACK, DIM, FILL, LINE, WHITE, YOLK } from '../engine/palette.ts';
 import type { Palette } from '../engine/palette.ts';
 import { Particles } from '../engine/particles.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
-import { drawText } from '../engine/font.ts';
-import { art, stand } from './art/art.ts';
+import { art, bend, box, enlarged, fill, stand, turn } from './art/art.ts';
 import { CHICK, drawStork, SPARROW, STORK_STAND, STORK_X, STORK_Y } from './art/birds.ts';
 import { EGG_BOX, SHELL_BOTTOM, SHELL_TOP } from './art/egg.ts';
+import { drawText } from './art/font.ts';
 import type { Board } from './board.ts';
 import { Cast, VOICES } from './cast.ts';
 import { BEAT, danceStep } from './dance.ts';
@@ -20,10 +20,11 @@ import { FIELD } from './level/types.ts';
 import type { Level, Section } from './level/types.ts';
 import { MARGIN } from './level/builder.ts';
 import { PALETTES } from './palettes.ts';
+import { drawDust } from './paint/dust.ts';
 import { drawHazard, drawUpdraft } from './paint/hazards.ts';
 import { Props } from './paint/props.ts';
 import { FAR_RATE, NEAR_RATE, paintScenery } from './paint/scenery.ts';
-import { CLOCK_FACE } from './paint/town.ts';
+import { clockFace } from './paint/town.ts';
 import * as script from './script.ts';
 import type { Device } from './script.ts';
 import { Sim, threat, windAt } from './sim.ts';
@@ -882,7 +883,7 @@ export class Game {
     this.drawClockHands(world, seenTop, seenBottom);
     this.drawFlags(world);
     this.cast.draw(world, this.t, iy, iy + h, this.talk?.who ?? null, this.talk?.talking ?? false);
-    this.dust.draw(world, false);
+    drawDust(world, this.dust, false);
     if ((this.mode === 'ending' || this.mode === 'talk') && this.hatch.step > 0) this.drawHome(world);
 
     // The egg gets its own layer so it can move between the big pixels.
@@ -905,7 +906,7 @@ export class Game {
     const front = L.front;
     front.window(sc.front, ix + MARGIN, iy - sc.top, CLEAR);
     front.at(-ix, -iy);
-    this.dust.draw(front, true);
+    drawDust(front, this.dust, true);
     layers.push({ s: front, x: fx, y: fy });
 
     L.hud.clear();
@@ -937,16 +938,15 @@ export class Game {
   }
 
   private drawClockHands(s: Surface, top: number, bottom: number): void {
-    const sec = this.level.sections[1]!;
-    const y = CLOCK_FACE.y(sec);
-    if (y < top - 40 || y > bottom + 40) return;
+    const face = clockFace(this.level);
+    if (!face || face.y < top - 40 || face.y > bottom + 40) return;
+    const { x, y } = face;
     // The town clock knows exactly how long you have left.
     const gone = this.sim.section === 1 ? 1 - this.sim.clock / SECTION_SECONDS : 0;
     const a = gone * TAU;
-    const x = CLOCK_FACE.x;
-    s.line(x, y, x + Math.sin(a) * 25, y - Math.cos(a) * 25, YOLK, 2);
-    s.line(x, y, x + Math.sin(a * 12) * 17, y - Math.cos(a * 12) * 17, DIM);
-    s.disc(x, y, 2.5, YOLK);
+    turn(s, 'The town/Clock/Long hand', x, y, a, true);
+    turn(s, 'The town/Clock/Short hand', x, y, a * 12, true);
+    stand(s, 'The town/Clock/Middle', x, y + 2);
   }
 
   private drawFlags(s: Surface): void {
@@ -954,16 +954,11 @@ export class Game {
       const x = i === 0 ? 86 : 118;
       const y = sec.floor;
       const up = easeOut(this.flag[i]!);
-      s.rect(x, y - 40, 2, 40, LINE);
-      s.rect(x - 1, y - 42, 4, 2, LINE);
+      stand(s, 'The town/Flag/Pole', x + 1, y);
       const fy = y - 12 - up * 27;
-      for (let k = 0; k < 17; k++) {
-        const wave = Math.round(Math.sin(this.t * 6 - k * 0.45) * 1.3 * (k / 17) * up);
-        const tall = 11 - Math.floor(k * 0.12);
-        s.rect(x + 2 + k, fy + wave, 1, tall, YOLK);
-      }
-      const wave = Math.round(Math.sin(this.t * 6 - 4) * 0.6 * up);
-      s.ellipse(x + 10, fy + 5.5 + wave, 2.6, 3.6, WHITE);
+      // Tied to the pole on one side, so it ripples more the further out it is.
+      const cloth = art('The town/Flag/Cloth');
+      bend(s, 'The town/Flag/Cloth', x + 2 + cloth.w / 2, fy + 11, (u) => ({ x: 0, y: Math.sin(this.t * 6 - u * 7.6) * 1.3 * u * up }));
     });
   }
 
@@ -1013,10 +1008,7 @@ export class Game {
       const inn = easeOut(clamp(a / 0.25, 0, 1)) * (1 - clamp((a - 2.7) / 0.3, 0, 1));
       const bird = (a * 9) % 2 < 1 && a < 0.8 ? SPARROW.peck : SPARROW.stand;
       const by = h - 6 + (1 - inn) * 26;
-      for (let j = 0; j < bird.h; j++) for (let i = 0; i < bird.w; i++) {
-        const c = bird.data[j * bird.w + i]!;
-        if (c !== CLEAR) s.rect(12 + i * 2, by - bird.h * 2 + j * 2, 2, 2, c);
-      }
+      enlarged(s, bird, 12, Math.round(by) - bird.h * 2, 2);
       if (a > 0.3 && a < 2.75) bubble(s, this.heckler.text, 999, 34, by - 22, w, h, clamp((a - 0.3) / 0.12, 0, 1), false, Math.min(150, w - 34));
     }
     if (this.talk) {
@@ -1062,15 +1054,14 @@ export class Game {
 
   private drawPause(s: Surface): void {
     const { w, h } = this.view;
-    for (let y = 0; y < s.h; y += 1) for (let x = y % 2; x < s.w; x += 2) s.data[y * s.w + x] = BLACK;
+    fill(s, 'Interface/Pause/Shade', 0, 0, s.w, s.h);
     const x = Math.round(w / 2);
     const rows = this.device === 'touch'
       ? [['Tap', 'carry on']] as const
       : [['Space', 'carry on'], ['R', 'back to checkpoint'], ['M', 'sound on or off'], ['\u2190 \u2192', 'run'], ['Space', 'jump. Hold to go higher']] as const;
     const tall = 38 + rows.length * 12;
     const y = Math.round((h - tall) / 2);
-    s.slab(x - 88, y - 1, 176, tall + 2, BLACK, 2);
-    s.slab(x - 87, y, 174, tall, WHITE, 2);
+    box(s, 'Interface/Box/Light', x - 88, y - 1, 176, tall + 2);
     drawText(s, 'Paused', x, y + 8, BLACK, { scale: 2, align: 'center' });
     rows.forEach(([key, what], i) => {
       drawText(s, key, x - 44, y + 32 + i * 12, BLACK, { align: 'right' });

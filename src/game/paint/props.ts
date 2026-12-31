@@ -1,15 +1,13 @@
-import { clamp, mod, Rng } from '../../engine/math.ts';
-import { BLACK, DIM, FILL, LINE, YOLK } from '../../engine/palette.ts';
-import { smooth, SMOOTH } from '../../engine/sprite.ts';
+import { clamp, mod } from '../../engine/math.ts';
 import { CLEAR, Surface } from '../../engine/surface.ts';
-import { art, bend, ledge, stand, stretch } from '../art/art.ts';
+import { art, bend, column, faded, ledge, stand, strand, stretch, turn } from '../art/art.ts';
 import type { LedgeId, SpriteId } from '../art/art.ts';
 import { drawGoose, GOOSE_X, GOOSE_Y } from '../art/birds.ts';
 import type { Plat } from '../level/types.ts';
 import type { Sim } from '../sim.ts';
 import { CRUMBLE } from '../tuning.ts';
 import { drawFeather, drawSapling, drawShutter } from './hazards.ts';
-import { dither } from './kit.ts';
+import { looksOf } from './kit.ts';
 
 /** Everything that moves, sags, squashes or falls apart, drawn fresh each frame in world space. */
 export class Props {
@@ -80,18 +78,11 @@ export class Props {
     if (present <= 0) return;
     const shake = !gone && wear > 0 ? Math.round(Math.sin(t * 70) * (1.6 - wear / CRUMBLE.hold)) : 0;
     const drop = !gone && wear > 0 && wear < 0.16 ? 1 : 0;
-    if (present === 1) {
-      s.blit(m.art, p.x - 16 + shake, p.y - 32 + drop);
-      return;
-    }
-    for (let j = 0; j < m.art.h; j++) for (let i = 0; i < m.art.w; i++) {
-      const c = m.art.data[j * m.art.w + i]!;
-      if (c !== CLEAR && dither(i, j, present)) s.set(p.x - 16 + i, p.y - 32 + j, c);
-    }
+    faded(s, m.art, p.x - 16 + shake, p.y - 32 + drop, present);
   }
 
   private washing(s: Surface, p: Plat, t: number): void {
-    const rng = new Rng(p.id * 53);
+    const rng = looksOf(p, 53);
     const span = p.w - 26;
     for (let i = 14; i < p.w - 12; i += rng.int(15, 24)) {
       const x = p.x + 14 + mod(i - 14 + p.run * this.sim.t, span);
@@ -99,33 +90,34 @@ export class Props {
       const swing = Math.sin(t * 1.7 + i * 0.4) * 1.2;
       garment(s, rng.int(0, 4), x, y, swing);
     }
-    for (let i = 0; i < p.w; i++) {
-      const y = Math.round(this.sim.topAt(p, p.x + i + 0.5));
-      s.rect(p.x + i, y, 1, 2, LINE);
-    }
+    this.strung(s, p, 'The town/Washing line/Rope');
     if (p.run) this.pulleys(s, p);
   }
 
   private wire(s: Surface, p: Plat): void {
+    this.strung(s, p, 'The town/Wire/Cable');
+    if (p.run) this.pulleys(s, p);
+  }
+
+  /** A line laid end to end along the sag, moving along if it runs. */
+  private strung(s: Surface, p: Plat, id: 'The town/Washing line/Rope' | 'The town/Wire/Cable'): void {
+    const a = art(id);
     for (let i = 0; i < p.w; i++) {
       const y = Math.round(this.sim.topAt(p, p.x + i + 0.5));
-      s.set(p.x + i, y, LINE);
-      if (mod(i - p.run * this.sim.t, 9) < 2) s.set(p.x + i, y + 1, LINE);
+      const from = Math.floor(mod(i - p.run * this.sim.t, a.w));
+      for (let j = 0; j < a.h; j++) {
+        const c = a.data[j * a.w + from]!;
+        if (c !== CLEAR) s.set(p.x + i, y + j, c);
+      }
     }
-    if (p.run) this.pulleys(s, p);
   }
 
   /** The wheels at either end of a line that runs, and bright pegs going the way it goes. */
   private pulleys(s: Surface, p: Plat): void {
-    const turn = (p.run * this.sim.t) / 5;
-    for (const x of [p.x, p.x + p.w]) {
-      s.disc(x, p.y + 3, 5, LINE);
-      s.disc(x, p.y + 3, 4, YOLK);
-      s.line(x - Math.cos(turn) * 3, p.y + 3 - Math.sin(turn) * 3, x + Math.cos(turn) * 3, p.y + 3 + Math.sin(turn) * 3, BLACK);
-    }
+    for (const x of [p.x, p.x + p.w]) turn(s, 'The town/Washing line/Wheel', x, p.y + 3, (p.run * this.sim.t) / 5);
     for (let i = 0; i < p.w - 14; i += 21) {
       const x = p.x + 7 + mod(i + p.run * this.sim.t, p.w - 14);
-      s.rect(x, Math.round(this.sim.topAt(p, x)), 3, 2, YOLK);
+      stand(s, 'The town/Washing line/Peg', x + 1.5, Math.round(this.sim.topAt(p, x)) + 2);
     }
   }
 }
@@ -156,7 +148,7 @@ function awning(s: Surface, x: number, y: number, w: number, give: number): void
 }
 
 function bell(s: Surface, x: number, y: number, w: number, give: number): void {
-  s.rect(100, y + 6, 120, 3, DIM);
+  stand(s, 'The town/Bell/Beam', x + w / 2 + 7, y + 9);
   bend(s, 'The town/Bell/Swinging', x + w / 2, y + 33, (_u, v) => ({ x: -give * 5 * Math.min(1, v * 1.2), y: 0 }));
 }
 
@@ -169,54 +161,40 @@ function garment(s: Surface, kind: number, x: number, y: number, swing: number):
 
 function hangingNest(s: Surface, p: Plat, x: number, y: number): void {
   const home = p.x + p.w / 2;
-  s.line(home, y - 72, x + 2, y, DIM);
-  s.line(home, y - 72, x + p.w - 3, y, DIM);
+  strand(s, 'The woods/Nest/Rope', home, y - 72, x + 2, y);
+  strand(s, 'The woods/Nest/Rope', home, y - 72, x + p.w - 3, y);
   stand(s, 'The woods/Nest/Hanging', x + p.w / 2, y + 11);
 }
 
 function bucket(s: Surface, p: Plat, x: number, y: number): void {
   const cx = x + p.w / 2;
-  if (p.path?.kind === 'lift') s.rect(cx, p.y - p.path.rise - 42, 1, y - (p.y - p.path.rise - 42) - 14, DIM);
+  if (p.path?.kind === 'lift') column(s, 'The town/Bucket/Rope', cx + 0.5, p.y - p.path.rise - 42, y - 14);
   stand(s, 'The town/Bucket/On its rope', cx, y + 14);
 }
 
 function pendulum(s: Surface, p: Plat, x: number, y: number): void {
   const cx = x + p.w / 2;
   const home = p.x + p.w / 2;
-  s.line(home, y - 96, cx, y, DIM);
-  s.line(home + 1, y - 96, cx + 1, y, DIM);
+  strand(s, 'The town/Pendulum/Rod', home + 1, y - 96, cx + 1, y);
   stand(s, 'The town/Pendulum/Bob', cx, y + 22);
 }
 
-let wheel: Surface | null = null;
-
 function gear(s: Surface, x: number, y: number, w: number, t: number): void {
-  // Turned about its middle, taking pixels from a smoother copy.
-  const flat = art('The town/Gear/Wheel');
-  wheel ??= smooth(flat);
-  const cos = Math.cos(-t * 1.1);
-  const sin = Math.sin(-t * 1.1);
-  const reach = Math.ceil(Math.hypot(flat.w, flat.h) / 2);
-  for (let j = -reach; j < reach; j++) for (let i = -reach; i < reach; i++) {
-    const u = (i + 0.5) * cos - (j + 0.5) * sin;
-    const v = (i + 0.5) * sin + (j + 0.5) * cos;
-    const c = wheel.get((flat.w / 2 + u) * SMOOTH, (flat.h / 2 + v) * SMOOTH);
-    if (c !== CLEAR) s.set(x + w / 2 + i, y + 16 + j, c);
-  }
-  s.rect(x, y, w, 4, FILL);
-  s.frame(x, y, w, 4, LINE);
-  s.rect(x, y + 1, w, 1, LINE);
+  turn(s, 'The town/Gear/Wheel', x + w / 2, y + 16, t * 1.1);
+  ledge(s, 'The town/Gear/Step', x, y, w);
 }
 
 function kite(s: Surface, p: Plat, x: number, y: number, t: number): void {
   const w = p.w;
   const cx = x + w / 2;
   // The string wanders off to whoever is holding it.
-  let lx = cx;
+  const string = art('The sky/Kite/String');
   for (let i = 0; i < 90; i++) {
     const nx = cx + Math.sin(i * 0.03 + t * 0.9) * i * 0.12 - i * 0.12;
-    if (i % 4 < 3) s.line(lx, y + 19 + i, nx, y + 20 + i, DIM);
-    lx = nx;
+    for (let k = 0; k < string.w; k++) {
+      const c = string.data[(i % string.h) * string.w + k]!;
+      if (c !== CLEAR) s.set(Math.round(nx) + k, y + 19 + i, c);
+    }
   }
   stretch(s, 'The sky/Kite/Flying', cx, y + 19, w - 26, 0);
 }
@@ -231,6 +209,6 @@ function balloon(s: Surface, x: number, y: number, w: number, give: number): voi
   const ry = 38;
   const top = y + squash;
   const by = y + 110; // the basket hangs this far below, see the level
-  for (const d of [-13, -5, 5, 12]) s.line(cx + d * 1.1, top + ry * 1.75, cx + d, by, LINE);
+  for (const d of [-13, -5, 5, 12]) strand(s, 'The sky/Balloon/Rope', cx + d * 1.1, top + ry * 1.75, cx + d, by);
   stretch(s, 'The sky/Balloon/Envelope', cx, top + 79, squash, 0);
 }
