@@ -1,7 +1,7 @@
 import { checkName } from '../../leaderboard/names.ts';
 
-/** Where the leaderboard service lives. While this is empty the game does not mention a leaderboard. */
-export const BOARD_URL = '';
+/** Where the leaderboard service lives. If this is empty, the game does not mention a leaderboard. */
+export const BOARD_URL = 'https://over-easy.lovefromtommy.workers.dev';
 
 /**
  * Times are only comparable on the same climb. Add one whenever a change to the levels or the feel makes
