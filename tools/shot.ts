@@ -6,13 +6,14 @@ import { writePng } from './png.ts';
 import { colourize } from '../src/engine/frame.ts';
 import { Game, emptySave } from '../src/game/game.ts';
 import type { Save } from '../src/game/game.ts';
+import type { Level } from '../src/game/level/types.ts';
 import type { Controls } from '../src/game/sim.ts';
 
 export const still: Controls = { x: 0, jump: false, pressed: false };
 export const press: Controls = { x: 0, jump: true, pressed: true };
 
-export function quiet(save: Save = emptySave()): Game {
-  return new Game({ play() {}, chirp() {}, tune() {}, wind() {}, load: () => ({ ...save }), save() {} });
+export function quiet(save: Save = emptySave(), level?: Level): Game {
+  return new Game({ play() {}, chirp() {}, tune() {}, wind() {}, load: () => ({ ...save }), save() {} }, level);
 }
 
 export function photograph(g: Game, w: number, h: number, z: number): { px: Uint32Array; w: number; h: number } {

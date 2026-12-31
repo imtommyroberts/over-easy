@@ -1,0 +1,101 @@
+/** The climbs as they are now, however they were arranged, and the level editor's way of rewriting them. */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { climbIn, courseIn, replaceClimb, replaceCourse } from '../src/editor/layoutfile.ts';
+import { tryClimb } from '../src/editor/robot.ts';
+import { Surface } from '../src/engine/surface.ts';
+import { HATS } from '../src/game/art/birds.ts';
+import { SPRITES } from '../src/game/art/sprites.ts';
+import { buildLevel, CLIMBS, readLayout } from '../src/game/level/index.ts';
+import { COURSE, LAYOUT } from '../src/game/level/layout.ts';
+import { isThing, KINDS, LONGEST, newThing, plain, readClimb, writeClimb, writeThing } from '../src/game/level/things.ts';
+import { paintSection } from '../src/game/paint/scenery.ts';
+import { Sim } from '../src/game/sim.ts';
+
+const file = readFileSync(join(import.meta.dirname, '../src/game/level/layout.ts'), 'utf8');
+
+test('the editor can read every climb, and writes back what it read', () => {
+  assert.equal(courseIn(file), COURSE);
+  assert.equal(replaceCourse(file, COURSE), file);
+  CLIMBS.forEach((c, i) => {
+    const text = climbIn(file, c.key);
+    assert.equal(text, LAYOUT[c.key], c.key);
+    assert.equal(writeClimb(readClimb(text!, i)), text, `${c.key} is not written the way the editor writes it`);
+    assert.equal(replaceClimb(file, c.key, text!), file);
+  });
+});
+
+test('changing one climb leaves the rest of the file alone', () => {
+  const changed = replaceCourse(replaceClimb(file, 'town', '\n# Nothing here.\n'), 99);
+  assert.equal(courseIn(changed), 99);
+  assert.equal(climbIn(changed, 'town'), '\n# Nothing here.\n');
+  for (const key of ['woods', 'sky']) assert.equal(climbIn(changed, key), climbIn(file, key));
+  for (const bad of ['`; alert(1); `', '${alert(1)}', '\\']) assert.throws(() => replaceClimb(file, 'town', bad));
+  assert.throws(() => replaceClimb(file, 'cellar', ''));
+});
+
+test('a line that makes no sense is refused, and says why', () => {
+  const line = writeThing(newThing('branch'));
+  assert.equal(readClimb(line, 0).length, 1);
+  for (const [bad, why] of [
+    ['dragon x=1 h=2', /no such thing/], [writeThing(newThing('cloud')), /no such thing/], [line.replace('x=', 'q='), /no q/],
+    [line.replace(/w=\d+/, 'w=9999'), /w should be/], [line.replace(/w=\d+/, ''), /w is missing/], [line.replace(/w=\d+/, 'w=wide'), /w should be/],
+    [line.replace('side=l', 'side=up'), /cannot be up/], [`${line} and more`, /cannot make sense/],
+  ] as const) assert.throws(() => readClimb(bad, 0), why, bad);
+});
+
+test('birds can only say things that can be saved', () => {
+  const t = newThing('bird');
+  t.s.say = plain(`It's "\${fine}", \`really\` \\ caf\u00e9\n${'na'.repeat(99)}`);
+  assert.equal(t.s.say.length, LONGEST);
+  const [back] = readClimb(writeThing(t), 1);
+  assert.deepEqual(back, t);
+  assert.match(replaceClimb(file, 'town', writeClimb([t])), /It's \{fine\}, really/);
+  t.s.say = '';
+  assert.deepEqual(readClimb(writeThing(t), 1)[0], t);
+});
+
+for (const [i, climb] of CLIMBS.entries()) {
+  test(`every kind of thing can be added to ${climb.name}, alone or with the rest`, () => {
+    const kinds = [...KINDS.values()].filter((k) => k.climb < 0 || k.climb === i);
+    assert.ok(kinds.length > 8);
+    for (const { look, box } of kinds) for (const h of [80, climb.height - 100]) {
+      const t = newThing(look);
+      t.n.h = h;
+      if (look === 'acorn' || look === 'feathers') t.n.h = Math.max(h, t.n.drop!);
+      assert.deepEqual(readClimb(writeThing(t), i), [t]);
+      assert.ok(box(t).w > 0 && box(t).tall > 0, look);
+      for (const others of [[], readClimb(LAYOUT[climb.key], i)]) {
+        if (others.length && h > 80) continue;
+        const level = buildLevel(CLIMBS.map((_, k) => (k === i ? [...others, t] : [])));
+        paintSection(level, i, new Surface(8, 8), new Surface(8, 8));
+        const sim = new Sim(level);
+        for (let k = 0; k < 60; k++) sim.step({ x: 1, jump: k > 30, pressed: k === 31 });
+      }
+    }
+  });
+}
+
+test('the pictures and hats the climbs ask for exist', () => {
+  const level = buildLevel();
+  for (const d of level.decor) assert.ok(d.art in SPRITES, `There is no sprite called ${d.art}`);
+  for (const b of level.birds) assert.ok(b.hat === 'none' || b.hat in HATS, b.hat);
+  for (const [i, lines] of readLayout(LAYOUT).entries()) for (const t of lines.filter(isThing)) assert.ok(t.n.h! < CLIMBS[i]!.height, `${writeThing(t)} is above the finish`);
+});
+
+// The same robot, asked in the same way, as the "Can it be climbed?" button.
+for (const [i, climb] of CLIMBS.entries()) {
+  test(`${climb.name} can still be climbed`, async () => {
+    const v = await tryClimb(buildLevel(), i, new AbortController().signal);
+    assert.notEqual(v!.kind, 'stuck', `The robot got to height ${v!.kind === 'stuck' ? Math.round(v!.height) : ''} and found no way on.`);
+  });
+}
+
+test('a gap nobody could cross is noticed', async () => {
+  const climbs = readLayout(LAYOUT);
+  climbs[0] = climbs[0]!.filter((l) => !isThing(l) || l.n.h! < 900 || l.n.h! > 1100);
+  const v = await tryClimb(buildLevel(climbs), 0, new AbortController().signal);
+  assert.equal(v!.kind, 'stuck');
+});

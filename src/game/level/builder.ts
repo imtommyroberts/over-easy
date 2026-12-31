@@ -1,4 +1,4 @@
-import type { Beat, Hazard, Level, Path, Plat, PlatKind, Section, Updraft, Wind } from './types.ts';
+import type { Beat, Bird, Decor, Hazard, Level, Path, Plat, PlatKind, Section, Updraft, Wind } from './types.ts';
 import { FIELD } from './types.ts';
 import { JUMP } from '../tuning.ts';
 
@@ -17,6 +17,8 @@ export class Builder {
   readonly hazards: Hazard[] = [];
   readonly updrafts: Updraft[] = [];
   readonly sections: Section[] = [];
+  readonly birds: Bird[] = [];
+  readonly decor: Decor[] = [];
   private floorY = 0;
 
   /** Begin a section `height` tall. The previous section's finish line becomes this one's floor. */
@@ -34,7 +36,7 @@ export class Builder {
   private put(kind: PlatKind, x: number, h: number, w: number, look: string, extra: Extra = {}, solid = false): Plat {
     const p: Plat = {
       id: this.plats.length, kind, solid, x, y: this.floorY - h, w, h: 6, look,
-      side: '', section: this.sections.length - 1, power: 0, sag: 0, run: 0, beat: null, path: null, goal: -1, ...extra,
+      side: '', section: this.sections.length - 1, power: 0, sag: 0, run: 0, beat: null, path: null, goal: -1, seed: this.plats.length, ...extra,
     };
     this.plats.push(p);
     return p;
@@ -73,17 +75,20 @@ export class Builder {
   gust(from: number, to: number, force: number, period: number, phase = 0): void {
     this.winds.push({ y0: this.floorY - to, y1: this.floorY - from, force, period, phase });
   }
-  private danger(look: Hazard['look'], x: number, h: number, w: number, tall: number, dir = 0, beat: Beat | null = null, drop = 0): void {
-    this.hazards.push({ id: this.hazards.length, look, section: this.sections.length - 1, x, y: this.floorY - h, w, h: tall, dir, beat, drop });
+  private danger(look: Hazard['look'], x: number, h: number, w: number, tall: number, dir = 0, beat: Beat | null = null, drop = 0): Hazard {
+    const id = this.hazards.length;
+    const d: Hazard = { id, look, section: this.sections.length - 1, x, y: this.floorY - h, w, h: tall, dir, beat, drop, seed: id };
+    this.hazards.push(d);
+    return d;
   }
   /** Thorns growing on top of a ledge at height `h`. */
-  bramble(x: number, h: number, w: number, dir = 0): void {
-    this.danger('bramble', x, h + 7, w, 7, dir);
+  bramble(x: number, h: number, w: number, dir = 0): Hazard {
+    return this.danger('bramble', x, h + 7, w, 7, dir);
   }
   /** Somebody at height `from` drops an acorn down onto height `to`, every `period` seconds. */
-  acorns(x: number, from: number, to: number, period: number, phase = 0): void {
+  acorns(x: number, from: number, to: number, period: number, phase = 0): Hazard {
     const time = Math.sqrt((2 * (from - to)) / 620);
-    this.danger('acorn', x - 3, from, 6, 8, 0, { period, phase, on: time / period }, from - to - 8);
+    return this.danger('acorn', x - 3, from, 6, 8, 0, { period, phase, on: time / period }, from - to - 8);
   }
   /** A cuckoo behind a little door in the wall, just above the ledge at height `h`. */
   cuckoo(side: 'l' | 'r', wall: number, h: number, period: number, phase = 0): void {
@@ -102,6 +107,14 @@ export class Builder {
   updraft(x: number, w: number, from: number, to: number): void {
     this.updrafts.push({ x0: x, x1: x + w, y0: this.floorY - to, y1: this.floorY - from });
   }
+  /** Somebody who lives here, and says something when the egg comes by. */
+  bird(x: number, h: number, face: number, hat: string, line: string): void {
+    this.birds.push({ x, y: this.floorY - h, face, hat, line });
+  }
+  /** Any sprite at all, just to look at. `x` is its middle and `h` its bottom edge. */
+  decorate(art: string, x: number, h: number, flip: boolean, front: boolean): void {
+    this.decor.push({ art, section: this.sections.length - 1, x, y: this.floorY - h, flip, front });
+  }
   /** The finish line of the last section. */
   finish(look: string, x: number, w: number): Plat {
     const s = this.sections[this.sections.length - 1]!;
@@ -109,6 +122,6 @@ export class Builder {
   }
 
   done(): Level {
-    return { plats: this.plats, winds: this.winds, hazards: this.hazards, updrafts: this.updrafts, sections: this.sections };
+    return { plats: this.plats, winds: this.winds, hazards: this.hazards, updrafts: this.updrafts, sections: this.sections, birds: this.birds, decor: this.decor };
   }
 }

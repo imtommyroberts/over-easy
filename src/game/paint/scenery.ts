@@ -3,6 +3,7 @@ import { CLEAR, Surface } from '../../engine/surface.ts';
 import { MARGIN } from '../level/builder.ts';
 import type { Level } from '../level/types.ts';
 import { FIELD } from '../level/types.ts';
+import { paintDecor } from './decor.ts';
 import { paintFarSky, paintThinAir } from './thinair.ts';
 import { paintFarTown, paintTown } from './town.ts';
 import { paintCanopy, paintFarForest, paintForestBackdrop, paintForestEdges, paintForestFloor, paintForestPieces } from './understory.ts';
@@ -64,4 +65,5 @@ export function paintSection(level: Level, index: number, world: Surface, front:
     paintForestPieces(world, front, level.plats.filter((p) => p.section === index));
   } else if (index === 1) paintTown(world, front, level, sec, MARGIN, FIELD, backdrop);
   else paintThinAir(world, front, level, sec, MARGIN, FIELD, backdrop);
+  paintDecor(level, index, world, front);
 }

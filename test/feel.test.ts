@@ -1,16 +1,16 @@
 /** The jump is the whole game, so its feel is pinned down in numbers. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildLevel } from '../src/game/level/index.ts';
 import { Sim } from '../src/game/sim.ts';
 import type { Controls } from '../src/game/sim.ts';
 import { DT } from '../src/game/tuning.ts';
+import { course } from './course.ts';
 
 const idle: Controls = { x: 0, jump: false, pressed: false };
 
 /** A fresh egg, settled on the forest floor. */
 function standing(x = 60): Sim {
-  const sim = new Sim(buildLevel());
+  const sim = new Sim(course());
   sim.egg.x = x;
   for (let i = 0; i < 60; i++) sim.step(idle);
   assert.ok(sim.egg.ground >= 0);

@@ -1,13 +1,8 @@
 import { checkName } from '../../leaderboard/names.ts';
+import { COURSE } from './level/layout.ts';
 
 /** Where the leaderboard service lives. If this is empty, the game does not mention a leaderboard. */
 export const BOARD_URL = 'https://over-easy.lovefromtommy.workers.dev';
-
-/**
- * Times are only comparable on the same climb. Add one whenever a change to the levels or the feel makes
- * climbing noticeably faster or slower, and everybody starts again on a fresh board.
- */
-export const COURSE = 1;
 
 export interface Climb {
   seconds: number;

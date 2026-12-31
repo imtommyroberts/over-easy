@@ -30,11 +30,19 @@ Everything else was the first agent's choice and is open to change: the title, t
 - Random looks in `paint/` go through `looksOf` in `kit.ts`. Painters place everything from the platforms, and must cope with any of them missing.
 - GitHub will not send the editor a file over 1 MB, and `sprites.ts` is about 0.4 MB.
 - Sprites are placed by the middle of their bottom edge and the editor can make them bigger, so do not rely on their size.
-- The editor holds the owner's GitHub key in the browser's storage. Its page may only talk to `api.github.com` (see the policy in `editor/index.html`). Never put a key in the repo.
+- The editor holds the owner's GitHub key in the browser's storage. Its pages may only talk to `api.github.com` (see the policy in `editor/index.html` and `editor/levels/index.html`). Never put a key in the repo.
+
+## Levels
+
+- The owner rearranges the climbs at `/editor/levels/`, which rewrites `src/game/level/layout.ts` and opens a pull request from a `levels-` branch. Fetch `main` before touching that file, and never undo something they have moved unless asked.
+- One piece to a line, written exactly as `writeThing` in `things.ts` writes it. `things.ts` lists every kind of piece, with its settings and limits. A new mechanic needs an entry there, and is then in the editor.
+- `seed` only picks how a piece looks. Never use a platform's `id` for that: adding a ledge would change the look of everything after it.
+- `test/course.ts` is a frozen copy of the climbs for testing the rules, so that the owner's edits cannot fail unrelated tests. Do not update it to match. `test/level.test.ts` is the one that looks at the real climbs.
+- `src/editor/robot.ts` is both the editor's "Can it be climbed?" and that test. It uses `tools/planner.ts` and `tools/bot.ts`, so those must run in a browser.
 
 ## Easy to get wrong
 
-- World y points down; level files give heights up from the section floor. The field is 320 wide.
+- World y points down; the level file gives heights up from the section floor. The field is 320 wide.
 - `sim.ts` must stay deterministic and free of drawing. `Math.random` is for visuals and sound only.
 - Whoever calls `sim.step` must empty `sim.events`. `Game.update` does.
 - Hazards, shutters and feathers run on `sim.t`. Draw them with that clock, not the game's own, or what the player sees is not what hits them.
@@ -42,7 +50,7 @@ Everything else was the first agent's choice and is open to change: the title, t
 - A chain of falling feathers must start its descent out of reach of everything but the ledge meant to board it, or people get on one that is already too low.
 - Colours are palette slots, not RGB. `LINE` is pale at night and dark by day; `BLACK` is always dark. Outline with `LINE` anything that must show in every section.
 - Do not put a compressor on the audio output. It flattened the jump sound to a quarter of its level. Loudness is set in the `MIX` table in `sound.ts`.
-- Times on the leaderboard are only comparable on the same climb. When a change to the levels or `tuning.ts` makes climbing noticeably faster or slower, add one to `COURSE` in `src/game/board.ts`, which starts a fresh board.
+- Times on the leaderboard are only comparable on the same climb. When a change to the levels or `tuning.ts` makes climbing noticeably faster or slower, add one to `COURSE` in `src/game/level/layout.ts`, which starts a fresh board. The level editor offers to do it when pushing.
 - `leaderboard/` is deployed to Cloudflare by itself, so nothing in it may import from outside it. A push to `main` updates the service too, through the Cloudflare project connected to this repo.
 - Animation frames stop in a hidden browser pane. Step it by hand from the console: `overEasy.game.update(...)`, then `overEasy.display.present(layers, tint)` with the result of `overEasy.game.draw(1)`.
 

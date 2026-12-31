@@ -10,7 +10,7 @@
 import { buildLevel } from '../src/game/level/index.ts';
 import { Sim } from '../src/game/sim.ts';
 import { Bot, laneOf, SKILLS } from './bot.ts';
-import { Climber, planSection } from './planner.ts';
+import { Climber, planSection, reachable } from './planner.ts';
 
 const section = Number(process.argv[2] ?? 0);
 const skill = SKILLS[process.argv[3] ?? 'decent']!;
@@ -26,17 +26,7 @@ const { sec, plats, floor, goal, options, best } = plan;
 const bot = new Bot(sim, skill, 70 + section + 1000 * seed);
 
 // Anything the sampled hops never reach is either decoration or a mistake.
-const reached = new Set<number>([floor.id]);
-for (let grew = true; grew; ) {
-  grew = false;
-  for (const id of [...reached]) for (const o of options.get(id) ?? []) {
-    const want = o.hop.then >= 0 ? o.hop.then : o.hop.to;
-    for (const n of [want, o.hop.to]) if (!reached.has(n)) {
-      reached.add(n);
-      grew = true;
-    }
-  }
-}
+const reached = reachable(floor, options);
 const missed = plats.filter((p) => !reached.has(p.id));
 if (missed.length) {
   console.log(`S${section + 1} ${skill.name}: never reached:`, missed.map((p) => `${p.look}@${Math.round(p.x)},${Math.round(sec.floor - p.y)}`).join(' '));

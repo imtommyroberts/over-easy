@@ -23,9 +23,9 @@ export interface Playthrough {
   modes: string[];
 }
 
-export function autoplay(skill: Skill, seed = 1, samples = 10, idle = 6): Playthrough {
-  const plans = [0, 1, 2].map((i) => planSection(new Sim(buildLevel()), i, skill, samples));
-  const game = quiet();
+export function autoplay(skill: Skill, seed = 1, samples = 10, idle = 6, level = buildLevel()): Playthrough {
+  const plans = [0, 1, 2].map((i) => planSection(new Sim(level), i, skill, samples));
+  const game = quiet(undefined, level);
   const { sim } = game;
   const out: Playthrough = { game, tape: [], spare: [], heard: [], modes: [game.mode] };
 

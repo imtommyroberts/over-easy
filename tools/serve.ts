@@ -8,7 +8,7 @@ import type { ServerResponse } from 'node:http';
 
 const root = join(import.meta.dirname, '..');
 const port = Number(process.env.PORT ?? 5173);
-const types: Record<string, string> = { '.html': 'text/html', '.ts': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
+const types: Record<string, string> = { '.html': 'text/html', '.ts': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png' };
 const listeners = new Set<ServerResponse>();
 const reload = `<script>new EventSource('/__reload').onmessage = () => location.reload()</script>`;
 
@@ -20,7 +20,7 @@ createServer(async (req, res) => {
     req.on('close', () => listeners.delete(res));
     return;
   }
-  if (url === '/editor') return void res.writeHead(302, { location: '/editor/' }).end();
+  if (url === '/editor' || url === '/editor/levels') return void res.writeHead(302, { location: `${url}/` }).end();
   const path = join(root, normalize(url.endsWith('/') ? `${url}index.html` : url));
   if (!path.startsWith(root)) return void res.writeHead(403).end();
   try {
@@ -32,7 +32,7 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('Not found');
   }
-}).listen(port, () => console.log(`Over Easy is at http://localhost:${port} and its sprites at http://localhost:${port}/editor/`));
+}).listen(port, () => console.log(`Over Easy is at http://localhost:${port} and its editors at http://localhost:${port}/editor/`));
 
 let timer: NodeJS.Timeout | undefined;
 for (const dir of ['src', 'leaderboard', 'editor', 'index.html']) {

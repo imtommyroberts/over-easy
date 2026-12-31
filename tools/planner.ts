@@ -48,6 +48,15 @@ const ROUNDS = 15;
 const PATIENCE = 2;
 
 export function planSection(sim: Sim, section: number, skill: Skill, samples: number, seed = 0): Plan {
+  const work = planning(sim, section, skill, samples, seed);
+  for (;;) {
+    const { done, value } = work.next();
+    if (done) return value;
+  }
+}
+
+/** The same, handing back control every so often: this takes many seconds, and a page has to stay awake. */
+export function* planning(sim: Sim, section: number, skill: Skill, samples: number, seed = 0): Generator<void, Plan> {
   const { level } = sim;
   const sec = level.sections[section]!;
   const plats = level.plats.filter(
@@ -79,8 +88,15 @@ export function planSection(sim: Sim, section: number, skill: Skill, samples: nu
       const o: Option = { hop, ends: new Map(), n: 0 };
       practise(a, o, Math.max(samples, DOUBT));
       if (o.ends.has(hop.then >= 0 ? hop.then : hop.to)) list.push(o);
+      yield;
     }
     options.set(a.id, list);
+  }
+
+  if (!reachable(floor, options).has(goal.id)) {
+    // Nothing to rehearse: no hop anybody tried leads to the top.
+    const ranked = solve(plats, goal, options);
+    return { sec, plats, floor, goal, options, ranked, best: new Map([...ranked].flatMap(([id, list]) => (list[0] ? [[id, list[0]]] : []))) };
   }
 
   const known = new Set<Option>();
@@ -92,7 +108,7 @@ export function planSection(sim: Sim, section: number, skill: Skill, samples: nu
     for (const [id, list] of ranked) if (list[0]) best.set(id, list[0]);
     const plan: Plan = { sec, plats, floor, goal, options, ranked, best };
 
-    const { mean, arrivals, lived } = rehearse(bot, plan);
+    const { mean, arrivals, lived } = yield* rehearse(bot, plan);
     tried.push({ plan, mean });
     const was = route;
     route = [...arrivals.keys()].map((id) => `${id}:${options.get(id)?.indexOf(best.get(id)!)}`).sort().join();
@@ -114,6 +130,7 @@ export function planSection(sim: Sim, section: number, skill: Skill, samples: nu
         o.ends = new Map();
         o.n = 0;
         practise(level.plats[id]!, o, SURE, from);
+        yield;
       }
     }
     if ((!vague && route === was) || round >= ROUNDS) break;
@@ -123,7 +140,7 @@ export function planSection(sim: Sim, section: number, skill: Skill, samples: nu
   let champion = tried[0]!.plan;
   let record = Infinity;
   for (const { plan } of tried.sort((a, b) => a.mean - b.mean).slice(0, RIVALS)) {
-    const { mean } = rehearse(bot, plan, PLAYOFF);
+    const { mean } = yield* rehearse(bot, plan, PLAYOFF);
     if (mean < record) {
       record = mean;
       champion = plan;
@@ -132,8 +149,19 @@ export function planSection(sim: Sim, section: number, skill: Skill, samples: nu
   return champion;
 }
 
+/** Every platform there is some way to get to from `floor`, going by the hops that worked at least once. */
+export function reachable(floor: Plat, options: ReadonlyMap<number, readonly Option[]>): Set<number> {
+  const reached = new Set<number>([floor.id]);
+  // Those added along the way get their turn too.
+  for (const id of reached) for (const { hop } of options.get(id) ?? []) {
+    reached.add(hop.to);
+    if (hop.then >= 0) reached.add(hop.then);
+  }
+  return reached;
+}
+
 /** Climb the section by the plan a few times, noting how each hop on the way began and ended. */
-function rehearse(bot: Bot, plan: Plan, climbs = CLIMBS): { mean: number; arrivals: Map<number, SimSnapshot[]>; lived: Map<Option, Ends> } {
+function* rehearse(bot: Bot, plan: Plan, climbs = CLIMBS): Generator<void, { mean: number; arrivals: Map<number, SimSnapshot[]>; lived: Map<Option, Ends> }> {
   const { sim } = bot;
   const arrivals = new Map<number, SimSnapshot[]>();
   const lived = new Map<Option, Ends>();
@@ -159,6 +187,7 @@ function rehearse(bot: Bot, plan: Plan, climbs = CLIMBS): { mean: number; arriva
       note(ends, landing(sim, plan, r.on), r.time);
     }
     total += Math.min(t, PATIENT);
+    yield;
   }
   return { mean: total / climbs, arrivals, lived };
 }

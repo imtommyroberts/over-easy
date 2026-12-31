@@ -155,7 +155,7 @@ export function paintSign(s: Surface, p: Plat, post: number | null, field: numbe
   if (post !== null) column(s, 'The town/Shop sign/Pole', cx, y + 18, post);
   else ledge(s, 'The town/Shop sign/Bracket', x + w, y, field - x - w);
   const wares: SpriteId[] = ['The town/Shop sign/Worms', 'The town/Shop sign/Loaves', 'The town/Shop sign/Hats'];
-  stretch(s, wares[p.id % 3]!, cx, y + 19, w - 24, 0);
+  stretch(s, wares[p.seed % 3]!, cx, y + 19, w - 24, 0);
 }
 
 /** Where the town clock hangs: inside the bell tower, if there is one. */

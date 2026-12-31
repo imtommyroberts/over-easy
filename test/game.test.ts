@@ -3,13 +3,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { autoplay } from '../tools/autoplay.ts';
 import { SKILLS } from '../tools/bot.ts';
-import { press, quiet, run, still } from '../tools/shot.ts';
+import { press, quiet as silent, run, still } from '../tools/shot.ts';
 import { emptySave, Game } from '../src/game/game.ts';
 import type { Save } from '../src/game/game.ts';
 import { cornerButtonAt } from '../src/game/hud.ts';
-import { buildLevel } from '../src/game/level/index.ts';
 import type { Plat } from '../src/game/level/types.ts';
 import { SECTION_SECONDS } from '../src/game/tuning.ts';
+import { course } from './course.ts';
+
+const quiet = (save?: Save): Game => silent(save, course());
 
 /** Opens the game as a browser would, with storage that outlives each visit. */
 function browser(first: Partial<Save> = {}): { kept: Save; open(): Game } {
@@ -19,7 +21,7 @@ function browser(first: Partial<Save> = {}): { kept: Save; open(): Game } {
       play() {}, chirp() {}, tune() {}, wind() {},
       load: () => structuredClone(b.kept),
       save: (s) => void (b.kept = JSON.parse(JSON.stringify(s)) as Save),
-    }),
+    }, course()),
   };
   return b;
 }
@@ -191,7 +193,7 @@ const PERCHES: [string, (p: Plat) => boolean][] = [
 ];
 for (const [name, find] of PERCHES) {
   test(`reloading while standing on ${name} changes nothing`, () => {
-    const section = buildLevel().plats.find(find)!.section;
+    const section = course().plats.find(find)!.section;
     const b = browser({ section });
     const g = ready(section, b.open());
     g.update(press);
@@ -268,7 +270,7 @@ test('a tab left open does not overwrite a better time from another', () => {
 });
 
 test('the whole game can be finished, in time, by something with no idea what a bird is', () => {
-  const r = autoplay(SKILLS.expert!, 1);
+  const r = autoplay(SKILLS.expert!, 1, 10, 6, course());
   assert.equal(r.game.mode, 'ending');
   assert.equal(r.spare.length, 3);
   for (const s of r.spare) assert.ok(s > 0, `finished with ${s}s to spare`);

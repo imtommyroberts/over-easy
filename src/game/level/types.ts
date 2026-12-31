@@ -43,6 +43,8 @@ export interface Plat {
   path: Path | null;
   /** Reaching this platform completes section `goal`. */
   goal: number;
+  /** Picks between the ways it can look. Nothing to do with how it behaves. */
+  seed: number;
 }
 
 /** A band of sky with a sideways gust in it. */
@@ -71,6 +73,8 @@ export interface Hazard {
   beat: Beat | null;
   /** How far it falls, gathering speed, while its beat is on. */
   drop: number;
+  /** Picks between the ways it can look. */
+  seed: number;
 }
 
 /** A column of warm air that carries a jumping egg up. */
@@ -90,12 +94,36 @@ export interface Section {
   spawnX: number;
 }
 
+/** One of the locals. `x` is between its feet. */
+export interface Bird {
+  x: number;
+  y: number;
+  /** 1 looks right, -1 left. */
+  face: number;
+  /** 'none' for bareheaded. */
+  hat: string;
+  line: string;
+}
+
+/** A sprite that does nothing, placed by the middle of its bottom edge. */
+export interface Decor {
+  art: string;
+  section: number;
+  x: number;
+  y: number;
+  flip: boolean;
+  /** Drawn over the egg instead of behind it. */
+  front: boolean;
+}
+
 export interface Level {
   plats: Plat[];
   winds: Wind[];
   hazards: Hazard[];
   updrafts: Updraft[];
   sections: Section[];
+  birds: Bird[];
+  decor: Decor[];
 }
 
 export const FIELD = 320;
