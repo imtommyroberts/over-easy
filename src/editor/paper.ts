@@ -1,0 +1,59 @@
+/** Puts sprites on the page: colours, backgrounds and pixels. */
+import { palette, WHITE } from '../engine/palette.ts';
+import type { Palette } from '../engine/palette.ts';
+import { CLEAR } from '../engine/surface.ts';
+import type { Surface } from '../engine/surface.ts';
+import { PALETTES } from '../game/palettes.ts';
+
+export interface Scene {
+  name: string;
+  colours: Palette;
+}
+
+/** The colours in each place, and a set for the white page: `line` and `fill` swap over in daylight. */
+export const SCENES: readonly Scene[] = [
+  { name: 'Page', colours: palette('#ffffff', '#f3f3f3', '#c9cfcb', '#efece2', '#1c1710', '#ffc52b', '#0b0f0d', '#fffdf7', '#98a29c', '#eeeeee') },
+  { name: 'Woods', colours: PALETTES[0] },
+  { name: 'Town', colours: PALETTES[1] },
+  { name: 'Sky', colours: PALETTES[2] },
+];
+
+export const css = (p: Palette, slot: number): string => {
+  const v = p[slot]!;
+  return `rgb(${v & 255} ${(v >> 8) & 255} ${(v >> 16) & 255})`;
+};
+
+/** Paint a sprite one canvas pixel to the dot; CSS makes it bigger. */
+export function paint(canvas: HTMLCanvasElement, s: Surface, scene: Scene = SCENES[0]!): void {
+  canvas.width = s.w;
+  canvas.height = s.h;
+  const g = canvas.getContext('2d')!;
+  const image = g.createImageData(s.w, s.h);
+  const px = new Uint32Array(image.data.buffer);
+  for (let k = 0; k < px.length; k++) {
+    const c = s.data[k]!;
+    px[k] = c === CLEAR ? 0 : scene.colours[c]!;
+  }
+  g.putImageData(image, 0, 0);
+  canvas.classList.toggle('pale', scene === SCENES[0] && pale(s));
+}
+
+/** Whether much of the edge is white, with no outline to show where it stops. */
+function pale(s: Surface): boolean {
+  let n = 0;
+  for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
+    if (s.get(x, y) === WHITE && [s.get(x - 1, y), s.get(x + 1, y), s.get(x, y - 1), s.get(x, y + 1)].includes(CLEAR)) n++;
+  }
+  return n > 5;
+}
+
+type Child = Node | string | null | false;
+
+/** Make an element. Anything passed as text stays text. */
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> & { class?: string } = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+  const { class: name, ...rest } = props;
+  const e = Object.assign(document.createElement(tag), rest) as HTMLElementTagNameMap[K];
+  if (name) e.className = name;
+  e.append(...children.filter((c): c is Node | string => !!c));
+  return e;
+}

@@ -1,7 +1,9 @@
 import { drawText } from '../../engine/font.ts';
 import { Rng } from '../../engine/math.ts';
-import { BLACK, DIM, FAR, FILL, GLOW, LINE, MID, SKY, YOLK } from '../../engine/palette.ts';
+import { DIM, FAR, FILL, GLOW, LINE, MID, SKY, YOLK } from '../../engine/palette.ts';
 import { Surface } from '../../engine/surface.ts';
+import { stand, stretch } from '../art/art.ts';
+import type { SpriteId } from '../art/art.ts';
 import type { Level, Plat, Section } from '../level/types.ts';
 import { dither, foliage, grain, plank, strut, within } from './kit.ts';
 
@@ -47,9 +49,7 @@ export function hole(s: Surface, x: number, y: number, r: number, lit: boolean, 
 
 /** Head and shoulders of somebody at home, for windows and holes. */
 function resident(s: Surface, x: number, y: number, dir: number): void {
-  s.disc(x, y, 2.6, BLACK);
-  s.rect(x - 3, y + 2, 6, 4, BLACK);
-  s.rect(dir > 0 ? x + 2 : x - 4, y, 2, 1, BLACK);
+  stand(s, 'The town/Neighbour/At a window', x + dir * 0.5, y + 6, { flip: dir < 0 });
 }
 
 /** Rows of roofs in the distance, and the sky above them. */
@@ -113,12 +113,12 @@ export function paintTownEdges(s: Surface, sec: Section, margin: number, field: 
           const lit = rng.chance(0.62);
           if (rng.chance(0.4)) {
             const cx = inX(d, 14) + 7;
-            hole(s, cx, wy + 8, 6, lit);
+            stand(s, lit ? 'The town/Round window/Lit' : 'The town/Round window/Dark', cx, wy + 15);
             if (lit && rng.chance(0.6)) resident(s, cx, wy + 8, right ? -1 : 1);
             s.rect(cx - 1, wy + 17, 2, 3, LINE);
           } else {
             const wx = inX(d, 11);
-            litWindow(s, wx, wy, 11, 15, lit);
+            stand(s, lit ? 'The town/Window/Lit' : 'The town/Window/Dark', wx + 5.5, wy + 16);
             if (lit && rng.chance(0.4)) resident(s, wx + 5, wy + 8, right ? -1 : 1);
             s.rect(wx - 3, wy + 17, 17, 2, LINE);
           }
@@ -254,12 +254,7 @@ export function paintSill(s: Surface, front: Surface, p: Plat): void {
   // A pot of something, tucked against the wall and out of the way.
   if (rng.chance(0.7)) {
     const px = wall + away * 5;
-    front.rect(px - 3, y - 4, 6, 4, LINE);
-    front.rect(px - 2, y - 3, 4, 3, FILL);
-    s.rect(px, y - 9, 1, 5, LINE);
-    s.set(px - 2, y - 7, LINE);
-    s.set(px + 2, y - 8, LINE);
-    s.rect(px - 1, y - 11, 3, 2, YOLK);
+    stand(front, 'The town/Flowerpot/On the sill', px, y);
   }
 }
 
@@ -285,21 +280,13 @@ export function paintLamp(s: Surface, p: Plat, foot: number): void {
   const cx = x + w / 2;
   s.rect(cx - 1, y + 14, 2, foot - y - 14, DIM);
   s.rect(cx - 3, foot - 4, 6, 4, DIM);
-  s.rect(x, y, w, 3, LINE);
-  s.rect(cx - 1, y + 3, 2, 1, LINE);
-  s.poly([cx - 6, y + 4, cx + 6, y + 4, cx + 4, y + 14, cx - 4, y + 14], LINE);
-  s.poly([cx - 5, y + 5, cx + 5, y + 5, cx + 3, y + 13, cx - 3, y + 13], YOLK);
-  s.rect(cx, y + 5, 1, 8, LINE);
+  stand(s, 'The town/Lamp/Lantern', cx, y + 14);
 }
 
 export function paintCrate(s: Surface, p: Plat): void {
   const { x, y, w, h } = p;
-  s.rect(x, y, w, h, FILL);
-  s.line(x + 2, y + 3, x + w - 3, y + h - 3, DIM);
-  s.line(x + w - 3, y + 3, x + 2, y + h - 3, DIM);
-  s.frame(x, y, w, h, LINE);
-  s.frame(x + 2, y + 3, w - 4, h - 5, LINE);
-  s.rect(x, y + 1, w, 1, LINE);
+  const [id, cw, ch]: [SpriteId, number, number] = w < 26 ? ['The town/Crate/Small', 24, 20] : ['The town/Crate/Large', 28, 24];
+  stretch(s, id, x + w / 2, y + h, w - cw, h - ch);
 }
 
 /** Trestle and goods under the big awning on the square. */
@@ -314,11 +301,7 @@ export function paintStall(s: Surface, awning: Plat, ground: number): void {
   drawText(s, 'SEEDS', x + w / 2, ty + 5, LINE, { align: 'center' });
   for (let i = 0; i < 3; i++) {
     const bx = x + 13 + i * 15;
-    s.ellipse(bx, ty - 1, 5, 4, DIM);
-    s.rect(bx - 5, ty - 2, 10, 2, DIM);
-    s.set(bx - 2, ty - 4, YOLK);
-    s.set(bx + 1, ty - 5, YOLK);
-    s.set(bx + 3, ty - 4, YOLK);
+    stand(s, 'The town/Seeds/Sack', bx, ty + 3);
   }
 }
 
@@ -341,28 +324,8 @@ export function paintSign(s: Surface, p: Plat, post: number | null): void {
     s.rect(x + w, y + 1, 320 - x - w, 2, DIM);
     strut(s, 319, y + 14, -12, -12, DIM);
   }
-  s.rect(x, y, w, 3, LINE);
-  s.rect(x + 1, y + 5, w - 2, 14, FILL);
-  s.frame(x + 1, y + 5, w - 2, 14, LINE);
-  s.rect(x + 4, y + 3, 1, 2, LINE);
-  s.rect(x + w - 5, y + 3, 1, 2, LINE);
-  const kind = p.id % 3;
-  if (kind === 0) {
-    // Worms.
-    s.line(cx - 7, y + 13, cx - 4, y + 10, LINE);
-    s.line(cx - 4, y + 10, cx, y + 14, LINE);
-    s.line(cx, y + 14, cx + 4, y + 10, LINE);
-    s.line(cx + 4, y + 10, cx + 7, y + 12, LINE);
-  } else if (kind === 1) {
-    // Loaves.
-    s.ellipse(cx, y + 12, 7, 4, YOLK);
-    for (const i of [-3, 0, 3]) s.line(cx + i - 1, y + 13, cx + i + 1, y + 10, FILL);
-  } else {
-    // Hats.
-    s.rect(cx - 7, y + 14, 14, 2, LINE);
-    s.rect(cx - 4, y + 8, 8, 6, LINE);
-    s.rect(cx - 4, y + 12, 8, 1, YOLK);
-  }
+  const wares: SpriteId[] = ['The town/Shop sign/Worms', 'The town/Shop sign/Loaves', 'The town/Shop sign/Hats'];
+  stretch(s, wares[p.id % 3]!, cx, y + 19, w - 24, 0);
 }
 
 /** The bell tower: two brick walls with the works of a clock in between. */

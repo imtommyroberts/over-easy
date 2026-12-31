@@ -1,467 +1,108 @@
-import { BLACK, LINE, WHITE, YOLK } from '../../engine/palette.ts';
-import { sprite } from '../../engine/sprite.ts';
-import { outlined, Surface } from '../../engine/surface.ts';
+import { CLEAR, Surface } from '../../engine/surface.ts';
+import { art, stand } from './art.ts';
+import type { SpriteId } from './art.ts';
 
-/** Front-facing birds are drawn as a left half and mirrored. */
-function mirrored(art: string): Surface {
-  const half = sprite(art);
-  const s = new Surface(half.w * 2, half.h);
-  s.blit(half, 0, 0);
-  s.blit(half, half.w, 0, { flip: true });
-  return s;
+/** One pixel of margin all round: where birds stand was measured with it. */
+function bordered(id: SpriteId): Surface {
+  const a = art(id);
+  const out = new Surface(a.w + 2, a.h + 2);
+  out.blit(a, 1, 1);
+  return out;
 }
 
-/** Hand-drawn birds bring their own outline; this one pixel of margin just keeps the anchors tidy. */
-const bordered = (s: Surface): Surface => {
-  const out = new Surface(s.w + 2, s.h + 2);
-  out.blit(s, 1, 1);
-  return out;
-};
-
-// ---------------------------------------------------------------- the owl who explains things
-
-const owl = (eyes: string, beak: string): Surface => bordered(mirrored(`
-..##......
-..#o##....
-..#ooo####
-..#ooooooo
-.##ooooooo
-${eyes}
-${beak}
-.#.#oooooo
-#o#oo#oo#o
-#oo#oooooo
-#oo#o#oo#o
-#oo#oooooo
-#oo#oo#oo#
-.#o#oooooo
-..##oooooo
-....######
-....yyy...
-`));
-const OWL_OPEN = `
-.#oo####oo
-.#o#oooo#o
-.#o#o##o#o
-.#o#o##o#o
-.#o#oooo#y`.trim();
-const OWL_SHUT = `
-.#oo####oo
-.#o#oooo#o
-.#o#oooo#o
-.#o######o
-.#o#oooo#y`.trim();
+/** The owl who explains things. */
 export const OWL = {
-  idle: owl(OWL_OPEN, '.#oo####oy\n.##oooooo#'),
-  blink: owl(OWL_SHUT, '.#oo####oy\n.##oooooo#'),
-  talk: owl(OWL_OPEN, '.#oo####o#\n.##oooooyy'),
+  idle: bordered('Birds/Owl/Idle'),
+  blink: bordered('Birds/Owl/Blinking'),
+  talk: bordered('Birds/Owl/Talking'),
 };
 
-// ---------------------------------------------------------------- the mayor
-
-const MAYOR_HAT = `
-......######........
-......#oooo#........
-......#oooo#........
-......#yyyy#........
-....##########......
-`;
-const MAYOR_BODY = `
-.....#ooooo#........
-....#ooooooo#.......
-...#ooooooooo#......
-..#ooo####oooo#.....
-.#ooo#oooo#oooo#....
-#ooo#oooooo#ooy#....
-#oo#ooooooo#oyy#....
-##o#oooooo#oooy#....
-..##ooooo##ooo#.....
-....######oooo#.....
-......#oooooo#......
-.......######.......
-........y..y........
-........y..y........
-.......yy.yy........
-`;
 export const MAYOR = {
-  idle: bordered(sprite(`${MAYOR_HAT}.....#ooooo#........
-.....#oo##oo#.......
-.....#oo##ooyyy.....
-.....#oooooo#.......${MAYOR_BODY}`)),
-  blink: bordered(sprite(`${MAYOR_HAT}.....#ooooo#........
-.....#ooooooo.......
-.....#oo##ooyyy.....
-.....#oooooo#.......${MAYOR_BODY}`)),
-  talk: bordered(sprite(`${MAYOR_HAT}.....#ooooo#........
-.....#oo##ooyy......
-.....#oo##oo#.......
-.....#ooooooyy......${MAYOR_BODY}`)),
+  idle: bordered('Birds/Mayor/Idle'),
+  blink: bordered('Birds/Mayor/Blinking'),
+  talk: bordered('Birds/Mayor/Talking'),
 };
 
-// ---------------------------------------------------------------- the rooster on the weathervane
-
-const ROOSTER_TAIL = `
-#.....#ooooy#.......
-##..#.#oooyy#.......
-#o#.##ooooo#........
-#oo#oooooooo#.......
-.#oo#oooooooo#......
-.#ooooo####oo#......
-#oooo#ooooo#oo#.....
-.##oo#oooooo#o#.....
-..#oo#ooooo#oo#.....
-...#oo#####oo#......
-....#ooooooo#.......
-.....#######........
-.......y..y.........
-.......y..y.........
-......yyyyyy........
-`;
+/** The rooster on the weathervane. */
 export const ROOSTER = {
-  idle: bordered(sprite(`
-........y.yy........
-.......yyyyyy.......
-.......#ooo#........
-......#ooooo#.......
-......#oo#ooyyy.....
-......#ooooo#.......${ROOSTER_TAIL}`)),
-  blink: bordered(sprite(`
-........y.yy........
-.......yyyyyy.......
-.......#ooo#........
-......#ooooo#.......
-......#ooooooyyy....
-......#ooooo#.......${ROOSTER_TAIL}`)),
-  talk: bordered(sprite(`
-........y.yy........
-.......yyyyyy.......
-.......#ooo#........
-......#ooo#oyyy.....
-......#ooooo#.......
-......#oooooyy......${ROOSTER_TAIL}`)),
-  crow: bordered(sprite(`
-.............yy.....
-..........y.yy......
-.......yyyyoyy......
-......yyyoo#oy......
-.......#ooooo#......
-......#oooooyy......${ROOSTER_TAIL}`)),
+  idle: bordered('Birds/Rooster/Idle'),
+  blink: bordered('Birds/Rooster/Blinking'),
+  talk: bordered('Birds/Rooster/Talking'),
+  crow: bordered('Birds/Rooster/Crowing'),
 };
-
-// ---------------------------------------------------------------- small birds with things to do
 
 export const SPARROW = {
-  stand: bordered(sprite(`
-....###...
-...#ooo#..
-...#o#oyy.
-..#ooooo#.
-##oooooo#.
-#oo##ooo#.
-.#ooo##o#.
-..#oooo#..
-...####...
-....y.y...
-`)),
-  peck: bordered(sprite(`
-..........
-..........
-..........
-.....###..
-#..##ooo#.
-o##oooooo#
-.#o###o#o#
-..#ooo#ooy
-...####.y.
-....y.y...
-`)),
-  flapUp: bordered(sprite(`
-..##......
-..#o#.....
-..#oo####.
-...#oooo#.
-.###oo#oyy
-#ooooooo#.
-.##oooo#..
-...####...
-`)),
-  flapDown: bordered(sprite(`
-..........
-.....###..
-....#ooo#.
-.###oo#oyy
-#ooooooo#.
-.##oooo#..
-..#oo##...
-..#o#.....
-...#......
-`)),
+  stand: bordered('Birds/Sparrow/Standing'),
+  peck: bordered('Birds/Sparrow/Pecking'),
+  flapUp: bordered('Birds/Sparrow/Wings up'),
+  flapDown: bordered('Birds/Sparrow/Wings down'),
 };
 
 /** Hats for the townsfolk, placed on a sparrow's head. */
 export const HATS = {
-  bowler: sprite(`
-..###..
-.#ooo#.
-.#yyy#.
-#######
-`),
-  bonnet: sprite(`
-.####..
-#yyyy#.
-#yyyyy#
-`),
-  chef: sprite(`
-.#####.
-#ooooo#
-#ooooo#
-.#ooo#.
-`),
-  cap: sprite(`
-.####..
-#oooo##
-#######
-`),
+  bowler: art('Birds/Hats/Bowler'),
+  bonnet: art('Birds/Hats/Bonnet'),
+  chef: art('Birds/Hats/Chef'),
+  cap: art('Birds/Hats/Cap'),
 };
 
-export const WOODPECKER = [
-  bordered(sprite(`
-...yyy..
-..yooo#.
-..#o#oyy
-..#ooo#.
-.#o##oo#
-.#oo##o#
-.#o##oo#
-..#oooo#
-..#####.
-..##....
-.##.....
-`)),
-  bordered(sprite(`
-........
-....yyy.
-...yooo#yy
-...#o#oy.
-.##oooo#
-.#oo##o#
-.#o##oo#
-..#oooo#
-..#####.
-..##....
-.##.....
-`)),
-];
+export const WOODPECKER = [bordered('Birds/Woodpecker/Resting'), bordered('Birds/Woodpecker/Pecking')];
 
-// ---------------------------------------------------------------- big flyers, posed by angle
+/** The stork, off duty. */
+export const STORK_STAND = {
+  idle: bordered('Birds/Stork/Idle'),
+  blink: bordered('Birds/Stork/Blinking'),
+  talk: bordered('Birds/Stork/Talking'),
+};
 
-/** A wing as a jointed polygon. `lift` runs from -1 (down) to 1 (up). */
-function wing(s: Surface, x: number, y: number, chord: number, inner: number, outer: number, lift: number, sweep: number, tip: number): void {
-  const a1 = lift * 1.05;
-  const a2 = lift * 0.55 + (lift > 0 ? 0.25 : -0.1);
-  const ex = x - Math.sin(Math.abs(a1)) * inner * 0.18 - sweep * 0.3;
-  const ey = y - Math.sin(a1) * inner;
-  const tx = ex - sweep;
-  const ty = ey - Math.sin(a2) * outer;
-  s.poly([x + chord * 0.5, y, x - chord * 0.5, y, ex - chord * 0.55, ey, ex + chord * 0.45, ey], WHITE);
-  s.poly([ex + chord * 0.45, ey, ex - chord * 0.55, ey, tx - chord * 0.35, ty, tx + chord * 0.1, ty], tip);
-}
+// ---------------------------------------------------------------- big flyers, a body and two wings
 
-/** The stork, flying right. Origin is the tip of the beak's hook, where the bundle hangs. */
-export function drawStork(flap: number): Surface {
-  const s = new Surface(74, 72).at(52, 36);
-  const lift = Math.sin(flap);
-  const bob = Math.round(-Math.cos(flap) * 1.5);
-  s.oy += bob;
-  wing(s, -20, -3, 15, 15, 13, lift * 0.92, 5, BLACK);
-  // Legs trail behind.
-  s.rect(-49, 0, 18, 1, YOLK);
-  s.rect(-47, 2, 16, 1, YOLK);
-  // Body, neck, head.
-  s.ellipse(-22, 0, 13, 6, WHITE);
-  s.poly([-36, -1, -28, -4, -28, 4], WHITE);
-  s.poly([-40, 1, -31, -2, -31, 3], BLACK);
-  s.poly([-13, -5, -4, -10, -1, -7, -10, 3], WHITE);
-  s.disc(-1, -8, 4, WHITE);
-  s.set(0, -9, BLACK);
-  s.set(0, -8, BLACK);
-  s.poly([2, -10, 16, -6, 16, -5, 2, -6], YOLK);
-  const near = new Surface(74, 72).at(s.ox, s.oy);
-  wing(near, -22, 0, 17, 17, 15, lift, 6, BLACK);
-  s.oy -= bob;
-  const out = new Surface(74, 72);
-  // LINE is pale at night and dark by day, so the black wings show up against either.
-  out.blit(outlined(s, LINE), -1, -1);
-  out.blit(outlined(near, LINE), -1, -1);
-  return out;
-}
+const BEATS = ['up', 'half up', 'level', 'half down', 'down'] as const;
+/** The wing drawing for a `lift` from -1 (down) to 1 (up). */
+const beat = (lift: number): (typeof BEATS)[number] => BEATS[Math.round((1 - lift) * 2)]!;
 
 export const STORK_X = 52;
 export const STORK_Y = 36;
 
-/** The stork, off duty. */
-const storkStand = (head: string): Surface => bordered(sprite(`
-${head.trim()}
-.........#ooo#............
-.........#ooo#............
-.........#ooo#............
-........#oooo#............
-........#ooooo#...........
-......##oooooo#...........
-....##oooooooo#...........
-..##oooooooooo#...........
-.#oooooooooooo#...........
-####oooooooooo#...........
-######ooooooo#............
-.######ooooo#.............
-...#########..............
-........y..y..............
-........y..y..............
-........y..y..............
-........y..y..............
-........y..y..............
-........y..y..............
-........y..y..............
-.......yy.yy..............
-`));
-export const STORK_STAND = {
-  idle: storkStand(`
-..........####............
-.........#oooo#...........
-.........#oo#oyyyyyyyy....
-.........#ooooyyyyy.......`),
-  blink: storkStand(`
-..........####............
-.........#oooo#...........
-.........#oooooyyyyyyy....
-.........#oo##yyyyy.......`),
-  talk: storkStand(`
-..........####..yyyyy.....
-.........#oo#oyyyy........
-.........#ooooo...........
-.........#oooyyyyyyyy.....`),
-};
-
-/** A goose, flying right. Origin is the middle of its back, which is where you stand. */
-export function drawGoose(flap: number): Surface {
-  const s = new Surface(56, 48).at(26, 24);
-  const lift = Math.sin(flap) * 0.85;
-  wing(s, 2, 2, 11, 9, 8, lift, 4, BLACK);
-  s.ellipse(0, 4.5, 13, 5, WHITE);
-  s.poly([-18, 0, -9, 1, -9, 7], WHITE);
-  s.poly([8, 2, 17, -4, 20, -1, 10, 7], WHITE);
-  s.disc(19, -3, 3, WHITE);
-  s.set(19, -4, BLACK);
-  s.set(19, -3, BLACK);
-  s.rect(22, -4, 4, 2, YOLK);
-  s.rect(22, -2, 3, 1, YOLK);
-  s.rect(15, 0, 2, 4, BLACK);
-  const near = new Surface(56, 48).at(s.ox, s.oy);
-  wing(near, -1, 4, 13, 10, 9, lift, 5, BLACK);
-  const out = new Surface(56, 48);
-  out.blit(outlined(s, BLACK), -1, -1);
-  if (lift < 0.2) out.blit(outlined(near, BLACK), -1, -1);
-  // A flat back, whatever the wings are doing.
-  out.at(s.ox, s.oy);
-  out.rect(-13, 0, 26, 1, BLACK);
-  out.rect(-12, 1, 24, 1, WHITE);
-  return out;
+/** The stork, flying right. Origin is the tip of the beak's hook, where the bundle hangs. */
+export function drawStork(flap: number, holding = false): Surface {
+  const s = new Surface(74, 72).at(STORK_X, STORK_Y);
+  const lift = Math.sin(flap);
+  const bob = Math.round(-Math.cos(flap) * 1.5);
+  stand(s, `Birds in flight/Stork/Far wing ${beat(lift)}`, -23.5, 19 + bob);
+  stand(s, 'Birds in flight/Stork/Body', -16.5, 7 + bob);
+  stand(s, `Birds in flight/Stork/Near wing ${beat(lift)}`, -26, 25 + bob);
+  if (holding) stand(s, 'Birds in flight/Stork/Sling', 16.5, 24);
+  return s;
 }
 
 export const GOOSE_X = 26;
 export const GOOSE_Y = 24;
 
+/** A goose, flying right. Origin is the middle of its back, which is where you stand. */
+export function drawGoose(flap: number): Surface {
+  const s = new Surface(56, 48).at(GOOSE_X, GOOSE_Y);
+  const lift = Math.sin(flap);
+  stand(s, `Birds in flight/Goose/Far wing ${beat(lift)}`, -0.5, 14);
+  stand(s, 'Birds in flight/Goose/Body', 4.5, 10);
+  if (lift >= 0.25) return s;
+  const back = [0, 1].map((y) => Array.from({ length: 26 }, (_, i) => s.get(i - 13, y)));
+  stand(s, `Birds in flight/Goose/Near wing ${beat(lift)}`, -4, 18);
+  // A flat back, whatever the wings are doing.
+  back.forEach((row, y) => row.forEach((c, i) => c !== CLEAR && s.set(i - 13, y, c)));
+  return s;
+}
+
 /** The chick who was in there all along. */
 export const CHICK = {
-  idle: outlined(sprite(`
-.....oo.....
-....oooo....
-...oooooo...
-..oo#oo#oo..
-..oo#oo#oo..
-..oooyyooo..
-.oooooooooo.
-oooooooooooo
-oo.oooooo.oo
-...oooooo...
-....oooo....
-....y..y....
-...yy..yy...
-`), BLACK),
-  cheer: outlined(sprite(`
-.....oo.....
-....oooo....
-oo.oooooo.oo
-oooo#oo#oooo
-.ooo#oo#ooo.
-..oooyyooo..
-...ooyyoo...
-..oooooooo..
-..oooooooo..
-...oooooo...
-....oooo....
-....y..y....
-...yy..yy...
-`), BLACK),
+  idle: art('Birds/Chick/Idle'),
+  cheer: art('Birds/Chick/Cheering'),
   /** One wing up, one down. */
-  point: outlined(sprite(`
-.....oo.....
-....oooo....
-...oooooo.oo
-..oo#oo#oooo
-..oo#oo#ooo.
-..oooyyooo..
-.ooooyyooo..
-ooooooooo...
-oo.oooooo...
-...oooooo...
-....oooo....
-....y..y....
-...yy..yy...
-`), BLACK),
+  point: art('Birds/Chick/Pointing'),
   /** Facing right, halfway through a twirl. */
-  side: outlined(sprite(`
-.....oo.....
-....oooo....
-...oooooo...
-...oooo#o...
-...oooo#oyy.
-...ooooooy..
-.o.oooooo...
-.oooooooo...
-..ooooooo...
-...oooooo...
-....oooo....
-.....yy.....
-.....yyy....
-`), BLACK),
-  back: outlined(sprite(`
-.....oo.....
-....oooo....
-oo.oooooo.oo
-oooooooooooo
-.oooooooooo.
-..oooooooo..
-...oooooo...
-..oooooooo..
-..ooo##ooo..
-...oooooo...
-....oooo....
-....y..y....
-....y..y....
-`), BLACK),
+  side: art('Birds/Chick/Sideways'),
+  back: art('Birds/Chick/From behind'),
   /** Knees bent, eyes shut. */
-  duck: outlined(sprite(`
-....oooo....
-...oooooo...
-..oooooooo..
-.o##oooo##o.
-.ooooyyoooo.
-oooooyyooooo
-oooooooooooo
-.oooooooooo.
-..oooooooo..
-...yy..yy...
-`), BLACK),
+  duck: art('Birds/Chick/Ducking'),
 };
 export type ChickPose = keyof typeof CHICK;

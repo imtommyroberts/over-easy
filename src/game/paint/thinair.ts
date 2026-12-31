@@ -1,6 +1,7 @@
 import { Rng } from '../../engine/math.ts';
 import { DIM, FAR, FILL, GLOW, LINE, YOLK } from '../../engine/palette.ts';
 import { inked, Surface } from '../../engine/surface.ts';
+import { stand } from '../art/art.ts';
 import type { Level, Plat, Section } from '../level/types.ts';
 import { paintStorm } from './hazards.ts';
 import { cloudShape, dither, foliage, wander } from './kit.ts';
@@ -83,13 +84,7 @@ export function paintCloudDeck(s: Surface, front: Surface, sec: Section, margin:
   const w = field + margin * 2;
   // The tip of the bell tower's weathervane. The rooster on it is real.
   const vx = field / 2;
-  s.rect(vx - 1, y - 24, 2, 26, LINE);
-  s.rect(vx - 5, y - 24, 10, 2, LINE);
-  s.rect(vx - 13, y - 14, 26, 1, LINE);
-  s.poly([vx + 17, y - 14, vx + 11, y - 17, vx + 11, y - 10], LINE);
-  s.rect(vx - 15, y - 17, 3, 7, LINE);
-  s.disc(vx, y - 13.5, 3, LINE);
-  s.disc(vx, y - 13.5, 2, YOLK);
+  stand(s, 'The sky/Weathervane/Under the rooster', vx + 0.5, y + 2);
   inked(s, -margin, y - 6, w, 52, (m) => {
     m.rect(-margin, y, w, 22, 0);
     for (let x = -margin; x < field + margin; x += rng.int(9, 15)) m.disc(x, y + 5, rng.range(6, 8.5), 0);
@@ -183,27 +178,10 @@ export function paintNest(s: Surface, front: Surface, p: Plat): void {
     s.line(cx + d * 22, y + 9, cx + d * 40, y - 12, LINE, 2);
     foliage(s, rng, cx + d * 40, y - 14, 9, 12, [LINE, YOLK]);
   }
-  const bowl = (m: Surface): void => {
-    for (let j = 0; j < 17; j++) {
-      const half = (w / 2 + 4) * Math.sqrt(1 - (j / 18) ** 2.2);
-      m.rect(cx - half, y - 2 + j, half * 2, 1, 0);
-    }
-  };
-  const weave = (t: Surface): void => {
-    for (let i = 0; i < 70; i++) {
-      const tx = cx + rng.range(-w / 2 - 2, w / 2 + 2);
-      const ty = y - 1 + rng.range(0, 15);
-      t.line(tx, ty, tx + rng.int(5, 11) * rng.pick([-1, 1]), ty + rng.int(-3, 3), rng.chance(0.75) ? LINE : DIM);
-    }
-  };
   // Back rim, then the front of the bowl in the front layer: the egg sits inside.
   s.ellipse(cx, y - 2, w / 2 + 4, 4, LINE);
   s.ellipse(cx, y - 2, w / 2 + 2, 2.5, DIM);
-  inked(front, x - 6, y - 2, w + 12, 18, bowl, FILL, LINE, weave);
-  for (let i = 0; i < 16; i++) {
-    const tx = cx + rng.range(-w / 2 - 3, w / 2 + 3);
-    front.line(tx, y - 1, tx + rng.int(-6, 6), y - 1 - rng.int(1, 3), LINE);
-  }
+  stand(front, 'The sky/Nest/Home', cx, y + 15);
 }
 
 export function paintThinAir(s: Surface, front: Surface, level: Level, sec: Section, margin: number, field: number): void {

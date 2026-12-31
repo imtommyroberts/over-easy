@@ -1,7 +1,8 @@
 import { BLACK, DIM, FILL, LINE, MID, WHITE, YOLK } from './palette.ts';
 import { CLEAR, Surface } from './surface.ts';
 
-const INK: Record<string, number> = {
+/** The letters sprites are written in. */
+export const INK: Record<string, number> = {
   '.': CLEAR,
   ' ': CLEAR,
   '#': BLACK,
@@ -24,3 +25,25 @@ export function sprite(art: string): Surface {
   });
   return s;
 }
+
+/** Double a picture's size, rounding off the stair steps. */
+function double(a: Surface): Surface {
+  const s = new Surface(a.w * 2, a.h * 2);
+  for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) {
+    const c = a.get(x, y);
+    const [n, e, b, w] = [a.get(x, y - 1), a.get(x + 1, y), a.get(x, y + 1), a.get(x - 1, y)];
+    const k = y * 2 * s.w + x * 2;
+    const sharp = n === b || e === w;
+    s.data[k] = !sharp && w === n ? n : c;
+    s.data[k + 1] = !sharp && n === e ? e : c;
+    s.data[k + s.w] = !sharp && w === b ? b : c;
+    s.data[k + s.w + 1] = !sharp && b === e ? e : c;
+  }
+  return s;
+}
+
+/** How many times bigger `smooth` makes things. */
+export const SMOOTH = 4;
+
+/** A big smooth copy to take pixels from when a sprite is turned or stretched. */
+export const smooth = (a: Surface): Surface => double(double(a));

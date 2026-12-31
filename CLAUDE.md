@@ -20,6 +20,13 @@ Everything else was the first agent's choice and is open to change: the title, t
 - `tools/build.ts` is a small regex bundler. It handles relative named and `* as` imports in single quotes, and exported declarations. No default exports, re-exports from another file, or import cycles.
 - CI does not type-check. `tsconfig.json` is strict and `src/` passed under TypeScript 5.9; run `tsc --noEmit` if a compiler is available.
 
+## Sprites
+
+- The owner redraws sprites at `/editor/` on the live site, which rewrites `src/game/art/sprites.ts` and opens a pull request from a `sprites-` branch. Fetch `main` before touching that file, and never overwrite a sprite they have redrawn unless asked.
+- Anything with a fixed shape (a character, prop, icon) goes in `sprites.ts` as `Category/Name/Pose` and is drawn with `stand`, `stretch` or `bend` from `art.ts`. Then it appears in the editor by itself. Do not draw such things with `rect` and `disc`. Only scenery whose shape depends on the level (branches, walls, clouds, wires) and lettering is drawn in code.
+- Sprites are placed by the middle of their bottom edge and the editor can make them bigger, so do not rely on their size.
+- The editor holds the owner's GitHub key in the browser's storage. Its page may only talk to `api.github.com` (see the policy in `editor/index.html`). Never put a key in the repo.
+
 ## Easy to get wrong
 
 - World y points down; level files give heights up from the section floor. The field is 320 wide.

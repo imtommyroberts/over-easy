@@ -1,6 +1,7 @@
 import { clamp, easeOut, mod, Rng, TAU } from '../../engine/math.ts';
-import { BLACK, DIM, FILL, GLOW, LINE, WHITE, YOLK } from '../../engine/palette.ts';
+import { DIM, FILL, GLOW, LINE, WHITE, YOLK } from '../../engine/palette.ts';
 import { CLEAR, inked, Surface } from '../../engine/surface.ts';
+import { art as sprite, stand } from '../art/art.ts';
 import { SPARROW } from '../art/birds.ts';
 import type { Hazard, Plat, Updraft } from '../level/types.ts';
 import { beatAt, threat } from '../sim.ts';
@@ -44,7 +45,7 @@ function acorn(s: Surface, h: Hazard, t: number): void {
   const ducking = wait > 0 && wait < 0.55;
   const jay = ducking && (t * 14) % 2 < 1 ? SPARROW.peck : SPARROW.stand;
   s.blit(jay, cx - jay.w / 2 + (right ? 3 : -3), h.y - 5 - jay.h + 1, { flip: right });
-  s.rect(cx + (right ? 1 : -4), h.y - 5 - jay.h, 3, 2, YOLK);
+  stand(s, 'Birds/Hats/Jay crest', cx + (right ? 2.5 : -2.5), h.y - 15, { flip: right });
   if (ducking) return nut(s, cx, h.y - 3);
   const fallen = threat(h, t);
   if (fallen >= 0) return nut(s, cx, h.y + fallen + 4);
@@ -54,11 +55,7 @@ function acorn(s: Surface, h: Hazard, t: number): void {
 }
 
 function nut(s: Surface, cx: number, cy: number): void {
-  s.rect(cx - 3, cy - 3, 7, 7, BLACK);
-  s.rect(cx - 2, cy - 1, 5, 4, YOLK);
-  s.rect(cx - 1, cy + 3, 3, 1, YOLK);
-  s.rect(cx - 3, cy - 3, 7, 2, LINE);
-  s.set(cx, cy - 4, LINE);
+  stand(s, 'The woods/Acorn/Falling', cx + 0.5, cy + 4);
 }
 
 function cuckoo(s: Surface, h: Hazard, t: number): void {
@@ -67,13 +64,9 @@ function cuckoo(s: Surface, h: Hazard, t: number): void {
   const box = (from: number, y: number, w: number, tall: number, c: number): void => s.rect(d > 0 ? wall + from : wall - from - w, y, w, tall, c);
   const wait = until(h, t);
   // The door is part of the wall behind, so it always shows where to be careful.
-  box(-11, h.y - 2, 11, h.h + 3, LINE);
-  box(-10, h.y - 1, 9, h.h + 1, BLACK);
-  if (wait > 0.5) {
-    box(-9, h.y, 3, h.h - 1, DIM);
-    box(-5, h.y, 3, h.h - 1, DIM);
-    return;
-  }
+  const door = wait > 0.5 ? 'The town/Cuckoo door/Shut' : 'The town/Cuckoo door/Open';
+  stand(s, door, wall - d * 5.5, h.y + 12, { flip: d < 0 });
+  if (wait > 0.5) return;
   if (wait > 0) {
     // Somebody is about to come out.
     if ((t * 12) % 2 < 1) box(-6, h.y + 3, 3, 3, YOLK);
@@ -84,13 +77,7 @@ function cuckoo(s: Surface, h: Hazard, t: number): void {
   for (let i = -6; i < out - 2; i += 3) box(i, h.y + (mod(i / 3, 2) ? 4 : 7), 3, 2, LINE);
   const cy = h.y + 5;
   const cx = wall + d * (out - 2);
-  s.disc(cx, cy, 6, BLACK);
-  s.disc(cx, cy, 5, YOLK);
-  s.rect(cx + d * 1 - 1, cy - 2, 2, 2, BLACK);
-  s.rect(d > 0 ? cx + 4 : cx - 9, cy - 1, 5, 1, WHITE);
-  s.rect(d > 0 ? cx + 4 : cx - 8, cy + 1, 4, 1, WHITE);
-  s.rect(cx - 1, cy - 8, 1, 3, YOLK);
-  s.rect(cx + 1, cy - 7, 1, 2, YOLK);
+  stand(s, 'Birds/Cuckoo/Out of its door', cx + d * 1.5, cy + 6, { flip: d < 0 });
 }
 
 function spark(s: Surface, h: Hazard, t: number): void {
@@ -197,31 +184,18 @@ export function drawShutter(s: Surface, p: Plat, t: number): void {
   for (let i = 0; i < w; i += 4) s.rect(x + i, y, 2, 1, DIM);
 }
 
-const FEATHER = new Map<number, Surface>();
-
 export function drawFeather(s: Surface, p: Plat, x: number, y: number, t: number): void {
-  let art = FEATHER.get(p.w);
-  if (!art) {
-    art = new Surface(p.w + 8, 16).at(4, 4);
-    for (let i = 0; i < p.w; i++) {
-      const u = i / (p.w - 1);
-      const deep = 2 + Math.round(Math.sin(clamp(u * 1.15, 0, 1) * Math.PI) * 5);
-      art.rect(i, 0, 1, deep, i % 6 === 5 ? DIM : WHITE);
-      art.set(i, deep, LINE);
-      art.rect(i, 0, 1, 2, LINE);
-    }
-    art.rect(p.w, 1, 3, 1, LINE);
-    art.rect(-1, 0, 1, 3, LINE);
-    FEATHER.set(p.w, art);
-  }
+  const art = sprite('The sky/Feather/Falling');
   const path = p.path;
   if (path?.kind !== 'fall') return;
   const u = mod(t / path.period + path.phase, 1);
   const present = clamp(Math.min(u, 1 - u) / 0.07, 0, 1);
   const flip = Math.cos(TAU * u * 2) < 0;
-  if (present === 1) return s.blit(art, x - 4, y - 4, { flip });
+  const left = Math.round(x + p.w / 2 - art.w / 2);
+  const top = y + 8 - art.h;
+  if (present === 1) return s.blit(art, left, top, { flip });
   for (let j = 0; j < art.h; j++) for (let i = 0; i < art.w; i++) {
     const c = art.data[j * art.w + i]!;
-    if (c !== CLEAR && dither(i, j, present)) s.set(x - 4 + i, y - 4 + j, c);
+    if (c !== CLEAR && dither(i, j, present)) s.set(left + i, top + j, c);
   }
 }

@@ -32,11 +32,22 @@ npm run build    # writes dist/index.html
 
 Every push to `main` runs the tests and, if they pass, updates the live game a minute or so later.
 
+### Redrawing the sprites
+
+Every sprite is at https://imtommyroberts.github.io/over-easy/editor/ (or `/editor/` on the dev server).
+Click one to draw on it. Edits stay in your browser until you press Push change, which commits them to a
+pull request; Merge, once its tests pass, puts them in the live game. Anybody can look, but pushing asks for
+a GitHub access key with write access to this repository.
+
+The sprites live in `src/game/art/sprites.ts`, and the editor shows whatever is in there.
+
 ### Where things are
 
 - `src/engine/` knows nothing about eggs: indexed-colour drawing, layers, input, sound synthesis.
 - `src/game/tuning.ts` is every number that decides how it feels. Start here.
 - `src/game/level/` is the three climbs, one file each. Heights are measured up from the section floor.
+- `src/game/art/sprites.ts` is every sprite, as text. `art.ts` beside it draws them.
+- `src/editor/` is the sprite editor: `easel.ts` is the drawing page, `github.ts` does the pushing.
 - `src/game/sim.ts` is the physics: a fixed 120 steps a second, no drawing, fully deterministic.
 - `src/game/game.ts` is the running order: title, fall, owl, climb, checkpoint, stork, home.
 - `src/game/script.ts` is everything the birds say.

@@ -20,21 +20,22 @@ createServer(async (req, res) => {
     req.on('close', () => listeners.delete(res));
     return;
   }
-  const path = join(root, normalize(url === '/' ? '/index.html' : url));
+  if (url === '/editor') return void res.writeHead(302, { location: '/editor/' }).end();
+  const path = join(root, normalize(url.endsWith('/') ? `${url}index.html` : url));
   if (!path.startsWith(root)) return void res.writeHead(403).end();
   try {
     let body: string | Buffer = await readFile(path);
     const ext = extname(path);
     if (ext === '.ts') body = stripTypeScriptTypes(body.toString());
-    if (url === '/') body = body.toString().replace('</body>', `${reload}</body>`);
+    if (url.endsWith('/')) body = body.toString().replace('</body>', `${reload}</body>`);
     res.writeHead(200, { 'content-type': types[ext] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(body);
   } catch {
     res.writeHead(404).end('Not found');
   }
-}).listen(port, () => console.log(`Over Easy is at http://localhost:${port}`));
+}).listen(port, () => console.log(`Over Easy is at http://localhost:${port} and its sprites at http://localhost:${port}/editor/`));
 
 let timer: NodeJS.Timeout | undefined;
-for (const dir of ['src', 'leaderboard', 'index.html']) {
+for (const dir of ['src', 'leaderboard', 'editor', 'index.html']) {
   watch(join(root, dir), { recursive: dir !== 'index.html' }, () => {
     clearTimeout(timer);
     timer = setTimeout(() => listeners.forEach((l) => l.write('data: reload\n\n')), 80);
