@@ -1,6 +1,6 @@
 /**
  * Bundles the game into one HTML file with no dependencies: double-click it, email it, host it.
- * The sprite editor gets a file of its own.
+ * The sprite editor and the level editor get a file each.
  * Each module becomes a function that returns its exports, in dependency order. Names and layout
  * are left alone, so the output is still readable.
  */
@@ -49,7 +49,9 @@ function bundle(entry: string, html: string): void {
   order = [];
   visit(join(root, entry));
   const script = `const $ = {};\n${order.map((id) => done.get(id)).join('\n')}`.replaceAll('</script', '<\\/script');
-  const page = readFileSync(join(root, html), 'utf8').replace(/<script type="module" src="[^"]*"><\/script>/, () => `<script type="module">\n${script}</script>`);
+  const page = readFileSync(join(root, html), 'utf8')
+    .replace(/<link rel="stylesheet" href="([^"]*)">/, (_m, css: string) => `<style>\n${readFileSync(join(root, css), 'utf8')}</style>`)
+    .replace(/<script type="module" src="[^"]*"><\/script>/, () => `<script type="module">\n${script}</script>`);
   mkdirSync(dirname(join(root, 'dist', html)), { recursive: true });
   writeFileSync(join(root, 'dist', html), page);
   console.log(`dist/${html}  ${order.length} modules  ${(page.length / 1024).toFixed(0)} KB`);
@@ -57,3 +59,4 @@ function bundle(entry: string, html: string): void {
 
 bundle('src/main.ts', 'index.html');
 bundle('src/editor/main.ts', 'editor/index.html');
+bundle('src/editor/levels.ts', 'editor/levels/index.html');

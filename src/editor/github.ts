@@ -1,7 +1,23 @@
 /** The few things the editor asks of GitHub. Reading needs no key, because the repository is public. */
 export const REPO = 'imtommyroberts/over-easy';
-const FILE = 'src/game/art/sprites.ts';
-const BRANCH = 'sprites-';
+
+/** What an editor changes: one file, collected in one pull request at a time. */
+export interface Work {
+  file: string;
+  /** What the names of its branches begin with. */
+  branch: string;
+  /** What the pull request says about itself. */
+  body: string;
+}
+export const SPRITE_WORK: Work = {
+  file: 'src/game/art/sprites.ts', branch: 'sprites-',
+  body: 'Drawn in the sprite editor. Later edits are added here until this is merged.',
+};
+export const LEVEL_WORK: Work = {
+  file: 'src/game/level/layout.ts', branch: 'levels-',
+  body: 'Made in the level editor. Later edits are added here until this is merged.',
+};
+
 const KEY = 'over-easy-editor-key';
 
 /** Opens GitHub's form with everything filled in but the repository, which it has no way to fill in. */
@@ -70,35 +86,35 @@ export async function whoIs(key: string): Promise<Person> {
   return { login: me.login, id: me.id, name: me.name || me.login };
 }
 
-/** The pull request that is collecting sprite edits, if one is open. */
-export async function openPull(): Promise<Pull | null> {
+/** The pull request that is collecting edits, if one is open. */
+export async function openPull(work: Work): Promise<Pull | null> {
   const all = await repo<{ number: number; html_url: string; head: { ref: string; sha: string; repo: { full_name: string } | null } }[]>('/pulls?state=open&per_page=100');
   // Anybody can open a pull request from their own copy, so only look at branches of this repository.
-  const p = all.find((x) => x.head.repo?.full_name === REPO && x.head.ref.startsWith(BRANCH));
+  const p = all.find((x) => x.head.repo?.full_name === REPO && x.head.ref.startsWith(work.branch));
   return p ? { number: p.number, url: p.html_url, branch: p.head.ref, sha: p.head.sha } : null;
 }
 
-export async function readFile(ref: string): Promise<{ text: string; sha: string }> {
-  const f = await repo<{ content: string; sha: string }>(`/contents/${FILE}?ref=${encodeURIComponent(ref)}`);
+export async function readFile(work: Work, ref: string): Promise<{ text: string; sha: string }> {
+  const f = await repo<{ content: string; sha: string }>(`/contents/${work.file}?ref=${encodeURIComponent(ref)}`);
   const bytes = Uint8Array.from(atob(f.content.replace(/\s/g, '')), (c) => c.charCodeAt(0));
   return { text: new TextDecoder().decode(bytes), sha: f.sha };
 }
 
-/** Commit a change to the sprite file, opening a pull request if none is open. */
-export async function push(change: (text: string) => string, title: string, me: Person): Promise<{ pull: Pull; text: string }> {
-  let pull = await openPull();
+/** Commit a change to the file, opening a pull request if none is open. */
+export async function push(work: Work, change: (text: string) => string, title: string, me: Person): Promise<{ pull: Pull; text: string }> {
+  let pull = await openPull(work);
   let branch = pull?.branch ?? '';
   if (!pull) {
     const main = await repo<{ object: { sha: string } }>('/git/ref/heads/main');
-    branch = `${BRANCH}${Date.now().toString(36)}`;
+    branch = `${work.branch}${Date.now().toString(36)}`;
     await repo('/git/refs', 'POST', { ref: `refs/heads/${branch}`, sha: main.object.sha });
   }
-  const file = await readFile(branch);
+  const file = await readFile(work, branch);
   const text = change(file.text);
   let sha = pull?.sha ?? '';
   if (text !== file.text) {
     const who = { name: me.name, email: `${me.id}+${me.login}@users.noreply.github.com` };
-    const done = await repo<{ commit: { sha: string } }>(`/contents/${FILE}`, 'PUT', {
+    const done = await repo<{ commit: { sha: string } }>(`/contents/${work.file}`, 'PUT', {
       message: title, branch, sha: file.sha, author: who, committer: who,
       content: btoa(Array.from(new TextEncoder().encode(text), (b) => String.fromCharCode(b)).join('')),
     });
@@ -106,7 +122,7 @@ export async function push(change: (text: string) => string, title: string, me: 
   }
   if (!pull) {
     const p = await repo<{ number: number; html_url: string }>('/pulls', 'POST', {
-      title, head: branch, base: 'main', body: 'Drawn in the sprite editor. Later edits are added here until this is merged.',
+      title, head: branch, base: 'main', body: work.body,
     });
     pull = { number: p.number, url: p.html_url, branch, sha };
   }

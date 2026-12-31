@@ -1,13 +1,13 @@
 /** The robots that measure difficulty: a bad score must mean a hard level, never a confused robot. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildLevel } from '../src/game/level/index.ts';
 import { Sim } from '../src/game/sim.ts';
 import { Bot, laneOf, SKILLS } from '../tools/bot.ts';
 import { Climber, planSection } from '../tools/planner.ts';
+import { course } from './course.ts';
 
 test('a crate in the way is something to jump, from either side', () => {
-  const sim = new Sim(buildLevel());
+  const sim = new Sim(course());
   const { plats, sections } = sim.level;
   const floor = plats.find((p) => p.look === 'floor' && p.y === sections[1]!.floor)!;
   const crates = plats.filter((p) => p.look === 'crate');
@@ -26,7 +26,7 @@ test('a crate in the way is something to jump, from either side', () => {
 // Both of these used to depend on luck: 44% and 2% of runs inside three minutes with these very seeds.
 for (const [section, name] of [[1, 'expert'], [2, 'decent']] as const) {
   test(`few samples are enough to climb section ${section + 1} (${name})`, () => {
-    const sim = new Sim(buildLevel());
+    const sim = new Sim(course());
     const plan = planSection(sim, section, SKILLS[name]!, 10, 1);
     const bot = new Bot(sim, SKILLS[name]!, 1070 + section);
     let slow = 0;

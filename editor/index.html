@@ -7,110 +7,11 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <!-- The page holds a key to the repository, so it may talk to GitHub and nobody else. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
-<style>
-  :root { --ink: #161616; --soft: #6f6f6f; --rule: #e4e4e4; --yolk: #ffc52b; color-scheme: light; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #fff; color: var(--ink); font: 14px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
-  h1, h2, p, ol { margin: 0; font-size: inherit; font-weight: inherit; }
-  a { color: inherit; }
-  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .pixels { display: block; height: auto; image-rendering: pixelated; }
-
-  /* A hairline round white edges, which would vanish on a white page. */
-  .pale { filter: drop-shadow(1px 0 #bdbdbd) drop-shadow(-1px 0 #bdbdbd) drop-shadow(0 1px #bdbdbd) drop-shadow(0 -1px #bdbdbd); }
-
-  button { font: inherit; color: inherit; background: #fff; border: 1px solid var(--rule); padding: 7px 14px; cursor: pointer; }
-  button:hover:enabled { border-color: var(--ink); }
-  button:disabled { color: #b0b0b0; cursor: default; }
-  button.main { background: var(--ink); border-color: var(--ink); color: #fff; }
-  button.main:disabled { background: #f1f1f1; border-color: #f1f1f1; color: #9a9a9a; }
-  button.link { border: 0; padding: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
-  button[aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
-
-  .top { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 24px 32px; }
-  .top > a { font-size: 18px; font-weight: 600; letter-spacing: -.01em; text-decoration: none; }
-  #account { display: flex; gap: 14px; color: var(--soft); }
-
-  .shop { padding: 16px 32px 120px; max-width: 1480px; margin: 0 auto; }
-  .jumps { display: flex; flex-wrap: wrap; gap: 8px 20px; }
-  .shop section { margin-top: 40px; scroll-margin-top: 24px; }
-  .shop section + section { margin-top: 72px; }
-  .shop h2 { font-size: 22px; letter-spacing: -.015em; margin-bottom: 20px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 32px 20px; }
-  .card { display: grid; text-decoration: none; }
-  .box { position: relative; display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--rule); background: transparent; margin-bottom: 10px; transition: border-color .12s; }
-  .card:hover .box { border-color: var(--ink); }
-  .pose { color: var(--soft); }
-  .tag { position: absolute; left: 8px; top: 8px; background: var(--yolk); font-size: 11px; line-height: 1; padding: 4px 6px; }
-
-  .studio { padding: 0 32px 120px; max-width: 1480px; margin: 0 auto; }
-  .studio-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px 32px; margin-bottom: 20px; }
-  .back { color: var(--soft); text-decoration: none; }
-  .back:hover { color: var(--ink); }
-  .studio h1 { font-size: 22px; letter-spacing: -.015em; margin-top: 10px; }
-  .studio h1 span { color: var(--soft); margin-left: 10px; }
-  .note { color: var(--soft); }
-  .notice:empty { display: none; }
-  .notice { border-left: 4px solid var(--yolk); padding-left: 12px; margin-bottom: 20px; }
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .desk { display: grid; grid-template-columns: 148px minmax(0, 1fr) 232px; gap: 28px; align-items: start; }
-  .group { margin-bottom: 22px; }
-  .group h2 { color: var(--soft); font-size: 12px; margin-bottom: 6px; }
-  .bench button { display: flex; justify-content: space-between; width: 100%; margin-top: -1px; padding: 7px 10px; }
-  .bench button[aria-pressed=true] { position: relative; }
-  .row { display: flex; }
-  .row button { flex: 1; justify-content: center; padding: 6px 4px; margin: 0 0 0 -1px; }
-  .row button:first-child { margin-left: 0; }
-  .row button[aria-pressed=true] { position: relative; }
-  kbd { font: inherit; color: #a5a5a5; }
-  .stage { display: grid; place-items: center; min-height: 280px; }
-  .easel-canvas { display: block; outline: 1px solid var(--rule); touch-action: none; cursor: crosshair; }
-  .colours { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .colours button { display: flex; align-items: center; gap: 8px; padding: 5px; }
-  .colours i { width: 22px; height: 22px; border: 1px solid rgb(0 0 0 / 14%); }
-  .look { display: grid; place-items: center; height: 170px; border: 1px solid var(--rule); overflow: hidden; }
-  .size { display: flex; align-items: center; margin-bottom: 6px; }
-  .size span { flex: 1; }
-  .size button { padding: 3px 11px; }
-  .size output { width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
-  .strip { display: flex; gap: 12px; overflow-x: auto; margin-top: 28px; padding: 4px 4px 12px; }
-  .strip a { flex: none; width: 96px; text-decoration: none; color: var(--soft); font-size: 12px; }
-  .thumb { display: grid; place-items: center; height: 72px; border: 1px solid var(--rule); margin-bottom: 6px; overflow: hidden; }
-  .strip a:hover .thumb, .strip .here .thumb { border-color: var(--ink); }
-  .strip .here { color: var(--ink); }
-
-  #bar { position: fixed; inset: auto 0 0; background: #fff; border-top: 1px solid var(--ink); padding: 0 32px; }
-  #bar[hidden] { display: none; }
-  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 0; }
-  .line + .line { border-top: 1px solid var(--rule); }
-  .line span { flex: 1 1 260px; }
-
-  dialog { border: 1px solid var(--ink); padding: 28px; width: min(480px, calc(100vw - 32px)); color: inherit; }
-  dialog::backdrop { background: rgb(255 255 255 / 80%); }
-  dialog h1 { font-size: 22px; letter-spacing: -.015em; }
-  dialog form { display: grid; gap: 14px; }
-  dialog ol { padding-left: 20px; display: grid; gap: 6px; }
-  dialog input { font: inherit; padding: 9px 10px; border: 1px solid var(--ink); width: 100%; }
-  dialog .actions { justify-content: end; }
-  .wrong { color: #b3261e; }
-  .wrong:empty { display: none; }
-
-  @media (max-width: 960px) {
-    .desk { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-    .stage { order: -1; min-height: 0; }
-    .side { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 24px; }
-    .tools { display: grid; grid-template-columns: repeat(3, 1fr); }
-    .bench kbd { display: none; }
-  }
-  @media (max-width: 600px) {
-    .top, .shop, .studio, #bar { padding-left: 16px; padding-right: 16px; }
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
-  }
-</style>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="/editor/style.css">
 </head>
 <body>
-<header class="top"><a href="#">Over Easy sprites</a><div id="account"></div></header>
+<header class="top"><nav><a href="#" aria-current="page">Sprites</a><a href="levels/">Levels</a></nav><div id="account"></div></header>
 <div id="page"></div>
 <div id="bar" role="status" hidden></div>
 <script type="module" src="/src/editor/main.ts"></script>

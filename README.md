@@ -41,13 +41,23 @@ a GitHub access key with write access to this repository.
 
 The sprites live in `src/game/art/sprites.ts`, and the editor shows whatever is in there.
 
+### Rearranging the levels
+
+The level editor is at https://imtommyroberts.github.io/over-easy/editor/levels/ (or `/editor/levels/` on the
+dev server). Drag pieces about, add new ones from the left, and change what is picked on the right. Play from
+here tries it out on the spot, and Can it be climbed? sends a robot up. Pushing and merging work as they do for
+sprites, with the same key.
+
+The levels live in `src/game/level/layout.ts`, one piece to a line, and `things.ts` beside it says what pieces
+there are. A kind of piece added there turns up in the editor by itself.
+
 ### Where things are
 
 - `src/engine/` knows nothing about eggs: indexed-colour drawing, layers, input, sound synthesis.
 - `src/game/tuning.ts` is every number that decides how it feels. Start here.
-- `src/game/level/` is the three climbs, one file each. Heights are measured up from the section floor.
+- `src/game/level/layout.ts` is the three climbs, as text. Heights are measured up from the section floor.
 - `src/game/art/sprites.ts` is every sprite, as text. `art.ts` beside it draws them.
-- `src/editor/` is the sprite editor: `easel.ts` is the drawing page, `github.ts` does the pushing.
+- `src/editor/` is both editors: `easel.ts` is where sprites are drawn, `board.ts` where levels are arranged, `github.ts` does the pushing.
 - `src/game/sim.ts` is the physics: a fixed 120 steps a second, no drawing, fully deterministic.
 - `src/game/game.ts` is the running order: title, fall, owl, climb, checkpoint, stork, home.
 - `src/game/script.ts` is everything the birds say.
@@ -67,7 +77,7 @@ a bird who explains it, and then keeps it around.
 | The town | washing lines that run | shutters that open and close | cuckoos behind little doors |
 | The sky | warm air to ride | storm clouds | falling feathers |
 
-`level/builder.ts` has a method for each, `sim.ts` has their rules and `paint/hazards.ts` draws them.
+`level/things.ts` lists them, `level/builder.ts` builds them, `sim.ts` has their rules and `paint/hazards.ts` draws them.
 
 ### Is it still possible?
 

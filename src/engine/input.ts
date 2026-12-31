@@ -35,7 +35,9 @@ export class Input {
   private stickX = 0;
   private padJump = false;
 
-  constructor(el: HTMLElement) {
+  /** `until` stops it listening, for a game that is only on the page for a while. */
+  constructor(el: HTMLElement, until?: AbortSignal) {
+    const opt = { signal: until };
     window.addEventListener('keydown', (e) => {
       // Somebody is typing their name, which may well have a W in it.
       if (e.target instanceof HTMLInputElement) return;
@@ -51,13 +53,13 @@ export class Input {
         this.pressed = true;
       }
       this.onKey(e.code);
-    });
+    }, opt);
     window.addEventListener('keyup', (e) => {
       const dir = LEFT.has(e.code) ? -1 : RIGHT.has(e.code) ? 1 : 0;
       if (dir) this.dirs = this.dirs.filter((d) => d !== dir);
       this.jumps.delete(e.code);
-    });
-    window.addEventListener('blur', () => this.letGo());
+    }, opt);
+    window.addEventListener('blur', () => this.letGo(), opt);
 
     const at = (e: PointerEvent): Finger => ({ x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight });
     el.addEventListener('pointerdown', (e) => {
@@ -73,18 +75,18 @@ export class Input {
       }
       this.fingers.set(e.pointerId, f);
       if (f.x >= 0.5) this.pressed = true;
-    });
+    }, opt);
     el.addEventListener('pointermove', (e) => {
       if (this.fingers.has(e.pointerId)) this.fingers.set(e.pointerId, at(e));
-    });
+    }, opt);
     const up = (e: PointerEvent): void => {
       this.fingers.delete(e.pointerId);
       // Some phones only allow sound once a touch has ended.
       this.onWake();
     };
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
-    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('pointerup', up, opt);
+    window.addEventListener('pointercancel', up, opt);
+    el.addEventListener('contextmenu', (e) => e.preventDefault(), opt);
   }
 
   letGo(): void {

@@ -24,6 +24,7 @@ import { drawDust } from './paint/dust.ts';
 import { drawHazard, drawUpdraft } from './paint/hazards.ts';
 import { Props } from './paint/props.ts';
 import { FAR_RATE, NEAR_RATE, paintScenery } from './paint/scenery.ts';
+import type { Scenery } from './paint/scenery.ts';
 import { clockFace } from './paint/town.ts';
 import * as script from './script.ts';
 import type { Device } from './script.ts';
@@ -79,10 +80,12 @@ export const emptySave = (): Save => ({ section: 0, best: 0, time: 0, falls: 0, 
 /** The quicker of two times, where 0 means there isn't one. */
 const quicker = (a: number, b: number): number => (a && b ? Math.min(a, b) : a || b);
 
-/** A short name for a level that changes whenever anything in it does. */
+/** A short name for a level that changes whenever anything that matters to the climb does. */
 const fingerprint = (level: Level): string => {
   let h = 0;
-  for (const ch of JSON.stringify(level)) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+  const { plats, winds, hazards, updrafts, sections } = level;
+  const text = JSON.stringify({ plats, winds, hazards, updrafts, sections }, (key, value: unknown) => (key === 'seed' ? undefined : value));
+  for (const ch of text) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
   return h.toString(36);
 };
 
@@ -98,12 +101,12 @@ const DANCE_AT = 1.7;
 const IDLE: Controls = { x: 0, jump: false, pressed: false };
 
 export class Game {
-  readonly level = buildLevel();
-  private readonly levelId = fingerprint(this.level);
-  readonly sim = new Sim(this.level);
-  readonly scenery = paintScenery(this.level);
-  readonly props = new Props(this.sim);
-  readonly cast = new Cast(this.level, this.sim);
+  readonly level: Level;
+  private readonly levelId: string;
+  readonly sim: Sim;
+  readonly scenery: Scenery;
+  readonly props: Props;
+  readonly cast: Cast;
   readonly dust = new Particles();
   readonly actor = new EggActor();
 
@@ -160,8 +163,14 @@ export class Game {
   /** The card at the end, once it is up. */
   finale: Finale | null = null;
 
-  constructor(out: Outside) {
+  constructor(out: Outside, level = buildLevel()) {
     this.out = out;
+    this.level = level;
+    this.levelId = fingerprint(level);
+    this.sim = new Sim(level);
+    this.scenery = paintScenery(level);
+    this.props = new Props(this.sim);
+    this.cast = new Cast(level, this.sim);
     this.save = out.load();
     this.cast.onFlutter = (x, y) => {
       this.out.play('flutter');
@@ -1112,6 +1121,16 @@ export class Game {
     this.snap();
     this.play();
     this.paused = true;
+  }
+
+  /** Start climbing from anywhere at all, for trying out a level. */
+  startAt(section: number, x: number, y: number): void {
+    this.thaw({ ...emptySave(), section, met: true });
+    Object.assign(this.sim.egg, { x, y, peak: y, lastGround: y, ground: -1 });
+    this.camY = { pos: this.framing(y), vel: 0 };
+    this.camX = { pos: this.wantX(), vel: 0 };
+    this.snap();
+    this.paused = false;
   }
 
   /** Give up on this attempt and go back to the last checkpoint. */

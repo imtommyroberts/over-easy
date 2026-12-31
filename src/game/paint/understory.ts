@@ -58,7 +58,7 @@ export function paintBranch(s: Surface, front: Surface, p: Plat): void {
 
 /** Bracket fungus on the face of the trunk, or the floor of the hollow. */
 export function paintShelf(s: Surface, p: Plat): void {
-  ledge(s, p.w > 60 ? 'The woods/Hollow/Floor' : nearest(p.w, ['The woods/Bracket fungus/Small', 'The woods/Bracket fungus/Large']), p.x, p.y, p.w, p.id % 2 === 1);
+  ledge(s, p.w > 60 ? 'The woods/Hollow/Floor' : nearest(p.w, ['The woods/Bracket fungus/Small', 'The woods/Bracket fungus/Large']), p.x, p.y, p.w, p.seed % 2 === 1);
 }
 
 /** Inside-out tree: the walls you kick between. */

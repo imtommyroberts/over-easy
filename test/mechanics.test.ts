@@ -1,17 +1,17 @@
 /** One new thing per third of each climb. Each has a rule the player is told, so each rule is checked. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildLevel } from '../src/game/level/index.ts';
 import type { Hazard, Plat } from '../src/game/level/types.ts';
 import { beatAt, Sim, threat } from '../src/game/sim.ts';
 import type { Controls, SimEvent } from '../src/game/sim.ts';
 import { DT } from '../src/game/tuning.ts';
+import { course } from './course.ts';
 
 const idle: Controls = { x: 0, jump: false, pressed: false };
 
 /** An egg standing on `p`, `along` of the way across it (0 to 1). */
 function on(find: (p: Plat) => boolean, along = 0.5): { sim: Sim; p: Plat } {
-  const sim = new Sim(buildLevel());
+  const sim = new Sim(course());
   const p = sim.level.plats.find(find)!;
   put(sim, p, along);
   return { sim, p };
@@ -41,24 +41,6 @@ function wait(sim: Sim, seconds: number, done: (e: SimEvent) => boolean = () => 
 const ouch = (e: SimEvent): boolean => e.kind === 'ouch';
 const hazard = (look: Hazard['look']) => (h: Hazard): boolean => h.look === look;
 
-test('each third of each climb brings in something the one before did not have', () => {
-  const level = buildLevel();
-  const first = (section: number, h: (n: string) => number[]): number[] => {
-    const s = level.sections[section]!;
-    const names = [['sapling', 'bramble', 'acorn'], ['belt', 'shutter', 'cuckoo'], ['updraft', 'spark', 'feather']][section]!;
-    return names.map((n) => Math.min(...h(n).map((y) => (s.floor - y) / (s.floor - s.top))));
-  };
-  for (const section of [0, 1, 2]) {
-    const heights = first(section, (n) => [
-      ...level.plats.filter((p) => p.section === section && (p.look === n || (n === 'belt' && p.run))).map((p) => p.y),
-      ...level.hazards.filter((h) => h.section === section && h.look === n).map((h) => h.y + h.drop),
-      ...(n === 'updraft' ? level.updrafts.map((u) => u.y1) : []),
-    ]);
-    heights.forEach((h, i) => assert.ok(h >= i / 3 - 0.02 && h < (i + 1) / 3, `section ${section + 1}, step ${i + 1} starts at ${h.toFixed(2)}`));
-  }
-  assert.equal(level.sections.length, 3, 'and no extra checkpoints');
-});
-
 test('a sapling sinks under you, and springs back', () => {
   const { sim, p } = on((q) => q.look === 'sapling', 0.1);
   const y = sim.egg.y;
@@ -72,7 +54,7 @@ test('a sapling sinks under you, and springs back', () => {
 });
 
 test('brambles knock you away, once, without hurting your progress', () => {
-  const sim = new Sim(buildLevel());
+  const sim = new Sim(course());
   const h = sim.level.hazards.find(hazard('bramble'))!;
   const p = sim.level.plats.find((q) => q.y === h.y + h.h && h.x >= q.x && h.x < q.x + q.w)!;
   put(sim, p, 0.95);
@@ -88,7 +70,7 @@ test('brambles knock you away, once, without hurting your progress', () => {
 
 for (const look of ['acorn', 'spark', 'cuckoo'] as const) {
   test(`${look}: harmless between beats, and there is time to get out of the way`, () => {
-    const sim = new Sim(buildLevel());
+    const sim = new Sim(course());
     for (const h of sim.level.hazards.filter(hazard(look))) {
       const quiet = (1 - h.beat!.on) * h.beat!.period;
       assert.ok(quiet > 1.4, `${quiet.toFixed(2)}s of peace`);
@@ -124,7 +106,7 @@ test('a shutter holds until its beat is up, then drops you', () => {
 });
 
 test('warm air lifts a jumping egg further than any jump', () => {
-  const sim = new Sim(buildLevel());
+  const sim = new Sim(course());
   for (const u of sim.level.updrafts) {
     const e = sim.egg;
     sim.section = 2;

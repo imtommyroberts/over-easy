@@ -41,9 +41,9 @@ export class Store {
   }
 
   async load(): Promise<void> {
-    const pull = await github.openPull();
-    const main = readSprites((await github.readFile('main')).text);
-    const now = pull ? readSprites((await github.readFile(pull.branch)).text) : main;
+    const pull = await github.openPull(github.SPRITE_WORK);
+    const main = readSprites((await github.readFile(github.SPRITE_WORK, 'main')).text);
+    const now = pull ? readSprites((await github.readFile(github.SPRITE_WORK, pull.branch)).text) : main;
     // Before this file exists on GitHub there is nothing to learn from it.
     if (!now.length) return;
     this.entries = now;
@@ -105,7 +105,7 @@ export class Store {
     if (!this.me) throw new Error('Connect to GitHub first.');
     const sending = ids.map((id) => ({ id, art: this.art(id) }));
     const names = sending.length > 2 ? `${sending.length} sprites` : sending.map((s) => title(s.id)).join(' and ');
-    const { pull, text } = await github.push((t) => sending.reduce((all, s) => replaceSprite(all, s.id, s.art), t), `Redraw ${names}`, this.me);
+    const { pull, text } = await github.push(github.SPRITE_WORK, (t) => sending.reduce((all, s) => replaceSprite(all, s.id, s.art), t), `Redraw ${names}`, this.me);
     // Drawing may have carried on in the meantime: keep that, measured from what was sent.
     for (const s of sending) {
       const d = this.drafts[s.id];
