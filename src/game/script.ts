@@ -73,3 +73,21 @@ export const heckles = [
   'That bit is harder than it looks. It also looks hard.',
   'Take your time. Well. Not too much.',
 ];
+
+/** The leaderboard. */
+export const boardWords = {
+  title: 'Pecking order',
+  asking: 'Asking around...',
+  adding: 'Writing you in...',
+  nobody: 'Nobody yet. It could be you.',
+};
+/** Why a name or a climb was not written down. Each has to fit on one line of the card. */
+export const refusals = {
+  empty: 'Letters or numbers, please.',
+  rude: 'The stork will not say that one.',
+  unlikely: 'The stork does not believe it.',
+  busy: 'There is a queue. Try in a minute.',
+  away: 'No answer. Try again?',
+};
+/** For players with nothing to type on. */
+export const spareNames = ['Plucky', 'Wobbles', 'Scramble', 'Sunny Side', 'Soft Boiled', 'Yolanda', 'Eggbert', 'Shelly', 'Benedict', 'Free Range'];

@@ -1,0 +1,11 @@
+{
+  "name": "over-easy-leaderboard",
+  "version": "1.0.0",
+  "description": "The shared leaderboard for Over Easy: a Cloudflare Worker and a D1 database.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "npx --yes wrangler@4 deploy",
+    "dev": "npx --yes wrangler@4 dev"
+  }
+}

@@ -1,0 +1,136 @@
+/**
+ * The shared leaderboard: a Cloudflare Worker with one D1 table behind it.
+ *
+ *   GET  /scores?course=1&player=<id>   the best climbs, and where that player stands
+ *   POST /scores                        add a climb; the reply is the same as GET
+ *
+ * A browser cannot be trusted, so everything the game checks is checked again here. That keeps rude
+ * names and silly times out. It cannot prove that a believable time was really climbed.
+ */
+import { checkName } from './names.ts';
+
+/** The parts of Cloudflare's D1 that this uses. */
+interface Statement {
+  bind(...values: (string | number)[]): Statement;
+  first<T>(): Promise<T | null>;
+  all<T>(): Promise<{ results: T[] }>;
+  run(): Promise<unknown>;
+}
+export interface Database {
+  prepare(sql: string): Statement;
+}
+export interface Env {
+  DB: Database;
+  /** Sites that may add scores, separated by spaces. */
+  SITES: string;
+}
+
+interface Row {
+  player: string;
+  name: string;
+  ms: number;
+  falls: number;
+  rides: number;
+  at: number;
+}
+
+const SHOWN = 10;
+/** The robot, which never hesitates, takes over three minutes. */
+const FASTEST_MS = 60_000;
+const SLOWEST_MS = 100 * 3600_000;
+/** Each stork ride means a whole three-minute clock ran out. The slack is for rounding. */
+const RIDE_MS = 175_000;
+/** New climbs accepted per minute from everybody together, so a script cannot fill the table. */
+const PER_MINUTE = 30;
+
+const PLAYER = /^[0-9a-f-]{36}$/;
+const whole = (v: unknown, least: number, most: number): v is number => Number.isInteger(v) && (v as number) >= least && (v as number) <= most;
+
+const ORDER = 'ms, at, player';
+let ready: Database | null = null;
+
+async function prepare(db: Database): Promise<void> {
+  if (ready === db) return;
+  await db.prepare(`CREATE TABLE IF NOT EXISTS scores (
+    course INTEGER NOT NULL, player TEXT NOT NULL, name TEXT NOT NULL, ms INTEGER NOT NULL,
+    falls INTEGER NOT NULL, rides INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (course, player))`).run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS fastest ON scores (course, ms, at)').run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS latest ON scores (at)').run();
+  ready = db;
+}
+
+/** Player ids are private: whoever knows one can change that entry. They are never sent out. */
+async function standings(db: Database, course: number, player: string): Promise<unknown> {
+  const { results } = await db.prepare(`SELECT * FROM scores WHERE course = ? ORDER BY ${ORDER} LIMIT ${SHOWN}`).bind(course).all<Row>();
+  const show = (r: Row, rank: number): object => ({ rank, name: r.name, ms: r.ms, falls: r.falls, rides: r.rides, you: r.player === player });
+  const mine = player ? await db.prepare('SELECT * FROM scores WHERE course = ? AND player = ?').bind(course, player).first<Row>() : null;
+  let you: object | null = null;
+  if (mine) {
+    const ahead = await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE course = ? AND (ms, at, player) < (?, ?, ?)')
+      .bind(course, mine.ms, mine.at, mine.player).first<{ n: number }>();
+    you = show(mine, ahead!.n + 1);
+  }
+  return { top: results.map((r, i) => show(r, i + 1)), you };
+}
+
+type Refusal = [status: number, error: string];
+
+async function add(db: Database, raw: string, now: number): Promise<Refusal | { course: number; player: string }> {
+  let b: Record<string, unknown>;
+  try {
+    b = Object(JSON.parse(raw)) as Record<string, unknown>;
+  } catch {
+    return [400, 'unreadable'];
+  }
+  const { course, player, name, ms, falls, rides } = b;
+  if (!whole(course, 1, 1000) || typeof player !== 'string' || !PLAYER.test(player) || typeof name !== 'string') return [400, 'unreadable'];
+  const checked = checkName(name);
+  if ('problem' in checked) return [422, checked.problem];
+  if (!whole(ms, FASTEST_MS, SLOWEST_MS) || !whole(falls, 0, 100_000) || !whole(rides, 0, 100_000) || ms < rides * RIDE_MS) return [422, 'unlikely'];
+  const recent = await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE at > ?').bind(now - 60_000).first<{ n: number }>();
+  if (recent!.n >= PER_MINUTE) return [429, 'busy'];
+  // One row per player: the name is always the latest, the climb is always the best.
+  await db.prepare(`INSERT INTO scores (course, player, name, ms, falls, rides, at) VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (course, player) DO UPDATE SET name = excluded.name,
+      falls = CASE WHEN excluded.ms < ms THEN excluded.falls ELSE falls END,
+      rides = CASE WHEN excluded.ms < ms THEN excluded.rides ELSE rides END,
+      at = CASE WHEN excluded.ms < ms THEN excluded.at ELSE at END,
+      ms = MIN(excluded.ms, ms)`).bind(course, player, checked.name, ms, falls, rides, now).run();
+  return { course, player };
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const origin = req.headers.get('origin') ?? '';
+    const known = env.SITES.split(' ').includes(origin);
+    const headers: Record<string, string> = { 'content-type': 'application/json', 'cache-control': 'no-store', vary: 'origin' };
+    if (known) headers['access-control-allow-origin'] = origin;
+    const reply = (status: number, body: unknown): Response => new Response(JSON.stringify(body), { status, headers });
+
+    if (req.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: { ...headers, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
+    }
+    const url = new URL(req.url);
+    if (url.pathname !== '/scores') return reply(404, { error: 'nothing here' });
+    try {
+      if (req.method === 'GET') {
+        const course = Number(url.searchParams.get('course'));
+        const player = url.searchParams.get('player') ?? '';
+        if (!whole(course, 1, 1000) || (player && !PLAYER.test(player))) return reply(400, { error: 'unreadable' });
+        await prepare(env.DB);
+        return reply(200, await standings(env.DB, course, player));
+      }
+      if (req.method !== 'POST') return reply(405, { error: 'no' });
+      if (!known) return reply(403, { error: 'not from here' });
+      const raw = await req.text();
+      if (raw.length > 1000) return reply(413, { error: 'too long' });
+      await prepare(env.DB);
+      const done = await add(env.DB, raw, Date.now());
+      if (Array.isArray(done)) return reply(done[0], { error: done[1] });
+      return reply(200, await standings(env.DB, done.course, done.player));
+    } catch (e) {
+      console.error(e);
+      return reply(500, { error: 'broken' });
+    }
+  },
+};
