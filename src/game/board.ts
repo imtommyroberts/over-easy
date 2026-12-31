@@ -1,0 +1,101 @@
+import { checkName } from '../../leaderboard/names.ts';
+
+/** Where the leaderboard service lives. While this is empty the game does not mention a leaderboard. */
+export const BOARD_URL = '';
+
+/**
+ * Times are only comparable on the same climb. Add one whenever a change to the levels or the feel makes
+ * climbing noticeably faster or slower, and everybody starts again on a fresh board.
+ */
+export const COURSE = 1;
+
+export interface Climb {
+  seconds: number;
+  falls: number;
+  rides: number;
+}
+export interface Entry {
+  rank: number;
+  name: string;
+  ms: number;
+  you: boolean;
+}
+export interface Standings {
+  top: Entry[];
+  /** This player's best climb, wherever it comes. */
+  you: Entry | null;
+}
+export type Refusal = 'empty' | 'rude' | 'unlikely' | 'busy' | 'away';
+
+/** What the last scene needs from a leaderboard. The tests pass in a pretend one. */
+export interface Board {
+  /** The name used last time. */
+  readonly name: string;
+  look(): Promise<Standings | Refusal>;
+  add(name: string, climb: Climb): Promise<Standings | Refusal>;
+}
+
+interface Card {
+  id: string;
+  name: string;
+}
+interface Memory {
+  read(): string | null;
+  write(value: string): void;
+}
+
+const REFUSALS: readonly string[] = ['empty', 'rude', 'unlikely', 'busy'] satisfies Refusal[];
+
+/** 128 random bits, written the usual way. `crypto.randomUUID` is missing on plain http. */
+function newId(): string {
+  const hex = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+}
+
+export class OnlineBoard implements Board {
+  private url: string;
+  private memory: Memory;
+  private card: Card;
+
+  constructor(url: string, memory: Memory) {
+    this.url = url;
+    this.memory = memory;
+    let kept: Partial<Card> = {};
+    try {
+      kept = Object(JSON.parse(memory.read() ?? '{}')) as Partial<Card>;
+    } catch {
+      // Unreadable is the same as new.
+    }
+    this.card = { id: typeof kept.id === 'string' ? kept.id : newId(), name: typeof kept.name === 'string' ? kept.name : '' };
+  }
+
+  get name(): string {
+    return this.card.name;
+  }
+
+  look(): Promise<Standings | Refusal> {
+    return this.ask(`/scores?course=${COURSE}&player=${this.card.id}`);
+  }
+
+  async add(raw: string, climb: Climb): Promise<Standings | Refusal> {
+    const checked = checkName(raw);
+    if ('problem' in checked) return checked.problem;
+    // Remember who this is before sending, so that a lost reply cannot lead to a second entry.
+    this.card.name = checked.name;
+    this.memory.write(JSON.stringify(this.card));
+    const { seconds, falls, rides } = climb;
+    return this.ask('/scores', { course: COURSE, player: this.card.id, name: checked.name, ms: Math.round(seconds * 1000), falls, rides });
+  }
+
+  private async ask(path: string, body?: object): Promise<Standings | Refusal> {
+    try {
+      const signal = AbortSignal.timeout(8000);
+      const res = await fetch(this.url + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal } : { signal });
+      const said = (await res.json()) as Standings & { error?: string };
+      if (res.ok) return said;
+      return REFUSALS.includes(said.error ?? '') ? (said.error as Refusal) : 'away';
+    } catch {
+      return 'away';
+    }
+  }
+}

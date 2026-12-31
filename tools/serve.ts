@@ -34,8 +34,8 @@ createServer(async (req, res) => {
 }).listen(port, () => console.log(`Over Easy is at http://localhost:${port}`));
 
 let timer: NodeJS.Timeout | undefined;
-for (const dir of ['src', 'index.html']) {
-  watch(join(root, dir), { recursive: dir === 'src' }, () => {
+for (const dir of ['src', 'leaderboard', 'index.html']) {
+  watch(join(root, dir), { recursive: dir !== 'index.html' }, () => {
     clearTimeout(timer);
     timer = setTimeout(() => listeners.forEach((l) => l.write('data: reload\n\n')), 80);
   });
