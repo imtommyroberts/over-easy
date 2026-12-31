@@ -87,7 +87,6 @@ export interface Updraft {
 }
 
 export interface Section {
-  name: string;
   /** Floor and finish heights, y down (so `top` is smaller). */
   floor: number;
   top: number;

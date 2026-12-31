@@ -4,6 +4,7 @@ import type { Surface } from '../engine/surface.ts';
 import { stand } from './art/art.ts';
 import { HATS, MAYOR, OWL, ROOSTER, SPARROW, WOODPECKER } from './art/birds.ts';
 import type { Level } from './level/types.ts';
+import { say } from './script.ts';
 import type { Sim } from './sim.ts';
 import type { Speaker, Voice } from './talk.ts';
 
@@ -85,7 +86,7 @@ export class Cast {
 
     for (const b of level.birds) this.town.push({ x: b.x, y: b.y, on: -1, face: b.face, hat: b.hat in HATS ? b.hat as keyof typeof HATS : null, line: b.line, quiet: 0 });
     const basket = level.plats.find((p) => p.look === 'basket');
-    if (basket) this.town.push({ x: 24, y: 0, on: basket.id, face: -1, hat: 'cap', line: 'Less ballast! Less ballast!', quiet: 0 });
+    if (basket) this.town.push({ x: 24, y: 0, on: basket.id, face: -1, hat: 'cap', line: say('Birds in passing/Sparrow in the balloon'), quiet: 0 });
 
     const rng = new Rng(404);
     const roost = (section: number, look: string, chance: number): void => {

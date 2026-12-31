@@ -30,7 +30,15 @@ Everything else was the first agent's choice and is open to change: the title, t
 - Random looks in `paint/` go through `looksOf` in `kit.ts`. Painters place everything from the platforms, and must cope with any of them missing.
 - GitHub will not send the editor a file over 1 MB, and `sprites.ts` is about 0.55 MB.
 - Sprites are placed by the middle of their bottom edge and the editor can make them bigger, so do not rely on their size.
-- The editor holds the owner's GitHub key in the browser's storage. Its pages may only talk to `api.github.com` (see the policy in `editor/index.html` and `editor/levels/index.html`). Never put a key in the repo.
+- The editor holds the owner's GitHub key in the browser's storage. Its pages may only talk to `api.github.com` (see the policy in each `index.html` under `editor/`). Never put a key in the repo.
+
+## Text
+
+- The owner rewrites the words at `/editor/text/`, which rewrites `src/game/text.ts` and what birds say in `layout.ts`, and opens a pull request from a `text-` branch. Fetch `main` before touching either, and never undo their wording unless asked.
+- The owner wants every word a player can read to be editable there, including anything added later. So every one is an entry in `text.ts` named `Place/What it is` or `Place/What it is/Which one`, fetched with `say` or `lines` from `script.ts`, or it is a bird's `say` in `layout.ts`. `test/text.test.ts` fails when code outside those has words of its own. `index.html` takes its words from there too, as `{{the name}}`.
+- A comment above an entry is shown in the editor, so write it for the owner. An entry that starts on a new line is a list, and the owner may add, remove and reorder its lines.
+- `src/editor/stage.ts` has the pictures. It draws each with the game's own functions on the narrowest screen (230) and notes which entries they ask for. A text shown somewhere new needs a picture there, and the test says so.
+- What fits is measured where it is drawn: pass `room` to `drawText`, or call `measure`, when text has to keep inside something narrower than the screen.
 
 ## Layers
 
@@ -47,6 +55,7 @@ Everything else was the first agent's choice and is open to change: the title, t
 - One piece to a line, written exactly as `writeThing` in `things.ts` writes it. `things.ts` lists every kind of piece, with its settings and limits. A new mechanic needs an entry there, and is then in the editor.
 - `seed` only picks how a piece looks. Never use a platform's `id` for that: adding a ledge would change the look of everything after it.
 - `test/course.ts` is a frozen copy of the climbs for testing the rules, so that the owner's edits cannot fail unrelated tests. Do not update it to match. `test/level.test.ts` is the one that looks at the real climbs.
+- What birds say can also be changed in the text editor. `carryWords` in `layoutfile.ts` puts those changes together with a climb that is being rearranged.
 - `src/editor/robot.ts` is both the editor's "Can it be climbed?" and that test. It uses `tools/planner.ts` and `tools/bot.ts`, so those must run in a browser.
 
 ## Easy to get wrong

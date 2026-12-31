@@ -1,101 +1,59 @@
-/** Every word the birds say. */
+/** What gets said when. The words themselves are in `text.ts`. */
+import type { Refusal } from './board.ts';
+import { TEXT } from './text.ts';
 
 export type Device = 'keys' | 'touch' | 'pad';
+export type TextId = keyof typeof TEXT;
+type Lists = { [K in TextId]: (typeof TEXT)[K] extends `\n${string}` ? K : never }[TextId];
+type Values = Record<string, string | number>;
 
-export const introLines = (device: Device): string[] => [
-  'Hoo. That was a long way down.',
-  'Your nest is right at the top. Past the woods, past the town, past the weather.',
-  'So that is three climbs. You get three minutes for each.',
-  'Too slow, and the stork carries you back down. He is very punctual.',
-  device === 'touch' ? 'Left thumb runs. Right thumb jumps. Hold it to go higher.'
-    : device === 'pad' ? 'Stick to run. A to jump. Hold it to go higher.'
-    : 'Arrow keys to run. Space to jump. Hold it to go higher.',
-  'Jump off walls, too. Birds hate that.',
-  'The clock starts when you leave the ground. Off you pop.',
-];
+/** The wording in use. The text editor writes its edits over this, so that it can show them in the game's own boxes. */
+export const wording: Record<string, string> = { ...TEXT };
+/** Hears which texts are asked for and what is filled in, so that the text editor knows where each one turns up. */
+export const audience: { hear: ((id: TextId, said: string, values: Values) => void) | null } = { hear: null };
 
-/** At the bottom of the screen while the owl talks. `click` is for when the page cannot hear the keys. */
-export const turnPage = {
-  keys: 'Press space to continue',
-  touch: 'Tap to continue',
-  pad: 'Press A to continue',
-  click: 'Click to continue',
+const filled = (id: TextId, text: string, values: Values): string => {
+  const said = text.replace(/\{([^{}]*)\}/g, (_, name: string) => String(values[name] ?? ''));
+  audience.hear?.(id, said, values);
+  return said;
 };
 
-/** For eggs who have done this before. */
-export const introAgain = ['Hoo. You again. Three climbs, three minutes each. You know the rest.'];
+/** One text, with its {things in braces} filled in. */
+export const say = (id: Exclude<TextId, Lists>, values: Values = {}): string => filled(id, wording[id]!, values);
+/** Every line of a list. */
+export const lines = (id: Lists, values: Values = {}): string[] => filled(id, wording[id]!, values).split('\n').filter((l) => l.trim());
 
-export const mayorLines = [
-  'Well done!',
-  'Welcome to Upper Perching. We heard you hit most of the branches.',
-  'You will not find any stairs. Nobody here has ever needed them.',
-  'Three minutes. Same stork.',
-];
+const WITH = { keys: 'On a keyboard', touch: 'On a phone', pad: 'With a gamepad', click: 'Before the page is clicked' } as const;
 
-export const roosterLines = [
-  'Well done!',
-  'That was our bell, you know. The whole town is up.',
-  'Might as well make it official.',
-];
+export const pressStart = (device: Device | 'click'): string => say(`The first screen/Start/${WITH[device]}`);
+/** At the bottom of the screen while the owl talks. `click` is for when the page cannot hear the keys. */
+export const turnPage = (device: Device | 'click'): string => say(`The owl/Turning the page/${WITH[device]}`);
 
-export const afterCrow = 'Only sky from here. It does not hold still, and neither do the geese.';
+const NAMES = ['First', 'Second', 'Third'] as const;
+export const climbName = (section: number): string => say(`The names of the climbs/${NAMES[section]!} climb`);
 
-export const storkLines = (rides: number): string[] => [
-  'Well done.',
-  rides === 0 ? 'Not once did I have to carry you. I was almost hurt.'
-    : rides === 1 ? 'I only had to carry you down once. I have known eggs who made it a habit.'
-    : `I carried you down ${rides} times. A stork is meant to deliver the once.`,
-  'Welcome home. Now hold still, you are hatching.',
-];
+export const introLines = (device: Device): string[] => lines('The owl/First meeting', { 'how to play': say(`The owl/How to play/${WITH[device]}`) });
 
-const RIDES = [
-  "Time's up. Down we go.",
-  'Three minutes. I do not make the rules.',
-  'We must stop meeting like this.',
-  'Same place as usual?',
-  'I do have other eggs, you know.',
-  'Mind your head.',
-];
-export const rideLine = (n: number, better: boolean): string =>
-  n > 1 && better ? 'Higher than last time. I notice these things.' : RIDES[(n - 1) % RIDES.length]!;
+export const storkLines = (rides: number): string[] =>
+  lines('The stork/Welcome home', { 'how many rides': say(`The stork/How many rides/${rides === 0 ? 'None' : rides === 1 ? 'One' : 'More'}`, { rides }) });
+
+export function rideLine(n: number, better: boolean): string {
+  if (n > 1 && better) return say('The stork/Out of time, but higher');
+  const all = lines('The stork/Out of time');
+  return all[(n - 1) % all.length]!;
+}
 
 /** Said by whoever is on the ground when the stork drops you off. */
-export const againLines: readonly (readonly string[])[] = [
-  ['Again, then.', 'Hoo. Good view?', 'The branches are all still there.'],
-  ['Back so soon?', 'The bakery missed you.', 'Mind the paint.'],
-  ['Up you get.', 'Morning. Again.', 'The geese were asking after you.'],
-];
+export const againLines = (section: number): string[] => lines((['The owl/Back at the bottom', 'The mayor/Back at the bottom', 'The rooster/Back at the bottom'] as const)[section]!);
 
-/** One sparrow, with opinions, after a really long drop. */
-export const heckles = [
-  'Oof.',
-  'Gravity: still on.',
-  'You were nearly somewhere.',
-  'Down is also a direction.',
-  'It is all still up there. That is the good news.',
-  'I would have flown, personally.',
-  'At least you know the way.',
-  'The ground says hello.',
-  'I looked away. Did you make it?',
-  'Eggs do not bounce. Thank you for checking.',
-  'That bit is harder than it looks. It also looks hard.',
-  'Take your time. Well. Not too much.',
-];
+/** "2 falls". */
+export const count = (what: 'Falls' | 'Stork rides', number: number): string => say(`Adding your name/${what}/${number === 1 ? 'One' : 'None or several'}`, { number });
 
-/** The leaderboard. */
-export const boardWords = {
-  title: 'Pecking order',
-  asking: 'Asking around...',
-  adding: 'Writing you in...',
-  nobody: 'Nobody yet. It could be you.',
-};
-/** Why a name or a climb was not written down. Each has to fit on one line of the card. */
-export const refusals = {
-  empty: 'Letters or numbers, please.',
-  rude: 'The stork will not say that one.',
-  unlikely: 'The stork does not believe it.',
-  busy: 'There is a queue. Try in a minute.',
-  away: 'No answer. Try again?',
-};
-/** For players with nothing to type on. */
-export const spareNames = ['Plucky', 'Wobbles', 'Scramble', 'Sunny Side', 'Soft Boiled', 'Yolanda', 'Eggbert', 'Shelly', 'Benedict', 'Free Range'];
+/** Why a name or a climb was not written down. */
+export const refused = (why: Refusal): string => say(({
+  empty: 'Adding your name/Refused/Nothing typed',
+  rude: 'Adding your name/Refused/Rude',
+  unlikely: 'Adding your name/Refused/Too good to be true',
+  busy: 'The leaderboard/Too many people',
+  away: 'The leaderboard/Not working',
+} as const)[why]);

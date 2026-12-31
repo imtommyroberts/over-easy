@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Over Easy text</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<!-- The page holds a key to the repository, so it may talk to GitHub and nobody else. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="/editor/style.css">
+<style>
+  .shop { max-width: 1180px; }
+  .intro { max-width: 62ch; margin-bottom: 20px; color: var(--soft); }
+  .find { font: inherit; display: block; width: min(320px, 100%); padding: 8px 10px; margin-bottom: 18px; border: 1px solid var(--rule); border-radius: 0; background: #fff; }
+  .find:hover, .words textarea:hover { border-color: var(--ink); }
+  .notice { margin-top: 20px; }
+
+  .place { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 0 48px; align-items: start; }
+  .place[hidden] { display: none; }
+  .place h2 { grid-column: 1 / -1; }
+  .seen { position: sticky; top: 24px; }
+  .seen canvas { width: 100%; }
+  .words { display: grid; gap: 30px; }
+  .birds .words { gap: 18px; }
+  .words h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  .words h3 + .note { margin: -6px 0 8px; }
+  .text + .text { margin-top: 14px; }
+  .short { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px 24px; align-items: end; }
+  .short .text { margin: 0; }
+  .label + .note { margin-bottom: 6px; }
+  .label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; color: var(--soft); margin-bottom: 4px; }
+  .label:empty { display: none; }
+  .words .tag { position: static; color: var(--ink); }
+  .line-of { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-items: start; }
+  .line-of + .line-of { margin-top: 6px; }
+  .words textarea { font: inherit; color: inherit; display: block; width: 100%; height: 35px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 0; resize: none; overflow: hidden; background: #fff; }
+  .words textarea.on { border-color: var(--ink); }
+  .words textarea:focus-visible { outline-offset: 0; outline-width: 1px; }
+  .words textarea.bad { border-color: #b3261e; }
+  .order { display: flex; }
+  .order button { border: 0; padding: 7px 6px; line-height: 1.5; color: #8d8d8d; background: none; }
+  .order button:hover:enabled, .order button:focus-visible { color: var(--ink); }
+  .order button:disabled { visibility: hidden; }
+  .line-of .wrong { grid-column: 1 / -1; margin: 3px 0 4px; }
+  .foot { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; }
+  .foot:empty { display: none; }
+  .asides { margin-top: 6px; }
+  .asides button { margin-left: 8px; }
+
+  @media (max-width: 960px) {
+    .place { grid-template-columns: minmax(0, 1fr); }
+    .words { order: 2; }
+    .seen { order: 1; top: 0; z-index: 1; padding: 8px 0 12px; margin-bottom: 8px; background: #fff; }
+    .seen canvas { max-width: 345px; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><nav><a href="../">Sprites</a><a href="../levels/">Levels</a><a href="#" aria-current="page">Text</a></nav><div id="account"></div></header>
+<div id="page"></div>
+<div id="bar" role="status" hidden></div>
+<script type="module" src="/src/editor/text.ts"></script>
+</body>
+</html>

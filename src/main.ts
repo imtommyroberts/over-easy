@@ -7,6 +7,7 @@ import { emptySave, Game } from './game/game.ts';
 import type { Outside, Save } from './game/game.ts';
 import { cornerButtonAt, THUMB_SPLIT } from './game/hud.ts';
 import type { CornerButton } from './game/hud.ts';
+import { say } from './game/script.ts';
 import { chirp, Jukebox, MUTE_KEYS, playSound, savedMutes } from './game/sound.ts';
 import type { Muted } from './game/sound.ts';
 import { DT } from './game/tuning.ts';
@@ -131,8 +132,7 @@ const pause = (on: boolean): void => {
 const toggle = (half: keyof Muted): void => {
   const off = !speakers.muted[half];
   speakers.mute(half, off);
-  if (half === 'music') game.note(off ? 'Music off' : 'Music on');
-  else game.note(off ? 'Game sounds off' : 'Game sounds on');
+  game.note(say(`Notes in the corner/${half === 'music' ? 'Music' : 'Game sounds'}/${off ? 'Off' : 'On'}`));
 };
 /** The corner button under a point given as fractions of the screen. */
 const buttonAt = (x: number, y: number): CornerButton | null => cornerButtonAt(display.view.w, x * display.view.w, y * display.view.h, game.mode === 'play');
@@ -150,7 +150,7 @@ input.onKey = (code) => {
 };
 
 /** Typing a name on the leaderboard. */
-const field = new TextField('Your name for the leaderboard');
+const field = new TextField(say('Around the game/Read out/The name box'));
 field.onType = (text) => game.finale?.type(text) ?? text;
 field.onEnter = () => game.finale?.submit();
 field.onEscape = () => game.finale?.back();

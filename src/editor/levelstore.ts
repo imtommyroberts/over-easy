@@ -4,8 +4,8 @@ import { COURSE, LAYOUT } from '../game/level/layout.ts';
 import { isThing, readClimb, writeClimb, writeThing } from '../game/level/things.ts';
 import type { Line } from '../game/level/things.ts';
 import * as github from './github.ts';
-import type { Checks, Person, Pull } from './github.ts';
-import { climbIn, courseIn, replaceClimb, replaceCourse } from './layoutfile.ts';
+import type { Versions } from './github.ts';
+import { carryWords, climbIn, courseIn, replaceClimb, replaceCourse } from './layoutfile.ts';
 
 interface Draft {
   text: string;
@@ -25,11 +25,21 @@ const climbsIn = (file: string): string[] => CLIMBS.map((c, i) => {
   return text;
 });
 
-export class LevelStore {
-  me: Person | null = null;
-  pull: Pull | null = null;
-  checks: Checks | null = null;
-  merged = false;
+/** Both the climbs as rearranged here and whatever the text editor has changed since. */
+function mix({ base, ours, theirs }: Versions): string | null {
+  let out = theirs;
+  for (const [i, c] of CLIMBS.entries()) {
+    const [was, mine, now] = [climbIn(base, c.key), climbIn(ours, c.key), climbIn(theirs, c.key)];
+    if (was === null || mine === null || now === null) return null;
+    if (mine === was) continue;
+    const both = now === was ? mine : carryWords(was, now, mine, i);
+    if (both === null) return null;
+    out = replaceClimb(out, c.key, both);
+  }
+  return courseIn(ours) === courseIn(base) ? out : replaceCourse(out, Math.max(courseIn(ours), courseIn(theirs) + (courseIn(theirs) === courseIn(base) ? 0 : 1)));
+}
+
+export class LevelStore extends github.Desk {
   /** Climbs the open pull request changes. */
   waiting = new Set<number>();
   /** Until GitHub answers, the climbs this page was built with. */
@@ -41,6 +51,7 @@ export class LevelStore {
   lost = '';
 
   constructor() {
+    super();
     try {
       this.drafts = JSON.parse(localStorage.getItem(DRAFTS) ?? '{}') as Record<string, Draft>;
     } catch {
@@ -60,24 +71,25 @@ export class LevelStore {
 
   async load(): Promise<void> {
     const pull = await github.openPull(github.LEVEL_WORK);
-    const main = await github.readFile(github.LEVEL_WORK, 'main').then((f) => f.text, (e: unknown) => {
+    const main = await github.readFile(github.LAYOUT_FILE, 'main').then((f) => f.text, (e: unknown) => {
       if (e instanceof github.Refused && e.status === 404) return '';
       throw e;
     });
     // Before this file exists on GitHub there is nothing to learn from it.
     if (!main) return;
-    const now = pull ? (await github.readFile(github.LEVEL_WORK, pull.branch)).text : main;
+    const now = pull ? (await github.readFile(github.LAYOUT_FILE, pull.branch)).text : main;
     this.live = climbsIn(main);
     this.liveCourse = courseIn(main);
     this.there = climbsIn(now);
     this.pull = pull;
     this.waiting = new Set(CLIMBS.map((_, i) => i).filter((i) => this.there[i] !== this.live[i]));
+    // If only what the birds say has changed, the edits here can have the new words and carry on.
+    CLIMBS.forEach((c, i) => {
+      const d = this.drafts[c.key];
+      const both = d && d.base !== this.there[i] ? carryWords(d.base, this.there[i]!, d.text, i) : null;
+      if (both !== null) this.drafts[c.key] = { text: both, base: this.there[i]! };
+    });
     this.tidy();
-  }
-
-  async signIn(): Promise<void> {
-    const key = github.getKey();
-    this.me = key ? await github.whoIs(key) : null;
   }
 
   /** As it stands: the edit in this browser if there is one, or else what is on GitHub. */
@@ -131,7 +143,7 @@ export class LevelStore {
   async push(fresh: boolean): Promise<void> {
     if (!this.me) throw new Error('Connect to GitHub first.');
     const sending = this.edited.map((i) => ({ i, ...CLIMBS[i]!, text: writeClimb(this.lines(i)), base: this.drafts[CLIMBS[i]!.key]!.base }));
-    const { pull, text } = await github.push(github.LEVEL_WORK, (file) => {
+    const { pull, texts } = await github.push(github.LEVEL_WORK, (file) => {
       let out = file;
       for (const s of sending) {
         if (climbIn(out, s.key) !== s.base) throw new Error(`${s.name} has changed on GitHub since you started editing it. Reload the page to choose which one to keep.`);
@@ -144,26 +156,22 @@ export class LevelStore {
       const d = this.drafts[s.key];
       if (d) d.base = s.text;
     }
-    this.there = climbsIn(text);
-    this.checks = null;
-    this.merged = false;
-    this.pull = pull;
+    this.there = climbsIn(texts[0]!);
+    this.pushed(pull);
     this.waiting = new Set(CLIMBS.map((_, i) => i).filter((i) => this.there[i] !== this.live[i]));
     this.tidy();
   }
 
-  async check(): Promise<void> {
-    if (this.pull) this.checks = await github.checks(this.pull.sha);
-  }
-
   async merge(): Promise<void> {
     if (!this.pull) return;
-    await github.merge(this.pull);
-    this.pull = null;
-    this.checks = null;
-    this.waiting.clear();
-    this.merged = true;
-    this.live = this.there;
-    this.liveCourse = courseIn((await github.readFile(github.LEVEL_WORK, 'main')).text);
+    if (await this.land(github.LEVEL_WORK, mix)) {
+      this.waiting.clear();
+      this.live = this.there;
+      this.liveCourse = courseIn((await github.readFile(github.LAYOUT_FILE, 'main')).text);
+    } else {
+      const { pull } = this;
+      await this.load();
+      this.pull = pull;
+    }
   }
 }

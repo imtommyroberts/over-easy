@@ -5,7 +5,7 @@ import { SPRITES } from '../game/art/sprites.ts';
 import { readSprites, replaceSprite } from './format.ts';
 import type { Entry } from './format.ts';
 import * as github from './github.ts';
-import type { Checks, Person, Pull } from './github.ts';
+import type { Pull } from './github.ts';
 
 interface Draft {
   art: string;
@@ -21,18 +21,15 @@ export const parts = (id: string): { category: string; name: string; pose: strin
 };
 export const title = (id: string): string => `${parts(id).name}, ${parts(id).pose.toLowerCase()}`;
 
-export class Store {
+export class Store extends github.Desk {
   /** Until GitHub answers, the sprites this page was built with. */
   entries: Entry[] = Object.entries(SPRITES).map(([id, art]) => ({ id, art: art.replace(/^\n/, ''), note: '' }));
-  me: Person | null = null;
-  pull: Pull | null = null;
   /** Sprites the open pull request changes. */
   waiting = new Set<string>();
-  checks: Checks | null = null;
-  merged = false;
   private drafts: Record<string, Draft> = {};
 
   constructor() {
+    super();
     try {
       this.drafts = JSON.parse(localStorage.getItem(DRAFTS) ?? '{}') as Record<string, Draft>;
     } catch {
@@ -42,8 +39,8 @@ export class Store {
 
   async load(): Promise<void> {
     const pull = await github.openPull(github.SPRITE_WORK);
-    const main = readSprites((await github.readFile(github.SPRITE_WORK, 'main')).text);
-    const now = pull ? readSprites((await github.readFile(github.SPRITE_WORK, pull.branch)).text) : main;
+    const main = readSprites((await github.readFile(github.SPRITES_FILE, 'main')).text);
+    const now = pull ? readSprites((await github.readFile(github.SPRITES_FILE, pull.branch)).text) : main;
     // Before this file exists on GitHub there is nothing to learn from it.
     if (!now.length) return;
     this.entries = now;
@@ -55,11 +52,6 @@ export class Store {
     const was = new Map(main.map((e) => [e.id, e.art]));
     this.pull = pull;
     this.waiting = new Set(pull ? this.entries.filter((e) => was.get(e.id) !== e.art).map((e) => e.id) : []);
-  }
-
-  async signIn(): Promise<void> {
-    const key = github.getKey();
-    this.me = key ? await github.whoIs(key) : null;
   }
 
   entry(id: string): Entry | undefined {
@@ -105,30 +97,19 @@ export class Store {
     if (!this.me) throw new Error('Connect to GitHub first.');
     const sending = ids.map((id) => ({ id, art: this.art(id) }));
     const names = sending.length > 2 ? `${sending.length} sprites` : sending.map((s) => title(s.id)).join(' and ');
-    const { pull, text } = await github.push(github.SPRITE_WORK, (t) => sending.reduce((all, s) => replaceSprite(all, s.id, s.art), t), `Redraw ${names}`, this.me);
+    const { pull, texts } = await github.push(github.SPRITE_WORK, (t) => sending.reduce((all, s) => replaceSprite(all, s.id, s.art), t), `Redraw ${names}`, this.me);
     // Drawing may have carried on in the meantime: keep that, measured from what was sent.
     for (const s of sending) {
       const d = this.drafts[s.id];
       if (d) d.base = s.art;
     }
-    this.entries = readSprites(text);
-    this.checks = null;
-    this.merged = false;
-    this.pull = pull;
+    this.entries = readSprites(texts[0]!);
+    this.pushed(pull);
     sending.forEach((s) => this.waiting.add(s.id));
     this.tidy();
   }
 
-  async check(): Promise<void> {
-    if (this.pull) this.checks = await github.checks(this.pull.sha);
-  }
-
   async merge(): Promise<void> {
-    if (!this.pull) return;
-    await github.merge(this.pull);
-    this.pull = null;
-    this.checks = null;
-    this.waiting.clear();
-    this.merged = true;
+    if (this.pull && (await this.land(github.SPRITE_WORK))) this.waiting.clear();
   }
 }

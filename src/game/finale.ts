@@ -2,12 +2,12 @@ import { clamp } from '../engine/math.ts';
 import { BLACK, WHITE } from '../engine/palette.ts';
 import type { Surface } from '../engine/surface.ts';
 import { box, stand } from './art/art.ts';
-import { drawText, textWidth } from './art/font.ts';
+import { drawText, measure, textWidth } from './art/font.ts';
 import type { Box } from '../engine/textfield.ts';
 import { checkName, tidyName } from '../../leaderboard/names.ts';
 import type { Board, Climb, Entry, Refusal, Standings } from './board.ts';
 import { clockText } from './hud.ts';
-import { boardWords, refusals, spareNames } from './script.ts';
+import { count, lines, refused, say } from './script.ts';
 import type { Device } from './script.ts';
 import type { Controls } from './sim.ts';
 
@@ -58,12 +58,14 @@ export class Finale {
   // ------------------------------------------------------------------ what you can do
 
   private get buttons(): Button[] {
-    const again: Button = { label: 'Go again', act: this.leave };
-    const join: Button = { label: 'Add my name', act: () => this.turn('name') };
+    const again: Button = { label: say('The card at the end/Button/Play again'), act: this.leave };
+    const join: Button = { label: say('The card at the end/Button/Join the leaderboard'), act: () => this.turn('name') };
     if (!this.board) return [again];
-    if (this.page === 'stats') return [join, { label: 'Scores', act: () => this.look() }, again];
-    if (this.page === 'name') return this.busy ? [] : [{ label: 'Add', act: () => this.submit() }, { label: 'No thanks', act: () => this.turn('stats') }];
-    if (this.problem) return [{ label: 'Try again', act: () => this.look() }, again];
+    if (this.page === 'stats') return [join, { label: say('The card at the end/Button/See the leaderboard'), act: () => this.look() }, again];
+    if (this.page === 'name') {
+      return this.busy ? [] : [{ label: say('Adding your name/Button/Add'), act: () => this.submit() }, { label: say('Adding your name/Button/Go back'), act: () => this.turn('stats') }];
+    }
+    if (this.problem) return [{ label: say('The leaderboard/Button/Try again'), act: () => this.look() }, again];
     return this.added ? [again] : [join, again];
   }
 
@@ -78,7 +80,9 @@ export class Finale {
 
   /** A pad has no letters on it, so offer a name to be going on with. */
   suggest(): void {
-    if (this.page === 'name' && !this.text) this.text = spareNames[Math.floor(Math.random() * spareNames.length)]!;
+    if (this.page !== 'name' || this.text) return;
+    const names = lines('Adding your name/Suggested names');
+    this.type(names[Math.floor(Math.random() * names.length)]!);
   }
 
   /** Take what the text box says; give back what it should say. */
@@ -171,7 +175,8 @@ export class Finale {
     box(s, 'Interface/Box/Light', x - 1, y - 1, WIDTH + 2, hh + 2);
     if (open < 1) return;
     const mid = x + WIDTH / 2;
-    drawText(s, this.page === 'stats' ? 'Home' : this.page === 'name' ? 'Your name?' : boardWords.title, mid, y + 6, BLACK, { scale: 2, align: 'center' });
+    const title = say(this.page === 'stats' ? 'The card at the end/Title' : this.page === 'name' ? 'Adding your name/Title' : 'The leaderboard/Title');
+    drawText(s, title, mid, y + 6, BLACK, { scale: 2, align: 'center', room: WIDTH - 16 });
     if (this.page === 'stats') this.drawStats(s, x, y + 27);
     else if (this.page === 'name') this.drawName(s, x, y + 27, t);
     else this.drawBoard(s, x, y + 27, lines);
@@ -180,10 +185,13 @@ export class Finale {
 
   private drawStats(s: Surface, x: number, y: number): void {
     const { seconds, falls, rides } = this.climb;
-    const rows = [['Climbing', clockText(seconds)], ['Falls', String(falls)], ['Stork rides', String(rides)], ['Best climb', clockText(this.best)]] as const;
+    const rows = [
+      [say('The card at the end/Your time'), clockText(seconds)], [say('The card at the end/Your falls'), String(falls)],
+      [say('The card at the end/Your stork rides'), String(rides)], [say('The card at the end/Your best time'), clockText(this.best)],
+    ] as const;
     rows.forEach(([k, v], i) => {
       if (this.age < 0.4 + i * 0.18) return;
-      drawText(s, k, x + 12, y + i * ROW, BLACK);
+      drawText(s, k, x + 12, y + i * ROW, BLACK, { room: WIDTH - 24 - 40 });
       drawText(s, v, x + WIDTH - 12, y + i * ROW, BLACK, { align: 'right' });
     });
   }
@@ -198,17 +206,17 @@ export class Finale {
       const upTo = this.text.slice(0, this.caret ?? this.text.length);
       stand(s, 'Interface/Name box/Cursor', field.x + 6.5 + (upTo ? textWidth(upTo) + 1 : 0), field.y + 13);
     }
-    const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
-    const note = this.busy ? boardWords.adding : this.problem ? refusals[this.problem] : `${clockText(seconds)}, ${count(falls, 'fall')}, ${count(rides, 'stork ride')}`;
-    drawText(s, note, x + WIDTH / 2, y + 26, BLACK, { align: 'center' });
+    const note = this.busy ? say('Adding your name/Please wait') : this.problem ? refused(this.problem)
+      : say('Adding your name/Your climb', { time: clockText(seconds), falls: count('Falls', falls), rides: count('Stork rides', rides) });
+    drawText(s, note, x + WIDTH / 2, y + 26, BLACK, { align: 'center', room: WIDTH - 16 });
   }
 
   private drawBoard(s: Surface, x: number, y: number, lines: number): void {
-    const say = (text: string): void => drawText(s, text, x + WIDTH / 2, y + 14, BLACK, { align: 'center' });
-    if (this.problem) return say(refusals[this.problem]);
-    if (!this.standings) return say(boardWords.asking);
+    const only = (text: string): void => drawText(s, text, x + WIDTH / 2, y + 14, BLACK, { align: 'center', room: WIDTH - 16 });
+    if (this.problem) return only(refused(this.problem));
+    if (!this.standings) return only(say('The leaderboard/Please wait'));
     const { top, you } = this.standings;
-    if (!top.length) return say(boardWords.nobody);
+    if (!top.length) return only(say('The leaderboard/Empty'));
     // Anybody who is not among the best shown gets the last line to themselves.
     const rows: Entry[] = top.slice(0, lines);
     if (you && you.rank > rows.length) rows[rows.length - 1] = you;
@@ -225,7 +233,9 @@ export class Finale {
     const { buttons } = this;
     const gap = 6;
     const wide = buttons.map((b) => textWidth(b.label) + 12);
-    let x = Math.round(mid - (wide.reduce((a, w) => a + w, 0) + gap * (buttons.length - 1)) / 2);
+    const all = wide.reduce((a, w) => a + w, 0) + gap * (buttons.length - 1);
+    measure(buttons.map((b) => b.label).join('  '), all, WIDTH - 12);
+    let x = Math.round(mid - all / 2);
     buttons.forEach((b, i) => {
       const w = wide[i]!;
       const on = i === Math.min(this.pick, buttons.length - 1);
@@ -235,9 +245,9 @@ export class Finale {
       this.hits.push({ box: { x: x - gap / 2, y: y - 6, w: w + gap, h: 30 }, act: b.act });
       x += w + gap;
     });
-    const typing = this.page === 'name';
-    const hint = device === 'touch' || !buttons.length ? '' : device === 'pad' ? (buttons.length > 1 ? '\u2190 \u2192 to choose, A to pick' : 'A to pick')
-      : typing ? 'Enter to add, Esc to go back' : buttons.length > 1 ? '\u2190 \u2192 to choose, space to pick' : 'Space to go again';
-    if (hint) drawText(s, hint, mid, y + 21, WHITE, { align: 'center', edge: BLACK });
+    if (device === 'touch' || !buttons.length) return;
+    const hint = this.page === 'name' && device === 'keys' ? say('Adding your name/Which keys')
+      : say(`The card at the end/${buttons.length > 1 ? 'Choosing' : 'Only one button'}/${device === 'pad' ? 'With a gamepad' : 'On a keyboard'}`);
+    drawText(s, hint, mid, y + 21, WHITE, { align: 'center', edge: BLACK });
   }
 }

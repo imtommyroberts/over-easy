@@ -61,16 +61,26 @@ sprites, with the same key.
 The levels live in `src/game/level/layout.ts`, one piece to a line, and `things.ts` beside it says what pieces
 there are. A kind of piece added there turns up in the editor by itself.
 
+### Changing the words
+
+Everything a player can read is at https://imtommyroberts.github.io/over-easy/editor/text/ (or `/editor/text/` on
+the dev server), next to a picture of where they read it. The editor says when something is too long for its
+place or uses a letter the game has no sprite for, and keeps that edit back when you push the others. Pushing
+and merging work as they do for sprites, with the same key.
+
+The words live in `src/game/text.ts`, apart from what the birds in the climbs say, which is in `layout.ts` with
+the birds. The level editor changes those as well.
+
 ### Where things are
 
 - `src/engine/` knows nothing about eggs: indexed-colour drawing, layers, input, sound synthesis.
 - `src/game/tuning.ts` is every number that decides how it feels. Start here.
 - `src/game/level/layout.ts` is the three climbs, as text. Heights are measured up from the section floor.
 - `src/game/art/sprites.ts` is every sprite, as text. `art.ts` beside it draws them.
-- `src/editor/` is both editors: `easel.ts` is where sprites are drawn, `board.ts` where levels are arranged, `github.ts` does the pushing.
+- `src/editor/` is the three editors: `easel.ts` is where sprites are drawn, `board.ts` where levels are arranged, `text.ts` where words are written, `github.ts` does the pushing.
 - `src/game/sim.ts` is the physics: a fixed 120 steps a second, no drawing, fully deterministic.
 - `src/game/game.ts` is the running order: title, fall, owl, climb, checkpoint, stork, home.
-- `src/game/script.ts` is everything the birds say.
+- `src/game/text.ts` is every word on the screen. `script.ts` beside it picks who says which, and when.
 - `src/game/finale.ts` is the card at the end: stats, adding your name, the leaderboard.
 - `src/game/dance.ts` is the dance behind it.
 - `leaderboard/` is the service that keeps the shared scores, and the name filter. It has its own README.
