@@ -40,7 +40,7 @@ export function planSection(sim: Sim, section: number, skill: Skill, samples: nu
   for (const a of plats) {
     if (a === goal || a.kind === 'bounce') continue;
     const list: Option[] = [];
-    for (const hop of hopsFrom(a, plats, shafts)) {
+    for (const hop of hopsFrom(a, plats, shafts, level.updrafts)) {
       const o: Option = { hop, ends: new Map(), n: 0 };
       const want = hop.then >= 0 ? hop.then : hop.to;
       let hits = 0;
@@ -69,7 +69,7 @@ export function planSection(sim: Sim, section: number, skill: Skill, samples: nu
       let c = HOPELESS;
       for (const o of list) {
         let v = 0;
-        for (const [on, e] of o.ends) v += (e.time + e.n * (cost.get(on) ?? HOPELESS)) / o.n;
+        for (const [on, e] of o.ends) v += (e.time + e.n * (cost.get(on) ?? (level.plats[on] && level.plats[on]!.y < sec.top ? 0 : HOPELESS))) / o.n;
         if (v < c) {
           c = v;
           best.set(id, o);

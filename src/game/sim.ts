@@ -1,7 +1,7 @@
 import { approach, clamp, mod, smoothstep, TAU } from '../engine/math.ts';
-import type { Level, Path, Plat, Wind } from './level/types.ts';
+import type { Beat, Hazard, Level, Path, Plat, Wind } from './level/types.ts';
 import { FIELD } from './level/types.ts';
-import { BODY, CRUMBLE, DT, FALL, JUMP, KICK, RUN, SECTION_SECONDS } from './tuning.ts';
+import { BEND, BODY, CRUMBLE, DT, FALL, JUMP, KICK, KNOCK, RUN, SECTION_SECONDS, UPDRAFT } from './tuning.ts';
 
 export interface Controls {
   /** -1, 0 or 1. */
@@ -20,6 +20,8 @@ export type SimEvent =
   | { kind: 'fell'; drop: number }
   | { kind: 'bounce'; x: number; y: number; plat: number }
   | { kind: 'shake' | 'crumble' | 'mend'; plat: number }
+  | { kind: 'open' | 'shut'; plat: number }
+  | { kind: 'ouch'; x: number; y: number; hazard: number }
   | { kind: 'goal'; section: number }
   | { kind: 'timeout' };
 
@@ -49,13 +51,17 @@ export interface Egg {
   /** Sideways speed borrowed from whatever we jumped off. */
   carry: number;
   stun: number;
+  /** Seconds before anything can knock the egg again. */
+  mercy: number;
+  /** Being carried up by warm air. */
+  aloft: boolean;
   stride: number;
 }
 
 const newEgg = (): Egg => ({
   x: 0, y: 0, vx: 0, vy: 0, face: 1, ground: -1, coyote: 0, buffer: 0, held: false,
   wallSide: 0, wallTime: 0, gripping: false, lock: 0, kicks: 0, kickSide: 0,
-  peak: 0, lastGround: 0, carry: 0, stun: 0, stride: 0,
+  peak: 0, lastGround: 0, carry: 0, stun: 0, mercy: 0, aloft: false, stride: 0,
 });
 
 const EPS = 0.01;
@@ -71,12 +77,26 @@ export function pathAt(p: Plat, path: Path, t: number, out: { x: number; y: numb
     out.x = path.x0 + mod(p.x - path.x0 + path.speed * t, span);
     const along = (out.x - path.x0) / span;
     out.y = p.y + Math.sin(TAU * (t / 2.6 + p.x / 97)) * path.bob - path.climb * (path.speed > 0 ? along : 1 - along);
+  } else if (path.kind === 'fall') {
+    const u = mod(t / path.period + path.phase, 1);
+    out.x = p.x + Math.sin(TAU * u * 2) * path.ax;
+    out.y = p.y + u * path.drop;
   } else {
     const u = mod(t / path.period + path.phase, 1);
     const k = u < 0.12 ? 0 : u < 0.5 ? smoothstep((u - 0.12) / 0.38) : u < 0.62 ? 1 : 1 - smoothstep((u - 0.62) / 0.38);
     out.x = p.x;
     out.y = p.y - k * path.rise;
   }
+}
+
+/** How far through its cycle a beat is, 0 to 1. It is on while this is below `on`. */
+export const beatAt = (b: Beat, t: number): number => mod(t / b.period + b.phase, 1);
+
+/** Is this hazard live at time `t`, and how far has it dropped? -1 when it is harmless. */
+export function threat(h: Hazard, t: number): number {
+  if (!h.beat) return 0;
+  const u = beatAt(h.beat, t) / h.beat.on;
+  return u >= 1 ? -1 : h.drop * u * u;
 }
 
 /** Wind speed felt at height `y` at time `t`. Gusts swell and die; there is always a lull to jump in. */
@@ -120,6 +140,8 @@ export class Sim {
   private moving: Plat[] = [];
   private springy: Plat[] = [];
   private brittle: Plat[] = [];
+  private bendy: Plat[] = [];
+  private timed: Plat[] = [];
   private spot = { x: 0, y: 0 };
 
   constructor(level: Level) {
@@ -140,12 +162,17 @@ export class Sim {
         this.moving.push(p);
         const reach = p.path.kind === 'sway' ? p.path.ay : p.path.kind === 'loop' ? p.path.bob : 0;
         top -= reach + (p.path.kind === 'lift' ? p.path.rise : p.path.kind === 'loop' ? p.path.climb : 0);
-        bottom += reach;
+        bottom += reach + (p.path.kind === 'fall' ? p.path.drop : 0);
       }
       if (p.kind === 'rope') {
         this.springy.push(p);
         bottom += p.sag + 16;
       }
+      if (p.kind === 'bend') {
+        this.bendy.push(p);
+        bottom += p.sag;
+      }
+      if (p.kind === 'timed') this.timed.push(p);
       if (p.kind === 'crumble') this.brittle.push(p);
       for (let b = Math.floor((top - 16) / BUCKET); b <= Math.floor((bottom + 24) / BUCKET); b++) {
         const list = this.buckets.get(b);
@@ -186,8 +213,9 @@ export class Sim {
   /** Height of the walkable surface of `p` under `x`, including rope sag. */
   topAt(p: Plat, x: number): number {
     const y = this.py[p.id]!;
-    if (p.kind !== 'rope') return y;
+    if (p.kind !== 'rope' && p.kind !== 'bend') return y;
     const u = clamp((x - p.x) / p.w, 0, 1);
+    if (p.kind === 'bend') return y + this.dip[p.id]! * (p.side === 'l' ? u : 1 - u) ** 1.4;
     return y + (p.sag + this.dip[p.id]!) * 4 * u * (1 - u);
   }
 
@@ -200,11 +228,17 @@ export class Sim {
       pathAt(p, p.path!, this.t, this.spot);
       const ddx = this.spot.x - this.px[p.id]!;
       // A looping flyer that just wrapped has teleported, not moved.
-      const wrapped = Math.abs(ddx) > 40;
+      const wrapped = Math.abs(ddx) > 40 || Math.abs(this.spot.y - this.py[p.id]!) > 40;
       this.dx[p.id] = wrapped ? 0 : ddx;
       this.dy[p.id] = wrapped ? 0 : this.spot.y - this.py[p.id]!;
       this.px[p.id] = this.spot.x;
       this.py[p.id] = this.spot.y;
+    }
+    for (const p of this.timed) {
+      const shut = beatAt(p.beat!, this.t) >= p.beat!.on ? 1 : 0;
+      if (shut === this.gone[p.id]) continue;
+      this.gone[p.id] = shut;
+      this.events.push({ kind: shut ? 'shut' : 'open', plat: p.id });
     }
   }
 
@@ -231,6 +265,10 @@ export class Sim {
       this.dipV[id]! += ((load - this.dip[id]!) * 420 - this.dipV[id]! * 13) * DT;
       this.dip[id]! += this.dipV[id]! * DT;
     }
+    for (const p of this.bendy) {
+      const on = this.egg.ground === p.id;
+      this.dip[p.id] = approach(this.dip[p.id]!, on ? p.sag : 0, (on ? BEND.give : BEND.back) * DT);
+    }
   }
 
   step(c: Controls): void {
@@ -245,16 +283,19 @@ export class Sim {
     if (e.ground >= 0) {
       const g = this.level.plats[e.ground]!;
       const gx = this.px[g.id]!;
-      const there = !this.gone[g.id] && e.x + this.dx[g.id]! + BODY.half > gx && e.x + this.dx[g.id]! - BODY.half < gx + g.w;
+      // A feather that has reached the bottom is back at the top: do not go with it.
+      const swept = g.path?.kind === 'fall' && this.py[g.id]! < e.y - 40;
+      const there = !swept && !this.gone[g.id] && e.x + this.dx[g.id]! + BODY.half > gx && e.x + this.dx[g.id]! - BODY.half < gx + g.w;
       if (there) {
-        this.moveX(this.dx[g.id]!);
+        this.moveX(this.dx[g.id]! + g.run * DT);
         e.y = this.topAt(g, e.x);
-        e.carry = this.dx[g.id]! / DT;
+        e.carry = this.dx[g.id]! / DT + g.run;
       } else this.leaveGround(JUMP.coyote);
     }
 
     // Intent.
     e.stun = Math.max(0, e.stun - DT);
+    e.mercy = Math.max(0, e.mercy - DT);
     e.lock = Math.max(0, e.lock - DT);
     const want = e.stun > 0 || e.lock > 0 ? 0 : x;
     if (want) e.face = want;
@@ -299,6 +340,7 @@ export class Sim {
     }
 
     // Up and down.
+    e.aloft = false;
     if (e.ground < 0) {
       e.held = e.held && holding && e.vy < 0;
       let g = JUMP.gravity;
@@ -307,9 +349,19 @@ export class Sim {
       else if (!e.held && !this.flung) g *= JUMP.release;
       const before = e.vy;
       e.vy = Math.min(e.vy + g * DT, JUMP.maxFall);
+      for (const w of this.level.updrafts) {
+        if (e.x < w.x0 || e.x > w.x1 || e.y < w.y0 || e.y > w.y1 || before < -UPDRAFT.speed) continue;
+        e.vy = approach(before, -UPDRAFT.speed, UPDRAFT.pull * DT);
+        e.aloft = true;
+        e.gripping = false;
+        // A long float is not a long fall.
+        e.peak = e.y;
+      }
       if (e.gripping && e.vy > KICK.gripSpeed) e.vy = approach(before, KICK.gripSpeed, KICK.grip * DT);
       this.moveY(((before + e.vy) / 2) * DT);
     }
+
+    this.touchHazards();
 
     // The clock starts the first time the egg leaves the floor, and only then.
     if (this.running && !this.limp) {
@@ -325,6 +377,30 @@ export class Sim {
 
   /** True while a bounce is throwing the egg upward: letting go of jump must not cut it short. */
   private flung = false;
+
+  private touchHazards(): void {
+    const e = this.egg;
+    if (e.mercy > 0 || this.limp) return;
+    for (const h of this.level.hazards) {
+      if (h.y > e.y || h.y + h.h + h.drop < e.y - BODY.height) continue;
+      const fallen = threat(h, this.t);
+      if (fallen < 0) continue;
+      const y = h.y + fallen;
+      if (e.x + BODY.half - KNOCK.trim <= h.x || e.x - BODY.half + KNOCK.trim >= h.x + h.w) continue;
+      if (e.y <= y + KNOCK.trim || e.y - BODY.height + KNOCK.trim >= y + h.h) continue;
+      const dir = h.dir || (e.x < h.x + h.w / 2 ? -1 : 1);
+      if (e.ground >= 0) this.leaveGround(0);
+      e.vx = dir * KNOCK.out;
+      e.vy = -KNOCK.up;
+      e.face = -dir;
+      e.lock = KNOCK.lock;
+      e.mercy = KNOCK.mercy;
+      e.held = e.gripping = this.flung = false;
+      e.coyote = e.buffer = e.wallTime = e.carry = 0;
+      this.events.push({ kind: 'ouch', x: e.x, y: e.y - 7, hazard: h.id });
+      return;
+    }
+  }
 
   private jump(): void {
     const e = this.egg;
@@ -557,8 +633,8 @@ export class Sim {
     this.gone.set(s.gone);
     this.dip.set(s.dip);
     this.dipV.set(s.dipV);
-    this.events.length = 0;
     this.placePlatforms();
+    this.events.length = 0;
   }
 }
 
