@@ -3,7 +3,11 @@
  * builds. `layout.ts` lists the things in each climb, one to a line, and the level editor offers
  * whatever is in here, so anything added to this file can be placed by hand straight away.
  */
+import { LAYERS } from '../art/layers.ts';
+import type { LayerKey } from '../art/layers.ts';
 import type { Builder } from './builder.ts';
+import { FIELD } from './types.ts';
+import type { DecorLayer } from './types.ts';
 
 /** One line of a layout. Heights (`h`) are measured up from the floor of the climb. */
 export interface Thing {
@@ -73,13 +77,13 @@ type Shape = (n: Record<string, number>, s: Record<string, string>) => Box;
 const strip = (below: number, above = 3): Shape => (n) => ({ x: n.x!, top: n.h! + above, w: n.w!, tall: below + above });
 
 const kinds: Kind[] = [];
-const add = (climb: number, group: Group, look: string, name: string, fields: readonly Field[], build: Build, box: Shape, extra: { foot?: (n: Record<string, number>) => number; firm?: boolean } = {}): void => {
+const add = (climb: number, group: Group, look: string, name: string, fields: readonly Field[], build: Build, box: Shape, extra: { foot?: (n: Record<string, number>, s: Record<string, string>) => number; firm?: boolean } = {}): void => {
   const { foot } = extra;
   kinds.push({
     look, name, climb, group, fields,
     build: (b, t) => build(b, t.n, t.s),
     box: (t) => box(t.n, t.s),
-    ...(foot && { foot: (t: Thing) => foot(t.n) }),
+    ...(foot && { foot: (t: Thing) => foot(t.n, t.s) }),
     firm: extra.firm ?? group === 'Ledges',
   });
 };
@@ -152,14 +156,26 @@ add(2, 'Air', 'gust', 'Gusts of wind', [H, number('tall', 'Tall', 200, 30, 1000)
 
 add(-1, 'Birds', 'bird', 'Bird with something to say', [X, H, choice('face', 'Looks', [[1, 'right'], [-1, 'left']]), choice('hat', 'Hat', [['none', 'none'], ['cap', 'cap'], ['bonnet', 'bonnet'], ['bowler', 'bowler'], ['chef', 'chef']]), words('say', 'Says', 'Nice day for it.')],
   (b, n, s) => b.bird(n.x!, n.h!, n.face!, s.hat!, s.say!), (n) => ({ x: n.x! - 7, top: n.h! + 14, w: 14, tall: 14 }), { foot: (n) => n.h! });
+/** How far outside the field a decoration may be, to lean in from the edge. */
+export const SIDE_ROOM = 60;
+const LAYER: Field = {
+  ...choice('layer', 'Layer', [
+    ['backdrop', 'Backdrop'], ['midground', 'Mid ground'], ['back', 'Gameplay, behind the egg'], ['front', 'Gameplay, in front of the egg'], ['foreground', 'Foreground'],
+  ]),
+  start: 'back',
+};
 /** The size of a decoration depends on its picture, which only whoever draws it knows. */
-add(-1, 'Decoration', 'decor', 'Decoration', [X, H, words('art', 'Sprite', 'The woods/Flower/Head'), choice('face', 'Faces', [[1, 'as drawn'], [-1, 'the other way']]), choice('layer', 'Goes', [['back', 'behind the egg'], ['front', 'in front of the egg']])],
-  (b, n, s) => b.decorate(s.art!, n.x!, n.h!, n.face! < 0, s.layer === 'front'), (n) => ({ x: n.x! - 8, top: n.h! + 16, w: 16, tall: 16 }), { foot: (n) => n.h! });
+add(-1, 'Decoration', 'decor', 'Decoration', [{ ...X, min: -SIDE_ROOM, max: FIELD + SIDE_ROOM }, { ...H, min: -SIDE_ROOM }, words('art', 'Sprite', 'The woods/Flower/Head'), choice('face', 'Faces', [[1, 'as drawn'], [-1, 'the other way']]), LAYER],
+  (b, n, s) => b.decorate(s.art!, n.x!, n.h!, n.face! < 0, s.layer as DecorLayer), (n) => ({ x: n.x! - 8, top: n.h! + 16, w: 16, tall: 16 }), // Only what is in the same layer as a ledge can be standing on it.
+  { foot: (n, s) => (s.layer === 'back' || s.layer === 'front' ? n.h! : -Infinity) });
 
 // The hollow trunk and the bell tower are part of the scenery around them, so the editor leaves them be.
 const PART = [X, H, W(14, 14, 14), number('tall', 'Tall', 200, 60, 500), SIDE];
 add(0, 'Fixed', 'bark', 'Hollow trunk', PART, (b, n, s) => b.block('bark', n.x!, n.h!, n.w!, n.tall!, side(s)), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
 add(1, 'Fixed', 'tower', 'Bell tower', PART, (b, n, s) => b.block('tower', n.x!, n.h!, n.w!, n.tall!, side(s)), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
+
+/** The layer a piece is in. Only decorations can be anywhere but with the egg. */
+export const layerOfThing = (t: Thing): LayerKey => LAYERS.find((l) => l.key === t.s.layer)?.key ?? 'gameplay';
 
 export const KINDS: ReadonlyMap<string, Kind> = new Map(kinds.map((k) => [k.look, k]));
 

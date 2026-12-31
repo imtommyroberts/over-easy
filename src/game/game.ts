@@ -9,6 +9,7 @@ import { art, bend, box, enlarged, fill, stand, turn } from './art/art.ts';
 import { CHICK, drawStork, SPARROW, STORK_STAND, STORK_X, STORK_Y } from './art/birds.ts';
 import { EGG_BOX, SHELL_BOTTOM, SHELL_TOP } from './art/egg.ts';
 import { drawText } from './art/font.ts';
+import { RATES } from './art/layers.ts';
 import type { Board } from './board.ts';
 import { Cast, VOICES } from './cast.ts';
 import { BEAT, danceStep } from './dance.ts';
@@ -20,10 +21,11 @@ import { FIELD } from './level/types.ts';
 import type { Level, Section } from './level/types.ts';
 import { MARGIN } from './level/builder.ts';
 import { PALETTES } from './palettes.ts';
+import { drawForeground } from './paint/decor.ts';
 import { drawDust } from './paint/dust.ts';
 import { drawHazard, drawUpdraft } from './paint/hazards.ts';
 import { Props } from './paint/props.ts';
-import { FAR_RATE, NEAR_RATE, paintScenery } from './paint/scenery.ts';
+import { inSlow, paintScenery } from './paint/scenery.ts';
 import type { Scenery } from './paint/scenery.ts';
 import { clockFace } from './paint/town.ts';
 import * as script from './script.ts';
@@ -98,6 +100,9 @@ type Mode = 'title' | 'plunge' | 'wake' | 'talk' | 'play' | 'cheer' | 'carry' | 
 /** Seconds after hatching. The chick needs a moment first. */
 const DANCE_AT = 1.7;
 
+/** How far the backdrop and mid ground slide sideways as the egg crosses the field, as a share of how far it is from the middle. */
+const LEAN = 0.12;
+
 const IDLE: Controls = { x: 0, jump: false, pressed: false };
 
 export class Game {
@@ -129,15 +134,17 @@ export class Game {
   private freeze = 0;
   private latched = false;
   private view = { w: 384, h: 240 };
-  private layers!: { far: Surface; near: Surface; world: Surface; front: Surface; hud: Surface };
+  private layers!: { backdrop: Surface; midground: Surface; world: Surface; front: Surface; foreground: Surface; hud: Surface };
   private eggArt = new Surface(EGG_BOX + 2, EGG_BOX + 2);
   private storkArt = new Surface(74, 72);
 
   private camY: Spring = { pos: 0, vel: 0 };
   private camX: Spring = { pos: 0, vel: 0 };
+  /** Where the egg is, as far as the other layers are concerned. The climb itself never slides. */
+  private lean: Spring = { pos: 0, vel: 0 };
   private anchor = 0;
   private shake = 0;
-  private prev = { camX: 0, camY: 0, eggX: 0, eggY: 0 };
+  private prev = { camX: 0, camY: 0, lean: 0, eggX: 0, eggY: 0 };
 
   /** Stands in for the simulated egg during scripted scenes. */
   private puppet: Egg | null = null;
@@ -188,7 +195,7 @@ export class Game {
     const sw = Math.ceil(w) + 2;
     const sh = Math.ceil(h) + 2;
     this.layers = {
-      far: new Surface(sw, sh), near: new Surface(sw, sh), world: new Surface(sw, sh), front: new Surface(sw, sh), hud: new Surface(sw, sh),
+      backdrop: new Surface(sw, sh), midground: new Surface(sw, sh), world: new Surface(sw, sh), front: new Surface(sw, sh), foreground: new Surface(sw, sh), hud: new Surface(sw, sh),
     };
     if (this.mode === 'title') this.camY.pos = this.titleCamera();
     this.camX.pos = this.wantX();
@@ -548,7 +555,7 @@ export class Game {
   // ------------------------------------------------------------------ the tick
 
   update(input: Controls): void {
-    this.prev = { camX: this.camX.pos, camY: this.camY.pos, eggX: this.egg.x, eggY: this.egg.y };
+    this.prev = { camX: this.camX.pos, camY: this.camY.pos, lean: this.lean.pos, eggX: this.egg.x, eggY: this.egg.y };
     if (this.freeze > 0) {
       this.freeze -= DT;
       this.latched ||= input.pressed;
@@ -807,6 +814,7 @@ export class Game {
     const { h } = this.view;
     const e = this.egg;
     smoothDamp(this.camX, this.wantX(), 0.25, DT);
+    smoothDamp(this.lean, this.calm ? 0 : (this.egg.x - FIELD / 2) * LEAN, 0.45, DT);
     this.shake = Math.max(0, this.shake - DT * 2.4);
 
     if (this.mode === 'title') {
@@ -848,7 +856,7 @@ export class Game {
 
   private snap(): void {
     this.anchor = this.egg.y;
-    this.prev = { camX: this.camX.pos, camY: this.camY.pos, eggX: this.egg.x, eggY: this.egg.y };
+    this.prev = { camX: this.camX.pos, camY: this.camY.pos, lean: this.lean.pos, eggX: this.egg.x, eggY: this.egg.y };
   }
 
   // ------------------------------------------------------------------ drawing
@@ -868,14 +876,21 @@ export class Game {
     const fx = ix - cx;
     const fy = iy - cy;
 
+    // How far the middle of the view is from the middle of the field, and how high it is.
+    const aside = cx + w / 2 - FIELD / 2;
+    const middle = cy + h / 2;
+    const lean = lerp(this.prev.lean, this.lean.pos, alpha);
+    /** Everything in these is where it was put when it is halfway up the screen. */
     const back = (layer: Surface, src: Surface, rate: number, empty: number): Layer => {
-      const px = MARGIN + cx * rate + (FIELD / 2 - w / 2) * (1 - rate);
-      const py = (cy - sc.top) * rate;
+      // Very wide screens show all there is, so there is nothing left to slide.
+      const most = Math.max(0, src.w / 2 - layer.w / 2);
+      const px = src.w / 2 - w / 2 + clamp(aside * rate - lean * (1 - rate), -most, most);
+      const py = inSlow(middle, sc.top, rate) - h / 2 + src.oy;
       layer.window(src, Math.floor(px), Math.floor(py), empty);
       return { s: layer, x: Math.floor(px) - px, y: Math.floor(py) - py };
     };
-    const far = back(L.far, sc.far, FAR_RATE, 0);
-    const near = back(L.near, sc.near, NEAR_RATE, CLEAR);
+    const backdrop = back(L.backdrop, sc.backdrop, RATES.backdrop, 0);
+    const midground = back(L.midground, sc.midground, RATES.midground, CLEAR);
 
     const world = L.world;
     world.window(sc.world, ix + MARGIN, iy - sc.top, CLEAR);
@@ -904,7 +919,7 @@ export class Game {
       if (g.path) ex = e.x - this.sim.px[g.id]! + Math.round(this.sim.px[g.id]!);
       ey = Math.round(g.path ? this.sim.py[g.id]! : e.y);
     }
-    const layers: Layer[] = [far, near, { s: world, x: fx, y: fy }];
+    const layers: Layer[] = [backdrop, midground, { s: world, x: fx, y: fy }];
     if (!this.chick) {
       const o = this.actor.draw(this.eggArt);
       const riding = this.stork.on && this.stork.holding;
@@ -917,6 +932,15 @@ export class Game {
     front.at(-ix, -iy);
     drawDust(front, this.dust, true);
     layers.push({ s: front, x: fx, y: fy });
+
+    const fore = L.foreground;
+    fore.clear();
+    const rate = RATES.foreground;
+    // Sideways it goes with the climb: sliding in from the edge would cover ledges.
+    const ny = middle * rate - h / 2;
+    const [kx, ky] = [ix, Math.floor(ny)];
+    const seen = drawForeground(fore, this.level, (d) => ({ x: d.x - kx, y: Math.round(d.y * rate) - ky }), this.t, this.calm, { x: ex - cx, y: ey - cy - 8 });
+    if (seen) layers.push({ s: fore, x: fx, y: ky - ny });
 
     L.hud.clear();
     L.hud.at(0, 0);

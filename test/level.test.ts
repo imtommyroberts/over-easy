@@ -5,12 +5,14 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { climbIn, courseIn, replaceClimb, replaceCourse } from '../src/editor/layoutfile.ts';
 import { tryClimb } from '../src/editor/robot.ts';
-import { Surface } from '../src/engine/surface.ts';
+import { CLEAR, Surface } from '../src/engine/surface.ts';
 import { HATS } from '../src/game/art/birds.ts';
+import { layerOf, LAYERS } from '../src/game/art/layers.ts';
 import { SPRITES } from '../src/game/art/sprites.ts';
 import { buildLevel, CLIMBS, readLayout } from '../src/game/level/index.ts';
 import { COURSE, LAYOUT } from '../src/game/level/layout.ts';
-import { isThing, KINDS, LONGEST, newThing, plain, readClimb, writeClimb, writeThing } from '../src/game/level/things.ts';
+import { isThing, KINDS, LONGEST, layerOfThing, newThing, plain, readClimb, writeClimb, writeThing } from '../src/game/level/things.ts';
+import { drawForeground, paintDecor } from '../src/game/paint/decor.ts';
 import { paintSection } from '../src/game/paint/scenery.ts';
 import { Sim } from '../src/game/sim.ts';
 
@@ -98,4 +100,38 @@ test('a gap nobody could cross is noticed', async () => {
   climbs[0] = climbs[0]!.filter((l) => !isThing(l) || l.n.h! < 900 || l.n.h! > 1100);
   const v = await tryClimb(buildLevel(climbs), 0, new AbortController().signal);
   assert.equal(v!.kind, 'stuck');
+});
+
+test('a decoration is drawn in its own layer and no other', () => {
+  const layers = ['backdrop', 'midground', 'back', 'front', 'foreground'] as const;
+  for (const layer of layers) {
+    const t = newThing('decor');
+    Object.assign(t.s, { layer, art: 'The town/Crate/Small' });
+    t.n.h = 100;
+    assert.equal(layerOfThing(t), layer === 'back' || layer === 'front' ? 'gameplay' : layer);
+    const level = buildLevel([[t], [], []]);
+    const down = ({ x, y }: { x: number; y: number }): { x: number; y: number } => ({ x, y: y + 200 });
+    const drawn = (draw: (s: Surface) => void): boolean => {
+      const s = new Surface(400, 240);
+      draw(s);
+      return s.data.some((c) => c !== CLEAR);
+    };
+    for (const other of layers) {
+      const got = drawn((s) => (other === 'foreground' ? void drawForeground(s, level, down, 0, true, null) : paintDecor(level, 0, other, s, down)));
+      assert.equal(got, other === layer, `${layer} on ${other}`);
+    }
+  }
+});
+
+test('only gameplay decorations ride on ledges', () => {
+  const { foot } = KINDS.get('decor')!;
+  const t = newThing('decor');
+  t.n.h = 50;
+  assert.equal(foot!(t), 50);
+  t.s.layer = 'foreground';
+  assert.equal(foot!(t), -Infinity);
+});
+
+test('every sprite is filed under a layer, or is not part of the picture', () => {
+  for (const id of Object.keys(SPRITES)) assert.ok(/^(Interface|Lettering)\//.test(id) ? layerOf(id) === null : LAYERS.some((l) => l.key === layerOf(id)), id);
 });

@@ -96,7 +96,7 @@ export function paintCanopy(s: Surface, sec: Section, margin: number, field: num
 }
 
 /** Distant trunks, drawn into the slow parallax layers. */
-export function paintFarForest(far: Surface, near: Surface, y0f: number, y1f: number, y0n: number, y1n: number): void {
+export function paintFarForest(far: Surface, near: Surface, y0f: number, y1f: number, y0n: number, y1n: number, ground: number): void {
   const rng = new Rng(3);
   const tree = (s: Surface, id: RepeatId, x: number, y0: number, y1: number): void => {
     // Each starts somewhere else, so that neighbours do not match.
@@ -105,6 +105,8 @@ export function paintFarForest(far: Surface, near: Surface, y0f: number, y1f: nu
   };
   for (let x = 0; x < far.w; x += rng.int(28, 56)) tree(far, rng.chance(0.55) ? 'The woods/Distant tree/Slim' : 'The woods/Distant tree/Stout', x, y0f, y1f);
   for (let x = 14; x < near.w; x += rng.int(90, 150)) tree(near, 'The woods/Distant tree/Leafy', x, y0n, y1n);
+  row(near, 'The woods/Undergrowth/Repeats sideways', 0, near.w, ground + 24);
+  fill(near, 'The woods/Undergrowth/Deep', 0, ground + 24, near.w, y1n - ground - 24);
 }
 
 /** What is there only because the level says so. */

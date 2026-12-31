@@ -5,8 +5,11 @@ import type { Level, Plat, Section } from '../level/types.ts';
 import { paintStorm } from './hazards.ts';
 
 /** Sun, streaks and soft clouds, for the slow layers. */
-export function paintFarSky(far: Surface, near: Surface, f1: number, n1: number): void {
+export function paintFarSky(far: Surface, near: Surface, f1: number, n1: number, spare: number): void {
   const rng = new Rng(90);
+  // Only tall screens see this far up.
+  const above = new Rng(91);
+  for (let y = spare; y < 0; y += above.int(16, 34)) ledge(far, 'The sky/High cloud/Short', above.int(-40, far.w - 60), y, above.int(60, 120));
   stand(far, 'The sky/Sun/Rising', 408.5, 145);
   for (let y = 24; y < f1 - 20; y += rng.int(16, 34)) {
     const x = rng.int(-40, far.w - 60);

@@ -3,8 +3,11 @@ import { PALETTES } from '../game/palettes.ts';
 import { buildLevel, CLIMBS } from '../game/level/index.ts';
 import { FIELD } from '../game/level/types.ts';
 import type { Level } from '../game/level/types.ts';
-import { isThing, KINDS, LONGEST, newThing, plain, readClimb, writeClimb } from '../game/level/things.ts';
+import { isThing, KINDS, layerOfThing, LONGEST, newThing, plain, readClimb, SIDE_ROOM, writeClimb } from '../game/level/things.ts';
 import type { Box, Field, Group, Line, Thing } from '../game/level/things.ts';
+import { REPEATS } from '../game/art/art.ts';
+import { layerOf, LAYERS } from '../game/art/layers.ts';
+import type { LayerKey } from '../game/art/layers.ts';
 import { SPRITES } from '../game/art/sprites.ts';
 import { clamp } from '../engine/math.ts';
 import { el, paint } from './paper.ts';
@@ -20,6 +23,9 @@ const REACH = { up: 40, across: 45 };
 const TRUNKS = [[128, 192], [], [158, 162]];
 /** Pictures that are pieces of the page around the game, not of the world. */
 const NOT_SCENERY = /^(Interface|Lettering|Effects)\//;
+const CATEGORIES = ['The woods', 'The town', 'The sky'];
+/** Layers being shown. Kept from one climb to the next. */
+const shown = new Set<LayerKey>(LAYERS.map((l) => l.key));
 
 interface Drag {
   /** What is moving, and where each one started. */
@@ -52,6 +58,7 @@ export class Board {
   private readonly marks = el('div', {});
   private readonly field = el('div', { class: 'field' }, this.canvas, this.marks);
   private readonly scroller = el('div', { class: 'scroller' }, this.field);
+  private readonly layers = el('div', { class: 'layers' });
   private readonly panel = el('div', { class: 'panel' });
   private zoom = 2;
   private picked = new Set<Thing>();
@@ -71,7 +78,8 @@ export class Board {
     this.lines = all[climb]!;
     this.text = writeClimb(this.lines);
     this.changed = changed;
-    this.root = el('div', { class: 'board' }, this.shelf(), this.scroller, this.panel);
+    this.root = el('div', { class: 'board' }, this.shelf(), el('div', { class: 'view' }, this.layers, this.scroller), this.panel);
+    this.offerLayers();
   }
 
   // ---------------------------------------------------------------- opening and closing
@@ -146,6 +154,30 @@ export class Board {
     return { level, from: seen.length ? seen.reduce((a, b) => (b.y > a.y ? b : a)).id : floor.id };
   }
 
+  // ---------------------------------------------------------------- layers
+
+  /** A switch for each layer. What is hidden cannot be picked either. */
+  private offerLayers(): void {
+    this.layers.replaceChildren('Layers', ...LAYERS.map(({ key, name, about }) => {
+      const b = button(name, () => {
+        if (!shown.delete(key)) shown.add(key);
+        this.picked = new Set([...this.picked].filter((t) => shown.has(layerOfThing(t))));
+        this.hover = null;
+        this.offerLayers();
+        this.draw();
+        this.describe();
+      });
+      b.title = about;
+      b.setAttribute('aria-pressed', String(shown.has(key)));
+      return b;
+    }));
+  }
+  /** Something that has just been added, or moved to another layer, should be seen. */
+  private reveal(): void {
+    for (const t of this.picked) shown.add(layerOfThing(t));
+    this.offerLayers();
+  }
+
   // ---------------------------------------------------------------- pieces to add
 
   private shelf(): HTMLElement {
@@ -155,18 +187,32 @@ export class Board {
       if (!kinds.length) continue;
       const pieces = el('div', { class: 'pieces' });
       for (const k of kinds) {
-        const b = this.piece(newThing(k.look), k.look === 'decor' ? 'Any sprite\u2026' : k.name);
-        if (k.look === 'decor') b.addEventListener('click', () => this.chooseSprite((art) => {
-          const t = newThing('decor');
-          t.s.art = art;
-          this.addInView(t);
-        }));
-        else this.offer(b, k.look);
+        if (k.look === 'decor') {
+          pieces.append(...LAYERS.map((l) => this.scenery(l.key, l.name)));
+          continue;
+        }
+        const b = this.piece(newThing(k.look), k.name);
+        this.offer(b, k.look);
         pieces.append(b);
       }
       out.append(el('h2', {}, group), pieces);
     }
     return out;
+  }
+
+  /** Adds a sprite of the player's choice to one layer. */
+  private scenery(layer: LayerKey, name: string): HTMLButtonElement {
+    const make = (art: string): Thing => {
+      const t = newThing('decor');
+      t.s.art = art;
+      if (layer !== 'gameplay') t.s.layer = layer;
+      return t;
+    };
+    const made = Object.keys(SPRITES).filter((id) => id.startsWith(`${CATEGORIES[this.climb]!}/`) && layerOf(id) === layer);
+    const sample = layer === 'gameplay' ? newThing('decor').s.art! : made.filter((id) => !(id in REPEATS)).at(-1) ?? made.at(-1);
+    const b = this.piece(make(sample ?? newThing('decor').s.art!), `${name}\u2026`);
+    b.addEventListener('click', () => this.chooseSprite((art) => this.addInView(make(art)), layer));
+    return b;
   }
 
   private piece(t: Thing, name: string): HTMLButtonElement {
@@ -207,6 +253,7 @@ export class Board {
     this.centre(t, FIELD / 2, this.height);
     this.lines.push(t);
     this.picked = new Set([t]);
+    this.reveal();
     this.commit();
   }
 
@@ -217,16 +264,24 @@ export class Board {
     this.put(t, t.n.x ?? 0, Math.round(t.n.h! + h - (b.top - b.tall / 2)));
   }
 
-  private chooseSprite(then: (id: string) => void): void {
+  private chooseSprite(then: (id: string) => void, layer: LayerKey): void {
     const box = el('dialog', { class: 'wide' });
     const inside = el('div', {});
     const ids = Object.keys(SPRITES).filter((id) => !NOT_SCENERY.test(id));
     // Those that belong in this climb first, and bits of the egg last.
-    const own = ['The woods', 'The town', 'The sky'][this.climb]!;
+    const own = CATEGORIES[this.climb]!;
     const rank = (c: string): number => (c === own ? 0 : c === 'The egg' ? 2 : 1);
-    for (const category of [...new Set(ids.map((id) => id.split('/')[0]!))].sort((a, b) => rank(a) - rank(b))) {
+    const { name: layerName } = LAYERS.find((l) => l.key === layer)!;
+    const categories = [...new Set(ids.map((id) => id.split('/')[0]!))].sort((a, b) => rank(a) - rank(b));
+    // What was made for this layer, and then everything else, since anything can go anywhere.
+    const sort = (made: boolean): { heading: string; some: string[] }[] => categories.map((c) => ({
+      heading: made ? `${c}, made for ${layer === 'gameplay' ? '' : 'the '}${layerName.toLowerCase()}` : `${c}, made for other layers`,
+      some: ids.filter((id) => id.startsWith(`${c}/`) && (layerOf(id) === layer) === made),
+    }));
+    for (const { heading, some } of [...sort(true), ...sort(false)]) {
+      if (!some.length) continue;
       const pieces = el('div', { class: 'pieces' });
-      for (const id of ids.filter((x) => x.startsWith(`${category}/`))) {
+      for (const id of some) {
         const t = newThing('decor');
         t.s.art = id;
         const [, name, pose] = id.split('/');
@@ -237,7 +292,7 @@ export class Board {
         });
         pieces.append(b);
       }
-      inside.append(el('h2', {}, category), pieces);
+      inside.append(el('h2', {}, heading), pieces);
     }
     ask(box, el('div', { class: 'actions' }, button('Cancel', () => box.close())), el('h1', {}, 'Choose a sprite'),
       el('p', { class: 'note' }, 'Decorations are only for looking at. The egg goes straight past them.'), inside);
@@ -255,7 +310,7 @@ export class Board {
     let best: Thing | null = null;
     let least = Infinity;
     for (const t of this.lines) {
-      if (!isThing(t) || KINDS.get(t.look)!.group === 'Fixed') continue;
+      if (!isThing(t) || KINDS.get(t.look)!.group === 'Fixed' || !shown.has(layerOfThing(t))) continue;
       const b = boxOf(t);
       const slack = 3;
       if (x < b.x - slack || x > b.x + b.w + slack || h > b.top + slack || h < b.top - b.tall - slack) continue;
@@ -320,6 +375,7 @@ export class Board {
         this.centre(d.main, p.x, p.h);
         this.lines.push(d.main);
         this.picked = new Set([d.main]);
+        this.reveal();
         Object.assign(d, p, { moved: true, fresh: false, moving: [{ t: d.main, x: d.main.n.x ?? 0, h: d.main.n.h! }] });
         this.describe();
       }
@@ -358,9 +414,10 @@ export class Board {
 
   /** Set where something is, within the climb. */
   private put(t: Thing, x: number, h: number): void {
-    if ('x' in t.n) t.n.x = clamp(x, 0, FIELD - (t.n.w ?? 0));
+    if (t.look === 'decor') t.n.x = clamp(x, -SIDE_ROOM, FIELD + SIDE_ROOM);
+    else if ('x' in t.n) t.n.x = clamp(x, 0, FIELD - (t.n.w ?? 0));
     // Below what it needs to stand clear of the floor, and above that, short of the finish.
-    t.n.h = clamp(h, Math.max(0, t.look in { acorn: 1, feathers: 1 } ? t.n.drop! : t.n.tall && !('force' in t.n) && t.look !== 'updraft' ? t.n.tall : 0), this.tall - 10 - (t.look === 'updraft' || t.look === 'gust' ? t.n.tall! : 0));
+    t.n.h = clamp(h, t.look === 'decor' ? -SIDE_ROOM : Math.max(0, t.look in { acorn: 1, feathers: 1 } ? t.n.drop! : t.n.tall && !('force' in t.n) && t.look !== 'updraft' ? t.n.tall : 0), this.tall - 10 - (t.look === 'updraft' || t.look === 'gust' ? t.n.tall! : 0));
   }
 
   private widen(d: Drag, by: number): void {
@@ -492,7 +549,7 @@ export class Board {
 
   private draw(): void {
     this.all[this.climb] = this.lines;
-    const s = drawClimb(this.all, this.climb);
+    const s = drawClimb(this.all, this.climb, shown);
     if (this.canvas.width !== s.w || this.canvas.height !== s.h) {
       this.canvas.width = s.w;
       this.canvas.height = s.h;
@@ -556,6 +613,8 @@ export class Board {
         el('ul', {}, ...[
           'Click a piece to pick it, and drag to move it.', 'Whatever stands on a ledge moves with it. Hold Alt to leave it behind.', 'Shift and click picks several.',
           'Arrow keys nudge by one pixel, or eight with Shift.', 'Drag a new piece in from the left, or click it.', 'The dashed box around a ledge is how far a jump from it goes.',
+          'The buttons above the climb show and hide its layers. What is hidden cannot be picked.',
+          'Things in the other layers slide past at their own speed. They are shown where they will be when that height is in the middle of the screen.',
           ...['The two walls of the hollow trunk stay where they are.', 'The two walls of the bell tower stay where they are.'].slice(this.climb, this.climb + 1),
         ].map((x) => el('li', {}, x))));
       return;
@@ -576,7 +635,7 @@ export class Board {
       return el('p', {}, `${name}, ${pose!.toLowerCase()} `, button('Change', () => this.chooseSprite((id) => {
         t.s.art = id;
         this.commit();
-      }), 'link'));
+      }, layerOfThing(t)), 'link'));
     }
     const now = number ? t.n[f.key]! : t.s[f.key]!;
     const input = f.options
@@ -585,8 +644,10 @@ export class Board {
         ? el('input', { type: 'number', min: String(f.min), max: String(f.max), step: String(f.step), value: String(now) })
         : el('textarea', { rows: 3, maxLength: LONGEST, value: String(now) });
     input.addEventListener('change', () => {
-      if (!number) t.s[f.key] = f.options ? input.value : plain(input.value);
-      else {
+      if (!number) {
+        t.s[f.key] = f.options ? input.value : plain(input.value);
+        this.reveal();
+      } else {
         const v = Number(input.value);
         if (input.value !== '' && Number.isFinite(v)) t.n[f.key] = clamp(Math.round(v / f.step) * f.step, f.min, f.max);
         this.put(t, t.n.x ?? 0, t.n.h!);
@@ -594,6 +655,6 @@ export class Board {
       }
       this.commit();
     });
-    return el('label', { class: number || f.options ? '' : 'tall' }, f.label, input);
+    return el('label', { class: number || f.options?.every(([, label]) => label.length < 12) ? '' : 'tall' }, f.label, input);
   }
 }

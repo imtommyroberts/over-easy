@@ -24,6 +24,10 @@ button[aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1p
 #account { display: flex; gap: 14px; color: var(--soft); }
 
 .shop { padding: 16px 32px 120px; max-width: 1480px; margin: 0 auto; }
+.shop .layers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 20px; color: var(--soft); }
+.shop .layers button { padding: 5px 12px; }
+.shop .layers button[aria-pressed=true] { color: var(--ink); }
+.shop .layers span { margin-left: 10px; }
 .jumps { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .shop section { margin-top: 40px; scroll-margin-top: 24px; }
 .shop section + section { margin-top: 72px; }

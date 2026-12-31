@@ -4,6 +4,7 @@ import { DIM, LINE } from '../engine/palette.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
 import { art } from '../game/art/art.ts';
 import type { SpriteId } from '../game/art/art.ts';
+import type { LayerKey } from '../game/art/layers.ts';
 import { HATS, SPARROW } from '../game/art/birds.ts';
 import { SPRITES } from '../game/art/sprites.ts';
 import { Cast } from '../game/cast.ts';
@@ -12,6 +13,7 @@ import { KINDS } from '../game/level/things.ts';
 import type { Box, Line, Thing } from '../game/level/things.ts';
 import type { Hazard, Level, Plat } from '../game/level/types.ts';
 import { FIELD } from '../game/level/types.ts';
+import { paintDecor } from '../game/paint/decor.ts';
 import { drawHazard, drawUpdraft } from '../game/paint/hazards.ts';
 import { Props } from '../game/paint/props.ts';
 import { paintSection } from '../game/paint/scenery.ts';
@@ -54,12 +56,25 @@ function drawPieces(s: Surface, level: Level, sim: Sim, climb: number): void {
   }
 }
 
-/** A whole climb. World y runs from `top` down. */
-export function drawClimb(all: readonly (readonly Line[])[], climb: number): Surface {
+/**
+ * A whole climb. World y runs from `top` down. What is in the other layers is shown where it will be when that
+ * height is in the middle of the screen. Only the layers in `shown` are drawn.
+ */
+export function drawClimb(all: readonly (readonly Line[])[], climb: number, shown: ReadonlySet<LayerKey>): Surface {
   const level = buildLevel(all);
   const sec = level.sections[climb]!;
   const h = sec.floor - sec.top + ABOVE + BELOW;
   const make = (): Surface => new Surface(FIELD + PAD * 2, h).at(PAD, ABOVE - sec.top);
+  const out = make();
+  if (shown.has('backdrop')) paintDecor(level, climb, 'backdrop', out);
+  if (shown.has('midground')) paintDecor(level, climb, 'midground', out);
+  if (shown.has('gameplay')) out.blit(drawGameplay(level, climb, make), -PAD, sec.top - ABOVE);
+  if (shown.has('foreground')) paintDecor(level, climb, 'foreground', out);
+  return out;
+}
+
+function drawGameplay(level: Level, climb: number, make: () => Surface): Surface {
+  const sec = level.sections[climb]!;
   const s = make();
   const front = make();
   paintSection(level, climb, s, front);

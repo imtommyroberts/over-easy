@@ -43,12 +43,12 @@ export function stretch(s: Surface, id: SpriteId, x: number, y: number, wider: n
 }
 
 /** The same, with each row or column nudged: for things that sway or sag. */
-export function bend(s: Surface, id: SpriteId, x: number, y: number, shift: (u: number, v: number) => { x: number; y: number }): void {
+export function bend(s: Surface, id: SpriteId, x: number, y: number, shift: (u: number, v: number) => { x: number; y: number }, flip = false): void {
   const a = art(id);
   const left = Math.round(x - a.w / 2);
   const top = Math.round(y - a.h);
   for (let j = 0; j < a.h; j++) for (let i = 0; i < a.w; i++) {
-    const c = a.data[j * a.w + i]!;
+    const c = a.data[j * a.w + (flip ? a.w - 1 - i : i)]!;
     if (c === CLEAR) continue;
     const by = shift((i + 0.5) / a.w, (j + 0.5) / a.h);
     s.set(left + i + Math.round(by.x), top + j + Math.round(by.y), c);
@@ -115,6 +115,7 @@ export type SpanId = keyof typeof SPANS;
 
 /** Drawings that are repeated to fill a space, and which way. */
 export const REPEATS = {
+  'The woods/Undergrowth/Repeats sideways': 'across', 'The woods/Undergrowth/Deep': 'both',
   'The woods/Distant tree/Slim': 'up', 'The woods/Distant tree/Stout': 'up', 'The woods/Distant tree/Leafy': 'up',
   'The woods/Thin tree/Repeats upwards': 'up', 'The woods/Great tree/Trunk': 'up',
   'The woods/Edge tree/Bark': 'up', 'The woods/Edge tree/Deep bark': 'both',
@@ -318,6 +319,14 @@ export function enlarged(s: Surface, a: Surface, x: number, y: number, z: number
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** Ordered dots: true where something that is `amount` (0-1) present should show at this pixel. */
 const dotted = (x: number, y: number, amount: number): boolean => (BAYER[mod(y, 4) * 4 + mod(x, 4)]! + 0.5) / 16 < amount;
+
+/** Thin out whatever has been drawn around (x, y), so that something behind it can be seen. */
+export function parted(s: Surface, x: number, y: number, r: number): void {
+  for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+    const d = Math.hypot(i, j) / r;
+    if (d < 1 && !dotted(i, j, (d - 0.5) * 2)) s.set(x + i, y + j, CLEAR);
+  }
+}
 
 /** A picture that is only `present` (0-1) there. `present` may differ from row to row. */
 export function faded(s: Surface, a: Surface, x: number, y: number, present: number | ((row: number) => number), flip = false): void {

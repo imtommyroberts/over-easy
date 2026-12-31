@@ -1,4 +1,6 @@
 import { sprite } from '../engine/sprite.ts';
+import { layerOf, LAYERS } from '../game/art/layers.ts';
+import type { LayerKey } from '../game/art/layers.ts';
 import { Easel } from './easel.ts';
 import { el, paint } from './paper.ts';
 import { button, Publisher } from './publish.ts';
@@ -9,6 +11,8 @@ const page = document.querySelector<HTMLElement>('#page')!;
 let easel: Easel | null = null;
 let loaded = false;
 let scrolled = 0;
+/** Only the sprites made for this layer, or all of them. */
+let only: LayerKey | null = null;
 
 const desk = new Publisher(store, {
   things: (n) => `${n} redrawn sprite${n === 1 ? '' : 's'}`,
@@ -26,7 +30,8 @@ const push = (ids: string[]): Promise<void> => desk.push(() => store.push(ids));
 function shelf(): HTMLElement {
   const main = el('main', { class: 'shop' });
   const edited = new Set(store.edited);
-  const categories = [...new Set(store.entries.map((e) => parts(e.id).category))];
+  const entries = store.entries.filter((e) => !only || layerOf(e.id) === only);
+  const categories = [...new Set(entries.map((e) => parts(e.id).category))];
   // Poses of the same thing are shown at the same size.
   const size = new Map<string, number>();
   const kin = (id: string): string => id.slice(0, id.lastIndexOf('/'));
@@ -34,12 +39,21 @@ function shelf(): HTMLElement {
     const a = store.surface(e.id);
     size.set(kin(e.id), Math.min(size.get(kin(e.id)) ?? 6, 132 / a.w, 132 / a.h));
   }
+  const layers = el('div', { class: 'layers' }, 'Layer', ...[{ key: null, name: 'All', about: '' }, ...LAYERS].map(({ key, name, about }) => {
+    const b = button(name, () => {
+      only = key;
+      show();
+    });
+    b.title = about;
+    b.setAttribute('aria-pressed', String(only === key));
+    return b;
+  }), el('span', {}, LAYERS.find((l) => l.key === only)?.about ?? ''));
   // Ways down a long page.
   const jumps = el('nav', { class: 'jumps' });
-  main.append(jumps);
+  main.append(layers, jumps);
   for (const category of categories) {
     const grid = el('div', { class: 'grid' });
-    for (const e of store.entries.filter((x) => parts(x.id).category === category)) {
+    for (const e of entries.filter((x) => parts(x.id).category === category)) {
       const { name, pose } = parts(e.id);
       const a = sprite(store.art(e.id));
       const canvas = el('canvas', { class: 'pixels' });
