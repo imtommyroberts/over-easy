@@ -28,5 +28,5 @@ DELETE FROM scores WHERE rowid = 12;
 
 Names go through the filter again here, times under a minute or shorter than their stork rides allow are
 refused, and at most 30 climbs a minute are accepted. A determined cheat can still send a believable time.
-It stores a name, a time, falls, stork rides, the date and a random id made in the player's browser, and
+It stores a name, a time, falls, stork rides, the date and a random id for the climb, and
 no addresses or accounts.

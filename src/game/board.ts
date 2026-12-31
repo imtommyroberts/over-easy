@@ -22,7 +22,7 @@ export interface Entry {
 }
 export interface Standings {
   top: Entry[];
-  /** This player's best climb, wherever it comes. */
+  /** The climb this player added last, wherever it comes. */
   you: Entry | null;
 }
 export type Refusal = 'empty' | 'rude' | 'unlikely' | 'busy' | 'away';
@@ -56,6 +56,8 @@ export class OnlineBoard implements Board {
   private url: string;
   private memory: Memory;
   private card: Card;
+  /** The climb that `card.id` stands for. */
+  private climb: Climb | null = null;
 
   constructor(url: string, memory: Memory) {
     this.url = url;
@@ -80,7 +82,9 @@ export class OnlineBoard implements Board {
   async add(raw: string, climb: Climb): Promise<Standings | Refusal> {
     const checked = checkName(raw);
     if ('problem' in checked) return checked.problem;
-    // Remember who this is before sending, so that a lost reply cannot lead to a second entry.
+    // Every climb is an entry of its own. Sending the same one again, after a lost reply, is not a new entry.
+    if (climb !== this.climb) this.card.id = newId();
+    this.climb = climb;
     this.card.name = checked.name;
     this.memory.write(JSON.stringify(this.card));
     const { seconds, falls, rides } = climb;
