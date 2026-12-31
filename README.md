@@ -41,6 +41,19 @@ Every push to `main` runs the tests and, if they pass, updates the live game a m
 - `src/game/script.ts` is everything the birds say.
 - `src/game/palettes.ts` is the colours: eight or so per section, swapped as you arrive.
 
+### What is new where
+
+Each climb gets harder in three steps, with no extra checkpoints. Every step brings in one new thing,
+a bird who explains it, and then keeps it around.
+
+| | First third | Middle | Last third |
+|---|---|---|---|
+| The woods | saplings that bend under you | brambles | jays dropping acorns |
+| The town | washing lines that run | shutters that open and close | cuckoos behind little doors |
+| The sky | warm air to ride | storm clouds | falling feathers |
+
+`level/builder.ts` has a method for each, `sim.ts` has their rules and `paint/hazards.ts` draws them.
+
 ### Is it still possible?
 
 After moving a platform, ask the robots. They play badly on purpose.

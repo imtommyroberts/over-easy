@@ -1,8 +1,8 @@
-import type { Level, Path, Plat, PlatKind, Section, Wind } from './types.ts';
+import type { Beat, Hazard, Level, Path, Plat, PlatKind, Section, Updraft, Wind } from './types.ts';
 import { FIELD } from './types.ts';
 import { JUMP } from '../tuning.ts';
 
-type Extra = Partial<Pick<Plat, 'side' | 'power' | 'sag' | 'path' | 'goal' | 'h'>>;
+type Extra = Partial<Pick<Plat, 'side' | 'power' | 'sag' | 'path' | 'goal' | 'h' | 'run' | 'beat'>>;
 
 /** Margin of world either side of the playfield, for wide windows. */
 export const MARGIN = 160;
@@ -14,6 +14,8 @@ export const MARGIN = 160;
 export class Builder {
   readonly plats: Plat[] = [];
   readonly winds: Wind[] = [];
+  readonly hazards: Hazard[] = [];
+  readonly updrafts: Updraft[] = [];
   readonly sections: Section[] = [];
   private floorY = 0;
 
@@ -32,7 +34,7 @@ export class Builder {
   private put(kind: PlatKind, x: number, h: number, w: number, look: string, extra: Extra = {}, solid = false): Plat {
     const p: Plat = {
       id: this.plats.length, kind, solid, x, y: this.floorY - h, w, h: 6, look,
-      side: '', section: this.sections.length - 1, power: 0, sag: 0, path: null, goal: -1, ...extra,
+      side: '', section: this.sections.length - 1, power: 0, sag: 0, run: 0, beat: null, path: null, goal: -1, ...extra,
     };
     this.plats.push(p);
     return p;
@@ -53,14 +55,52 @@ export class Builder {
   bouncy(look: string, x: number, h: number, w: number, rise: number, extra: Pick<Extra, 'side' | 'path'> = {}): Plat {
     return this.put('bounce', x, h, w, look, { power: Math.sqrt(2 * JUMP.gravity * rise), ...extra });
   }
-  rope(look: string, x: number, h: number, w: number, sag: number): Plat {
-    return this.put('rope', x, h, w, look, { sag });
+  /** `run` drags you sideways: the line is on a pulley. */
+  rope(look: string, x: number, h: number, w: number, sag: number, run = 0): Plat {
+    return this.put('rope', x, h, w, look, { sag, run });
+  }
+  /** Rooted at `side`; the tip droops by up to `sag` the longer you stand there. */
+  bendy(look: string, x: number, h: number, w: number, side: 'l' | 'r', sag: number): Plat {
+    return this.put('bend', x, h, w, look, { side, sag });
+  }
+  /** There for `open` seconds out of every `period`. */
+  timed(look: string, x: number, h: number, w: number, side: 'l' | 'r', open: number, period: number, phase = 0): Plat {
+    return this.put('timed', x, h, w, look, { side, beat: { period, phase, on: open / period } });
   }
   mover(look: string, x: number, h: number, w: number, path: Path): Plat {
     return this.put('mover', x, h, w, look, { path });
   }
   gust(from: number, to: number, force: number, period: number, phase = 0): void {
     this.winds.push({ y0: this.floorY - to, y1: this.floorY - from, force, period, phase });
+  }
+  private danger(look: Hazard['look'], x: number, h: number, w: number, tall: number, dir = 0, beat: Beat | null = null, drop = 0): void {
+    this.hazards.push({ id: this.hazards.length, look, section: this.sections.length - 1, x, y: this.floorY - h, w, h: tall, dir, beat, drop });
+  }
+  /** Thorns growing on top of a ledge at height `h`. */
+  bramble(x: number, h: number, w: number, dir = 0): void {
+    this.danger('bramble', x, h + 7, w, 7, dir);
+  }
+  /** Somebody at height `from` drops an acorn down onto height `to`, every `period` seconds. */
+  acorns(x: number, from: number, to: number, period: number, phase = 0): void {
+    const time = Math.sqrt((2 * (from - to)) / 620);
+    this.danger('acorn', x - 3, from, 6, 8, 0, { period, phase, on: time / period }, from - to - 8);
+  }
+  /** A cuckoo behind a little door in the wall, just above the ledge at height `h`. */
+  cuckoo(side: 'l' | 'r', wall: number, h: number, period: number, phase = 0): void {
+    const reach = 15;
+    this.danger('cuckoo', side === 'l' ? wall : wall - reach, h + 15, reach, 11, side === 'l' ? 1 : -1, { period, phase, on: 0.55 / period });
+  }
+  /** A thundercloud: a ledge that is no place to stand once every `period`. */
+  storm(x: number, h: number, w: number, period: number, phase = 0): Plat {
+    this.danger('spark', x + 1, h + 9, w - 2, 9, 0, { period, phase, on: 0.4 / period });
+    return this.ledge('storm', x, h, w);
+  }
+  /** Feathers drifting down one after another from height `from` to height `to`. */
+  feathers(x: number, from: number, to: number, count: number, period: number, ax = 5): void {
+    for (let i = 0; i < count; i++) this.mover('feather', x, from, 26, { kind: 'fall', drop: from - to, ax, period, phase: i / count });
+  }
+  updraft(x: number, w: number, from: number, to: number): void {
+    this.updrafts.push({ x0: x, x1: x + w, y0: this.floorY - to, y1: this.floorY - from });
   }
   /** The finish line of the last section. */
   finish(look: string, x: number, w: number): Plat {
@@ -69,6 +109,6 @@ export class Builder {
   }
 
   done(): Level {
-    return { plats: this.plats, winds: this.winds, sections: this.sections };
+    return { plats: this.plats, winds: this.winds, hazards: this.hazards, updrafts: this.updrafts, sections: this.sections };
   }
 }
