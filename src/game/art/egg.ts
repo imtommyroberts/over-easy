@@ -1,6 +1,9 @@
-import { clamp } from '../../engine/math.ts';
-import { BLACK, DIM, WHITE, YOLK } from '../../engine/palette.ts';
-import { outlined, Surface } from '../../engine/surface.ts';
+import { mod } from '../../engine/math.ts';
+import { BLACK, DIM, WHITE } from '../../engine/palette.ts';
+import { smooth, SMOOTH } from '../../engine/sprite.ts';
+import { CLEAR, outlined, Surface } from '../../engine/surface.ts';
+import { art, stand } from './art.ts';
+import type { SpriteId } from './art.ts';
 
 export interface EggPose {
   /** Width and height multipliers. The product stays near 1 so the egg keeps its volume. */
@@ -30,15 +33,26 @@ export const EGG_BOX = 40;
 export const EGG_X = 20;
 export const EGG_Y = 32;
 
+/** Size of the shell inside its edge: cracks and eyes are placed by it. */
 const W = 5.7;
 const H = 13;
 const LEG = 3;
 
-/** Half-width of an egg at height `v` (0 at the base, 1 at the crown). */
-function profile(v: number): number {
-  const k = v < 0.42 ? (v - 0.42) / 0.42 : (v - 0.42) / 0.58;
-  return k * k >= 1 ? 0 : Math.sqrt(1 - k * k);
+/** The shell without its black edge, which goes back on once the egg has been squashed and spun. */
+function peeled(a: Surface): Surface {
+  const s = new Surface(a.w, a.h);
+  for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) {
+    const c = a.get(x, y);
+    const edge = [a.get(x - 1, y), a.get(x + 1, y), a.get(x, y - 1), a.get(x, y + 1)].includes(CLEAR);
+    if (c !== BLACK || !edge) s.set(x, y, c);
+  }
+  return s;
 }
+
+/** A moving egg is drawn a touch narrower than the sprite, or rounding gives it a bump on one side. */
+const SLIM = 6 / W;
+
+let shell: { from: Surface; flat: Surface; big: Surface } | null = null;
 
 /** Hairlines, in shell coordinates: x in half-widths, y in heights. Kept short and clear of the face. */
 const CRACKS: readonly (readonly [number, number])[][] = [
@@ -66,18 +80,25 @@ export function drawEgg(p: EggPose): Surface {
     return [lx * cos + ly * sin, midY - lx * sin + ly * cos];
   };
 
-  legs(s, p, legRoom);
+  legs(s, p);
 
-  for (let y = -30; y < 6; y++) {
-    for (let x = -18; x < 18; x++) {
+  const from = art('The egg/Egg/Shell');
+  if (shell?.from !== from) {
+    const flat = peeled(from);
+    shell = { from, flat, big: smooth(flat) };
+  }
+  const { flat, big } = shell;
+  // At rest the sprite is copied as it is; otherwise pixels come from the smooth copy.
+  const resting = p.spin === 0 && Math.abs(p.sx - 1) < 0.04 && Math.abs(p.sy - 1) < 0.04 && Math.abs(p.lean) < 0.4;
+  if (resting) s.blit(flat, -flat.w / 2, 1 - legRoom - flat.h);
+  else for (let y = -EGG_Y; y < EGG_BOX - EGG_Y; y++) {
+    for (let x = -EGG_X; x < EGG_BOX - EGG_X; x++) {
       const dx = x + 0.5;
       const dy = y + 0.5 - midY;
       const rx = dx * cos - dy * sin;
-      const ry = dx * sin + dy * cos;
-      const v = 0.5 - ry / h;
-      if (v < 0 || v > 1) continue;
-      const half = profile(v) * w;
-      if (Math.abs(rx - p.lean * v) <= half) s.set(x, y, WHITE);
+      const v = 0.5 - (dx * sin + dy * cos) / h;
+      const c = big.get((flat.w / 2 + ((rx - p.lean * v) / p.sx) * SLIM) * SMOOTH, (flat.h - 1 - v * H) * SMOOTH);
+      if (c !== CLEAR) s.set(x, y, c);
     }
   }
 
@@ -95,82 +116,29 @@ export function drawEgg(p: EggPose): Surface {
 
   if (p.eyes !== 'none') {
     const [cx, cy] = place((p.face * 0.3) + p.gazeX * 0.16, 0.56 + p.gazeY * 0.06);
-    const ex = Math.round(cx - 0.5);
-    const ey = Math.round(cy - 0.5);
-    for (const side of [-1, 1]) {
-      const x = ex + (side < 0 ? -2 : 2);
-      if (p.eyes === 'open') s.rect(x, ey - 1, 1, 3, BLACK);
-      else if (p.eyes === 'wide') {
-        s.rect(x, ey - 2, 1, 4, BLACK);
-        s.rect(x + side, ey - 1, 1, 2, BLACK);
-      } else if (p.eyes === 'shut') s.rect(x - (side < 0 ? 1 : 0), ey + 1, 2, 1, BLACK);
-      else {
-        s.set(x - 1, ey - 1, BLACK);
-        s.set(x + 1, ey - 1, BLACK);
-        s.set(x, ey, BLACK);
-        s.set(x - 1, ey + 1, BLACK);
-        s.set(x + 1, ey + 1, BLACK);
-      }
-    }
+    stand(s, EYES[p.eyes], Math.round(cx - 0.5) + 0.5, Math.round(cy - 0.5) + 2);
   }
   return outlined(s, BLACK);
 }
 
-function legs(s: Surface, p: EggPose, room: number): void {
-  if (!room) {
-    if (p.legs === 'splat') {
-      s.rect(-9, -2, 4, 1, YOLK);
-      s.rect(5, -2, 4, 1, YOLK);
-      s.rect(-10, -3, 1, 2, YOLK);
-      s.rect(9, -3, 1, 2, YOLK);
-    }
-    return;
-  }
-  const f = p.face;
-  for (const side of [-1, 1]) {
-    const phase = p.stride + (side > 0 ? Math.PI : 0);
-    const hipX = side * 2;
-    let fx = side * 2;
-    let fy = 0;
-    if (p.legs === 'run') {
-      fx = Math.sin(phase) * 4.4;
-      fy = -Math.max(0, Math.cos(phase)) * 2.6;
-    } else if (p.legs === 'rise') {
-      fx = side * 1.6 - f * 1.6;
-      fy = side > 0 ? 1 : -0.4;
-    } else if (p.legs === 'fall') {
-      fx = side * 3.6 + Math.sin(phase * 2) * 1.2;
-      fy = -1 + Math.cos(phase * 2) * 1.2;
-    } else if (p.legs === 'grip') {
-      fx = f * 4;
-      fy = side > 0 ? -0.5 : -3.5;
-    }
-    const kx = Math.round(clamp(fx, -7, 7));
-    const ky = Math.round(fy) - 1;
-    s.line(hipX - (hipX > 0 ? 1 : 0), -room - 1, kx, ky, YOLK);
-    s.rect(f > 0 ? kx : kx - 1, ky, 2, 1, YOLK);
-  }
+const EYES = {
+  open: 'The egg/Eyes/Open', shut: 'The egg/Eyes/Shut', wide: 'The egg/Eyes/Wide', dizzy: 'The egg/Eyes/Dizzy',
+} satisfies Record<string, SpriteId>;
+
+const STEPS = [1, 2, 3, 4] as const;
+/** Both legs look the same, so a stride repeats every half turn. */
+const step = (stride: number): (typeof STEPS)[number] => STEPS[mod(Math.round((stride / Math.PI) * 4), 4)]!;
+
+function legs(s: Surface, p: EggPose): void {
+  if (p.legs === 'none') return;
+  if (p.legs === 'splat') return stand(s, 'The egg/Legs/Splat', 0, -1);
+  const id: SpriteId = p.legs === 'run' ? `The egg/Legs/Running ${step(p.stride)}`
+    : p.legs === 'fall' ? `The egg/Legs/Falling ${step(p.stride)}`
+    : p.legs === 'rise' ? 'The egg/Legs/Jumping'
+    : p.legs === 'grip' ? 'The egg/Legs/Holding on' : 'The egg/Legs/Standing';
+  stand(s, id, 0, 1, { flip: p.face < 0 });
 }
 
-/** Shell halves and the chick, for the last scene. */
-export function drawShellTop(): Surface {
-  const s = new Surface(20, 14).at(10, 12);
-  for (let y = -9; y < 0; y++) {
-    const v = 0.5 + ((-y - 0.5) / 9) * 0.5;
-    const half = profile(v) * W;
-    const jag = y === -1 ? 1 : 0;
-    for (let x = -8; x < 8; x++) if (Math.abs(x + 0.5) <= half && !(jag && x % 3 === 0)) s.set(x, y, WHITE);
-  }
-  return outlined(s, BLACK);
-}
-
-export function drawShellBottom(): Surface {
-  const s = new Surface(20, 14).at(10, 10);
-  for (let y = -7; y < 0; y++) {
-    const v = (-y - 0.5) / 13;
-    const half = profile(v) * W;
-    const jag = y === -7;
-    for (let x = -8; x < 8; x++) if (Math.abs(x + 0.5) <= half && !(jag && x % 3 !== 0)) s.set(x, y, WHITE);
-  }
-  return outlined(s, BLACK);
-}
+/** Shell halves, for the last scene. */
+export const SHELL_TOP: SpriteId = 'The egg/Broken shell/Top';
+export const SHELL_BOTTOM: SpriteId = 'The egg/Broken shell/Bottom';

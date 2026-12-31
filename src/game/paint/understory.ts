@@ -1,8 +1,9 @@
 import { Rng } from '../../engine/math.ts';
-import { DIM, FAR, FILL, LINE, MID, SKY, YOLK } from '../../engine/palette.ts';
+import { DIM, FAR, FILL, LINE, MID, SKY } from '../../engine/palette.ts';
 import { inked, Surface } from '../../engine/surface.ts';
+import { stand, stretch } from '../art/art.ts';
 import type { Plat, Section } from '../level/types.ts';
-import { foliage, grain, leaf, wander, within } from './kit.ts';
+import { foliage, grain, wander, within } from './kit.ts';
 
 const TRUNK_L = 128;
 const TRUNK_R = 192;
@@ -105,16 +106,10 @@ export function paintForestFloor(s: Surface, front: Surface, sec: Section, margi
     if (rng.chance(0.4)) t.set(x - 1, y - tall + 1, LINE);
   }
   // The owl's stump.
-  inked(s, 101, y - 10, 22, 11, (m) => {
-    for (let j = 0; j < 11; j++) m.rect(103 - Math.max(0, j - 7), y - 10 + j, 18 + Math.max(0, j - 7) * 2, 1, 0);
-  }, FILL, LINE, (t) => grain(t, rng, 103, y - 8, 18, 9, DIM, 0.8));
-  s.rect(103, y - 9, 18, 1, LINE);
+  stand(s, 'The woods/Stump/Owl perch', 112, y + 1);
   for (const [x, tall] of [[18, 9], [30, 7], [134, 8], [246, 10], [256, 7], [302, 9]] as const) {
     s.rect(x, y - tall, 1, tall, LINE);
-    s.set(x - 1, y - tall, LINE);
-    s.set(x + 1, y - tall, LINE);
-    s.set(x, y - tall - 1, LINE);
-    s.set(x, y - tall, YOLK);
+    stand(s, 'The woods/Flower/Head', x + 0.5, y - tall + 1);
   }
 }
 
@@ -198,44 +193,17 @@ export function paintHollow(s: Surface, walls: readonly Plat[], floor: Plat): vo
 }
 
 export function paintLog(s: Surface, p: Plat): void {
-  const { x, y, w, h } = p;
-  inked(s, x, y, w, h, (m) => {
-    m.rect(x + 2, y, w - 4, h, 0);
-    m.rect(x, y + 2, w, h - 4, 0);
-  }, FILL, LINE, (t) => grain(t, new Rng(9), x + 10, y + 1, w - 12, h - 2, DIM, 0.8, false));
-  s.ellipse(x + 6, y + h / 2, 6, h / 2, LINE);
-  s.ellipse(x + 6, y + h / 2, 5, h / 2 - 1, FILL);
-  s.ellipse(x + 6, y + h / 2, 3, h / 2 - 3, LINE);
-  s.ellipse(x + 6, y + h / 2, 2, h / 2 - 4, FILL);
-  s.rect(x + 6, y + 1, w - 9, 1, LINE);
-  leaf(s, x + w - 8, y - 2, 6, LINE);
-  s.rect(x + w - 8, y - 2, 1, 3, LINE);
+  stretch(s, 'The woods/Log/Fallen', p.x + p.w / 2, p.y + p.h, p.w - 42, 0);
 }
 
 export function paintStump(s: Surface, p: Plat): void {
-  const { x, y, w, h } = p;
-  const rng = new Rng(5);
-  inked(s, x - 8, y, w + 8, h, (m) => {
-    for (let j = 0; j < h; j++) {
-      const flare = Math.max(0, (j - h + 12) / 12) ** 2 * 8;
-      m.rect(x - flare, y + j, w + flare, 1, 0);
-    }
-  }, FILL, LINE, (t) => grain(t, rng, x, y + 5, w, h - 6, DIM, 0.7));
-  s.rect(x, y + 1, w, 1, LINE);
-  s.rect(x + 3, y + 4, w - 6, 1, DIM);
+  stretch(s, 'The woods/Stump/Big', p.x + p.w / 2 - 3.5, p.y + p.h, p.w - 42, 0);
 }
 
 /** A bird box nailed to a spindly tree. You stand on its lid. */
 export function paintNestbox(s: Surface, p: Plat): void {
-  const { x, y, w } = p;
-  s.rect(x + 3, y + 4, w - 6, 20, FILL);
-  s.frame(x + 3, y + 4, w - 6, 20, LINE);
-  s.disc(x + w / 2, y + 12, 4, LINE);
-  s.disc(x + w / 2, y + 12, 3, YOLK);
-  s.rect(x + w / 2 - 1, y + 18, 2, 3, LINE);
-  s.rect(x, y, w, 4, FILL);
-  s.frame(x, y, w, 4, LINE);
-  s.rect(x, y + 1, w, 1, LINE);
+  const small = p.w < 23;
+  stretch(s, small ? 'The woods/Nest box/Small' : 'The woods/Nest box/Large', p.x + p.w / 2, p.y + 24, p.w - (small ? 22 : 24), 0);
 }
 
 /** The leafy ceiling that is also the floor of the town. */

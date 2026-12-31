@@ -1,6 +1,9 @@
-import { clamp, mod, Rng, TAU } from '../../engine/math.ts';
-import { BLACK, DIM, FILL, LINE, WHITE, YOLK } from '../../engine/palette.ts';
+import { clamp, mod, Rng } from '../../engine/math.ts';
+import { BLACK, DIM, FILL, LINE, YOLK } from '../../engine/palette.ts';
+import { smooth, SMOOTH } from '../../engine/sprite.ts';
 import { CLEAR, inked, Surface } from '../../engine/surface.ts';
+import { art, bend, stand, stretch } from '../art/art.ts';
+import type { SpriteId } from '../art/art.ts';
 import { drawGoose, GOOSE_X, GOOSE_Y } from '../art/birds.ts';
 import type { Plat } from '../level/types.ts';
 import type { Sim } from '../sim.ts';
@@ -174,124 +177,50 @@ function brittleArt(s: Surface, p: Plat): void {
   }
 }
 
-function cap(s: Surface, x: number, y: number, w: number, give: number): void {
-  const cx = x + w / 2;
-  const top = y + Math.round(give * 3);
-  const half = w / 2 + give * 2;
-  const deep = 8 - Math.round(give * 2);
-  s.rect(cx - 3, top + deep, 6, y + 11 - top - deep, WHITE);
-  s.rect(cx - 4, top + deep, 1, 2, BLACK);
-  s.rect(cx + 3, top + deep, 1, 2, BLACK);
-  for (let j = 0; j < deep; j++) {
-    const k = Math.sqrt(1 - ((deep - j) / (deep + 0.6)) ** 2);
-    s.rect(cx - half * k, top + j, half * 2 * k, 1, YOLK);
-  }
-  s.rect(cx - half + 1, top + deep, half * 2 - 2, 1, WHITE);
-  s.ellipse(cx - half * 0.45, top + 4.5, 2.4, 1.6, WHITE);
-  s.ellipse(cx + 2, top + 2.6, 2.6, 1.5, WHITE);
-  s.ellipse(cx + half * 0.62, top + 5.6, 1.8, 1.3, WHITE);
+/** The drawing made for a platform `w` wide, or the nearest there is, and how much wider it has to be. */
+function sized(w: number, sizes: readonly (readonly [number, SpriteId])[]): { id: SpriteId; wider: number } {
+  const [own, id] = sizes.reduce((a, b) => (Math.abs(b[0] - w) < Math.abs(a[0] - w) ? b : a));
+  return { id, wider: w - own };
 }
 
+const CAPS = [[24, 'The woods/Mushroom/Small'], [26, 'The woods/Mushroom/Medium'], [30, 'The woods/Mushroom/Large']] as const;
+
+function cap(s: Surface, x: number, y: number, w: number, give: number): void {
+  const { id, wider } = sized(w, CAPS);
+  stretch(s, id, x + w / 2, y + 11, wider + give * 4, -give * 3);
+}
+
+const AWNINGS = [[34, 'The town/Awning/Small'], [44, 'The town/Awning/Medium'], [56, 'The town/Awning/Large']] as const;
+
 function awning(s: Surface, x: number, y: number, w: number, give: number): void {
-  const n = Math.round(w / 8);
-  for (let i = 0; i < w; i++) {
-    const u = i / (w - 1);
-    const dip = Math.round(Math.sin(u * Math.PI) * give * 5);
-    const stripe = Math.floor(u * n * 0.999);
-    const v = (u * n) % 1;
-    const scallop = Math.round(Math.sin(v * Math.PI) * 2.4);
-    const flare = Math.abs(u - 0.5) > 0.47 ? 2 : 0;
-    s.rect(x + i, y + dip + flare, 1, 9 - flare + scallop, stripe % 2 ? WHITE : YOLK);
-    s.rect(x + i, y + dip + flare, 1, 2, stripe % 2 ? WHITE : YOLK);
-    s.set(x + i, y + dip + 9 + scallop, BLACK);
-    if (v < 0.13) s.rect(x + i, y + dip + 7, 1, 2, BLACK);
-  }
-  // The pole it hangs from.
-  s.rect(x - 1, y + 2, 1, 6, LINE);
-  s.rect(x + w, y + 2, 1, 6, LINE);
+  const { id, wider } = sized(w, AWNINGS);
+  if (wider) return stretch(s, id, x + w / 2, y + 12, wider, -give * 5);
+  bend(s, id, x + w / 2, y + 12, (u) => ({ x: 0, y: Math.sin(u * Math.PI) * give * 5 }));
 }
 
 function bell(s: Surface, x: number, y: number, w: number, give: number): void {
-  const cx = x + w / 2;
-  const tilt = give * 5;
   s.rect(100, y + 6, 120, 3, DIM);
-  s.rect(cx - 2 - tilt, y + 27, 4, 6, LINE);
-  for (let j = 0; j < 28; j++) {
-    const v = j / 27;
-    const half = j < 6 ? w * 0.5 * Math.sqrt(1 - ((6 - j) / 6.6) ** 2) * 0.86 : w * (0.43 + 0.13 * Math.max(0, v - 0.62) * 2.6);
-    const o = -tilt * v;
-    s.rect(cx - half + o, y + j, half * 2, 1, BLACK);
-    s.rect(cx - half + 1 + o, y + j, half * 2 - 2, 1, j === 21 || j === 22 ? BLACK : YOLK);
-  }
-  s.rect(cx - 11, y + 5, 2, 12, WHITE);
-  s.rect(cx - 13, y + 1, 26, 1, WHITE);
+  bend(s, 'The town/Bell/Swinging', x + w / 2, y + 33, (_u, v) => ({ x: -give * 5 * Math.min(1, v * 1.2), y: 0 }));
 }
 
+const GARMENTS = [['The town/Washing/Shirt', 0, 10], ['The town/Washing/Socks', 0.5, 7], ['The town/Washing/Scarf', 0, 13], ['The town/Washing/Sheet', 0, 11]] as const;
+
 function garment(s: Surface, kind: number, x: number, y: number, swing: number): void {
-  const o = Math.round(swing);
-  s.rect(x - 4, y - 1, 1, 2, LINE);
-  s.rect(x + 3, y - 1, 1, 2, LINE);
-  if (kind === 0) {
-    // A shirt with room for wings.
-    s.rect(x - 6, y, 12, 4, WHITE);
-    s.rect(x - 4 + o, y + 4, 8, 6, WHITE);
-    s.rect(x - 1, y, 2, 1, BLACK);
-    s.rect(x + o, y + 3, 1, 1, BLACK);
-    s.rect(x + o, y + 6, 1, 1, BLACK);
-  } else if (kind === 1) {
-    for (const d of [-4, 1]) {
-      s.rect(x + d, y, 3, 6, WHITE);
-      s.rect(x + d + o, y + 5, 4, 2, WHITE);
-      s.rect(x + d, y + 1, 3, 1, YOLK);
-    }
-  } else if (kind === 2) {
-    s.rect(x - 3, y, 5, 5, YOLK);
-    s.rect(x - 3 + o, y + 5, 5, 6, YOLK);
-    s.rect(x - 3 + o, y + 9, 5, 1, WHITE);
-    s.rect(x - 3 + o, y + 11, 1, 2, YOLK);
-    s.rect(x - 1 + o, y + 11, 1, 2, YOLK);
-    s.rect(x + 1 + o, y + 11, 1, 2, YOLK);
-  } else {
-    s.rect(x - 7, y, 14, 7, WHITE);
-    s.rect(x - 7 + o, y + 7, 14, 4, WHITE);
-    for (let i = -5; i < 7; i += 4) s.rect(x + i + o, y + 8, 2, 1, BLACK);
-  }
+  const [id, dx, drop] = GARMENTS[Math.min(kind, 3)]!;
+  bend(s, id, x + dx, y + drop, (_u, v) => ({ x: v > 0.5 ? swing : 0, y: 0 }));
 }
 
 function hangingNest(s: Surface, p: Plat, x: number, y: number): void {
-  const cx = x + p.w / 2;
   const home = p.x + p.w / 2;
-  const rng = new Rng(p.id * 5);
   s.line(home, y - 72, x + 2, y, DIM);
   s.line(home, y - 72, x + p.w - 3, y, DIM);
-  inked(s, x, y, p.w, 12, (m) => {
-    for (let j = 0; j < 11; j++) {
-      const half = (p.w / 2) * Math.sqrt(1 - (j / 11.5) ** 2);
-      m.rect(cx - half, y + j, half * 2, 1, 0);
-    }
-  }, FILL, LINE, (t) => {
-    for (let i = 0; i < 12; i++) {
-      const tx = x + rng.range(2, p.w - 6);
-      const ty = y + rng.range(2, 9);
-      t.line(tx, ty, tx + rng.int(3, 6), ty + rng.int(-2, 2), rng.chance(0.4) ? LINE : DIM);
-    }
-  });
-  s.rect(x, y, p.w, 2, LINE);
-  for (const d of [3, 11, 20]) s.set(x + d, y - 1, LINE);
+  stand(s, 'The woods/Nest/Hanging', x + p.w / 2, y + 11);
 }
 
 function bucket(s: Surface, p: Plat, x: number, y: number): void {
   const cx = x + p.w / 2;
   if (p.path?.kind === 'lift') s.rect(cx, p.y - p.path.rise - 42, 1, y - (p.y - p.path.rise - 42) - 14, DIM);
-  s.line(x + 1, y, cx, y - 15, DIM);
-  s.line(x + p.w - 2, y, cx, y - 15, DIM);
-  inked(s, x, y, p.w, 15, (m) => {
-    for (let j = 0; j < 14; j++) m.rect(x + j * 0.22, y + j, p.w - j * 0.44, 1, 0);
-  }, FILL, LINE, (t) => {
-    for (let i = 5; i < p.w - 3; i += 5) t.rect(x + i, y + 2, 1, 12, DIM);
-  });
-  s.rect(x, y + 1, p.w, 1, LINE);
-  s.rect(x + 1, y + 9, p.w - 2, 1, LINE);
+  stand(s, 'The town/Bucket/On its rope', cx, y + 14);
 }
 
 function pendulum(s: Surface, p: Plat, x: number, y: number): void {
@@ -299,31 +228,24 @@ function pendulum(s: Surface, p: Plat, x: number, y: number): void {
   const home = p.x + p.w / 2;
   s.line(home, y - 96, cx, y, DIM);
   s.line(home + 1, y - 96, cx + 1, y, DIM);
-  s.disc(cx, y + 12, 10.5, LINE);
-  s.disc(cx, y + 12, 9.5, YOLK);
-  s.disc(cx, y + 12, 6, FILL);
-  s.disc(cx, y + 12, 4.5, YOLK);
-  s.rect(x, y, p.w, 4, FILL);
-  s.frame(x, y, p.w, 4, LINE);
-  s.rect(x, y + 1, p.w, 1, LINE);
+  stand(s, 'The town/Pendulum/Bob', cx, y + 22);
 }
 
+let wheel: Surface | null = null;
+
 function gear(s: Surface, x: number, y: number, w: number, t: number): void {
-  const cx = x + w / 2;
-  const cy = y + 16;
-  const spin = t * 1.1;
-  for (let i = 0; i < 9; i++) {
-    const a = spin + (i / 9) * TAU;
-    s.disc(cx + Math.cos(a) * 12, cy + Math.sin(a) * 12, 2.6, LINE);
+  // Turned about its middle, taking pixels from a smoother copy.
+  const flat = art('The town/Gear/Wheel');
+  wheel ??= smooth(flat);
+  const cos = Math.cos(-t * 1.1);
+  const sin = Math.sin(-t * 1.1);
+  const reach = Math.ceil(Math.hypot(flat.w, flat.h) / 2);
+  for (let j = -reach; j < reach; j++) for (let i = -reach; i < reach; i++) {
+    const u = (i + 0.5) * cos - (j + 0.5) * sin;
+    const v = (i + 0.5) * sin + (j + 0.5) * cos;
+    const c = wheel.get((flat.w / 2 + u) * SMOOTH, (flat.h / 2 + v) * SMOOTH);
+    if (c !== CLEAR) s.set(x + w / 2 + i, y + 16 + j, c);
   }
-  s.disc(cx, cy, 11.5, LINE);
-  s.disc(cx, cy, 10.5, FILL);
-  for (let i = 0; i < 3; i++) {
-    const a = spin + (i / 3) * Math.PI;
-    s.line(cx + Math.cos(a) * 9, cy + Math.sin(a) * 9, cx - Math.cos(a) * 9, cy - Math.sin(a) * 9, DIM);
-  }
-  s.disc(cx, cy, 3.5, LINE);
-  s.disc(cx, cy, 2, YOLK);
   s.rect(x, y, w, 4, FILL);
   s.frame(x, y, w, 4, LINE);
   s.rect(x, y + 1, w, 1, LINE);
@@ -339,45 +261,19 @@ function kite(s: Surface, p: Plat, x: number, y: number, t: number): void {
     if (i % 4 < 3) s.line(lx, y + 19 + i, nx, y + 20 + i, DIM);
     lx = nx;
   }
-  for (const [oy, h] of [[0, 7], [12, 7]] as const) {
-    for (let i = 0; i < w; i++) s.rect(x + i, y + oy, 1, h, Math.floor(i / 7) % 2 ? WHITE : YOLK);
-    s.frame(x, y + oy, w, h, BLACK);
-  }
-  for (const i of [0, Math.round(w / 3), Math.round((w * 2) / 3) - 1, w - 1]) s.rect(x + i, y + 7, 1, 5, BLACK);
-  s.rect(x, y, w, 2, LINE);
+  stretch(s, 'The sky/Kite/Flying', cx, y + 19, w - 26, 0);
 }
 
 function basket(s: Surface, x: number, y: number, w: number): void {
-  inked(s, x, y, w, 15, (m) => {
-    m.rect(x, y, w, 12, 0);
-    m.rect(x + 2, y + 12, w - 4, 2, 0);
-  }, FILL, LINE, (t) => {
-    for (let j = 3; j < 13; j += 3) for (let i = (j % 2) * 2 + 2; i < w - 3; i += 5) t.rect(x + i, y + j, 3, 1, LINE);
-  });
-  s.rect(x, y, w, 2, LINE);
+  stand(s, 'The sky/Balloon/Basket', x + w / 2, y + 14);
 }
 
 function balloon(s: Surface, x: number, y: number, w: number, give: number): void {
   const cx = x + w / 2;
   const squash = give * 4;
   const ry = 38;
-  const rx = 31 + squash * 0.5;
   const top = y + squash;
   const by = y + 110; // the basket hangs this far below, see the level
   for (const d of [-13, -5, 5, 12]) s.line(cx + d * 1.1, top + ry * 1.75, cx + d, by, LINE);
-  for (let j = 0; j < ry * 2; j++) {
-    const v = (j + 0.5) / (ry * 2);
-    const flat = v < 0.5 ? 1 - (1 - v * 2) ** 2.6 : 1 - ((v - 0.5) * 2) ** 2.1 * 0.8;
-    const half = rx * Math.sqrt(Math.max(0, flat));
-    const yy = top + j;
-    if (half < 1) continue;
-    s.rect(cx - half - 1, yy, half * 2 + 2, 1, BLACK);
-    if (j < 1) continue;
-    for (let i = -Math.floor(half); i < half; i++) {
-      const band = Math.floor((Math.asin(clamp(i / half, -1, 1)) / Math.PI + 0.5) * 7 * 0.999);
-      s.set(cx + i, yy, band % 2 ? WHITE : YOLK);
-    }
-  }
-  s.rect(cx - 15, top + ry * 2 - 1, 30, 4, BLACK);
-  s.rect(cx - 14, top + ry * 2, 28, 2, WHITE);
+  stretch(s, 'The sky/Balloon/Envelope', cx, top + 79, squash, 0);
 }

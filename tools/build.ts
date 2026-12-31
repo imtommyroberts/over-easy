@@ -1,5 +1,6 @@
 /**
  * Bundles the game into one HTML file with no dependencies: double-click it, email it, host it.
+ * The sprite editor gets a file of its own.
  * Each module becomes a function that returns its exports, in dependency order. Names and layout
  * are left alone, so the output is still readable.
  */
@@ -8,9 +9,9 @@ import { stripTypeScriptTypes } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
-const done = new Map<string, string>();
-const open = new Set<string>();
-const order: string[] = [];
+let done = new Map<string, string>();
+let open = new Set<string>();
+let order: string[] = [];
 
 function visit(file: string): string {
   const id = relative(join(root, 'src'), file);
@@ -42,9 +43,17 @@ function visit(file: string): string {
   return id;
 }
 
-visit(join(root, 'src/main.ts'));
-const script = `const $ = {};\n${order.map((id) => done.get(id)).join('\n')}`.replaceAll('</script', '<\\/script');
-const page = readFileSync(join(root, 'index.html'), 'utf8').replace(/<script type="module" src="[^"]*"><\/script>/, () => `<script type="module">\n${script}</script>`);
-mkdirSync(join(root, 'dist'), { recursive: true });
-writeFileSync(join(root, 'dist/index.html'), page);
-console.log(`dist/index.html  ${order.length} modules  ${(page.length / 1024).toFixed(0)} KB`);
+function bundle(entry: string, html: string): void {
+  done = new Map();
+  open = new Set();
+  order = [];
+  visit(join(root, entry));
+  const script = `const $ = {};\n${order.map((id) => done.get(id)).join('\n')}`.replaceAll('</script', '<\\/script');
+  const page = readFileSync(join(root, html), 'utf8').replace(/<script type="module" src="[^"]*"><\/script>/, () => `<script type="module">\n${script}</script>`);
+  mkdirSync(dirname(join(root, 'dist', html)), { recursive: true });
+  writeFileSync(join(root, 'dist', html), page);
+  console.log(`dist/${html}  ${order.length} modules  ${(page.length / 1024).toFixed(0)} KB`);
+}
+
+bundle('src/main.ts', 'index.html');
+bundle('src/editor/main.ts', 'editor/index.html');

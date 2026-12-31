@@ -1,8 +1,8 @@
 import { drawText, textWidth } from '../engine/font.ts';
 import { clamp, easeOut, lerp } from '../engine/math.ts';
 import { BLACK, DIM, WHITE, YOLK } from '../engine/palette.ts';
-import { sprite } from '../engine/sprite.ts';
-import { CLEAR, outlined, Surface } from '../engine/surface.ts';
+import type { Surface } from '../engine/surface.ts';
+import { art, stand } from './art/art.ts';
 import type { Level } from './level/types.ts';
 import { SECTION_SECONDS } from './tuning.ts';
 
@@ -43,10 +43,7 @@ export function drawRail(s: Surface, viewW: number, viewH: number, level: Level,
     s.rect(x, y + seg - h, 2, h, WHITE);
     if (i === section) {
       const my = Math.round(lerp(y + seg, y, u));
-      s.rect(x - 2, my - 4, 6, 7, BLACK);
-      s.rect(x - 3, my - 3, 8, 5, BLACK);
-      s.rect(x - 1, my - 3, 4, 5, WHITE);
-      s.rect(x - 2, my - 2, 6, 3, WHITE);
+      stand(s, 'Interface/Height marker/Egg', x + 1, my + 3);
     }
   });
 }
@@ -67,106 +64,11 @@ export function drawAreaName(s: Surface, viewW: number, name: string, index: num
   drawText(s, name.slice(0, Math.floor((age - 0.25) * 32)), cx - w / 2, y + 14, WHITE, { scale: 2 });
 }
 
-/** Fat rounded letters made by dragging a disc along a path, like piping icing. */
-const STROKES: Record<string, number[][]> = {
-  V: [[3, 3, 15, 30, 27, 3]],
-  E: [[26, 3, 4, 3, 4, 30, 26, 30], [4, 16, 21, 16]],
-  R: [[4, 30, 4, 3, 17, 3, 23, 5, 25, 10, 23, 15, 17, 17, 4, 17], [14, 17, 26, 30]],
-  A: [[3, 30, 15, 3, 27, 30], [8, 22, 22, 22]],
-  S: [[25, 6, 19, 3, 11, 3, 5, 6, 4, 11, 8, 15, 21, 18, 26, 22, 25, 27, 19, 30, 10, 30, 4, 27]],
-  Y: [[3, 3, 15, 17, 27, 3], [15, 17, 15, 30]],
-};
-
-function letter(ch: string): Surface {
-  const s = new Surface(40, 42).at(5, 5);
-  for (const path of STROKES[ch]!) {
-    for (let i = 0; i + 3 < path.length; i += 2) {
-      const [ax, ay, bx, by] = [path[i]!, path[i + 1]!, path[i + 2]!, path[i + 3]!];
-      const n = Math.ceil(Math.hypot(bx - ax, by - ay));
-      for (let k = 0; k <= n; k++) s.disc(ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n, 4.4, WHITE);
-    }
-  }
-  if (ch === 'A') s.poly([15, 11, 19, 19, 11, 19], CLEAR);
-  return s;
-}
-
-/** The O is a fried egg. */
-function friedEgg(): Surface {
-  const s = new Surface(46, 44).at(7, 6);
-  for (const [x, y, r] of [[15, 16, 14], [26, 10, 8], [27, 22, 9], [6, 24, 8], [5, 9, 7], [16, 29, 7]] as const) s.disc(x, y, r, WHITE);
-  s.disc(16, 16, 8, YOLK);
-  s.rect(11, 12, 2, 5, WHITE);
-  s.rect(13, 10, 3, 2, WHITE);
-  return s;
-}
-
-let logo: Surface | null = null;
-
-export function titleLogo(): Surface {
-  if (logo) return logo;
-  const flat = new Surface(170, 92);
-  const row = (word: string, y: number, x: number): void => {
-    for (const ch of word) {
-      const g = ch === 'O' ? friedEgg() : letter(ch);
-      flat.blit(g, x, y - (ch === 'O' ? 1 : 0));
-      x += ch === 'O' ? 41 : 36;
-    }
-  };
-  row('OVER', 2, 4);
-  row('EASY', 43, 12);
-  const fat = outlined(outlined(flat, BLACK, true), BLACK);
-  const out = new Surface(fat.w, fat.h + 3);
-  out.blit(fat, 0, 3, { solid: BLACK });
-  out.blit(fat, 0, 0);
-  logo = out;
-  return out;
-}
-
 const ICONS = {
-  pause: sprite(`
-    ooo..ooo
-    ooo..ooo
-    ooo..ooo
-    ooo..ooo
-    ooo..ooo
-    ooo..ooo
-    ooo..ooo
-    ooo..ooo
-    ooo..ooo
-    ooo..ooo`),
-  resume: sprite(`
-    oo......
-    oooo....
-    ooooo...
-    ooooooo.
-    oooooooo
-    oooooooo
-    ooooooo.
-    ooooo...
-    oooo....
-    oo......`),
-  loud: sprite(`
-    ....oo...o..
-    ...ooo....o.
-    oooooo..o..o
-    oooooo...o.o
-    oooooo...o.o
-    oooooo...o.o
-    oooooo...o.o
-    oooooo..o..o
-    ...ooo....o.
-    ....oo...o..`),
-  muted: sprite(`
-    ....oo......
-    ...ooo......
-    oooooo......
-    oooooo.o...o
-    oooooo..o.o.
-    oooooo...o..
-    oooooo..o.o.
-    oooooo.o...o
-    ...ooo......
-    ....oo......`),
+  pause: art('Interface/Buttons/Pause'),
+  resume: art('Interface/Buttons/Resume'),
+  loud: art('Interface/Buttons/Sound on'),
+  muted: art('Interface/Buttons/Sound off'),
 };
 
 export type CornerButton = 'pause' | 'mute';

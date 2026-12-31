@@ -224,7 +224,7 @@ export class Cast {
       const beat = t % 3.4;
       const hit = beat < 0.7 && (beat / 0.1) % 1 < 0.5;
       const a = WOODPECKER[hit ? 1 : 0]!;
-      s.blit(a, this.pecker.x + 1, this.pecker.y - a.h, { flip: true });
+      s.blit(a, this.pecker.x + (hit ? 7 : 6) - a.w / 2, this.pecker.y - a.h, { flip: true });
     }
 
     for (const b of this.town) {

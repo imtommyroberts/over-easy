@@ -6,14 +6,15 @@ import type { Palette } from '../engine/palette.ts';
 import { Particles } from '../engine/particles.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
 import { drawText } from '../engine/font.ts';
+import { art, stand } from './art/art.ts';
 import { CHICK, drawStork, SPARROW, STORK_STAND, STORK_X, STORK_Y } from './art/birds.ts';
-import { drawShellBottom, drawShellTop, EGG_BOX } from './art/egg.ts';
+import { EGG_BOX, SHELL_BOTTOM, SHELL_TOP } from './art/egg.ts';
 import type { Board } from './board.ts';
 import { Cast, VOICES } from './cast.ts';
 import { BEAT, danceStep } from './dance.ts';
 import { EggActor } from './eggactor.ts';
 import { Finale } from './finale.ts';
-import { clockText, drawAreaName, drawClock, drawCornerButtons, drawRail, drawThumbs, titleLogo } from './hud.ts';
+import { clockText, drawAreaName, drawClock, drawCornerButtons, drawRail, drawThumbs } from './hud.ts';
 import { buildLevel } from './level/index.ts';
 import { FIELD } from './level/types.ts';
 import type { Level, Section } from './level/types.ts';
@@ -928,25 +929,9 @@ export class Game {
 
   private drawStorkLayer(cx: number, cy: number): Layer {
     const st = this.stork;
-    const art = drawStork(st.flap);
-    if (st.holding) {
-      const s = art.at(STORK_X, STORK_Y);
-      for (let j = 0; j < 12; j++) {
-        const half = 10.5 * Math.sqrt(1 - (j / 12.5) ** 2);
-        s.rect(16 - half - 1, 12 + j, half * 2 + 2, 1, BLACK);
-        s.rect(16 - half, 12 + j, half * 2, 1, WHITE);
-      }
-      s.rect(9, 23, 14, 1, BLACK);
-      for (const d of [-1, 1]) {
-        s.line(16, -4, 16 + d * 10, 12, BLACK, 3);
-        s.line(16, -4, 16 + d * 10, 12, WHITE);
-      }
-      s.rect(14, -6, 4, 3, WHITE);
-      s.line(13, 15, 16, 20, BLACK);
-      s.line(20, 14, 18, 19, BLACK);
-    }
+    const bird = drawStork(st.flap, st.holding);
     this.storkArt.clear();
-    this.storkArt.blit(art, 0, 0, { flip: st.dir < 0 });
+    this.storkArt.blit(bird, 0, 0, { flip: st.dir < 0 });
     const ox = st.dir > 0 ? STORK_X : 74 - STORK_X;
     return { s: this.storkArt, x: st.x - ox - cx, y: st.y - STORK_Y - cy };
   }
@@ -992,23 +977,21 @@ export class Game {
     }
     if (!this.chick) return;
     const h = this.hatch.t - 1.95;
-    const bottom = drawShellBottom();
     const out = h - DANCE_AT;
     if (out < 0) {
       // Delighted, but still wearing half an egg.
       const c = (this.t * 3) % 2 < 1 || h < 1.2 ? CHICK.cheer : CHICK.idle;
       s.blit(c, p.x - c.w / 2, y - c.h - Math.abs(Math.sin(h * 6)) * 5 - 1);
-      s.blit(bottom, p.x - 11, y - 11);
+      stand(s, SHELL_BOTTOM, p.x, y + 1);
     } else {
       // One hop kicks the shell away, and then there is dancing.
       const u = clamp(out / 0.45, 0, 1);
       const d = u < 1 ? { x: danceStep((this.t - this.tuneAt) / BEAT, this.calm).x, hop: 4 * u * (1 - u) * 12, pose: 'cheer' as const, flip: false } : danceStep((this.t - this.tuneAt) / BEAT, this.calm);
       const c = CHICK[d.pose];
-      if (out < 2) s.blit(bottom, p.x - 11 - out * 46, y - 11 - out * 84 + out * out * 150);
+      if (out < 2) stand(s, SHELL_BOTTOM, p.x - out * 46, y + 1 - out * 84 + out * out * 150);
       s.blit(c, p.x + d.x * u - c.w / 2, y - c.h - d.hop - 2, { flip: d.flip });
     }
-    const top = drawShellTop();
-    if (h < 1.6) s.blit(top, p.x - 11 - h * 38, y - 26 - h * 70 + h * h * 90);
+    if (h < 1.6) stand(s, SHELL_TOP, p.x + 0.5 - h * 38, y - 12 - h * 70 + h * h * 90);
   }
 
   private drawHud(s: Surface, cx: number, cy: number): void {
@@ -1049,7 +1032,7 @@ export class Game {
 
   private drawTitle(s: Surface): void {
     const { w, h } = this.view;
-    const logo = titleLogo();
+    const logo = art('Interface/Title/Logo');
     const bob = Math.round(Math.sin(this.t * 1.6) * 1.5);
     const y = Math.max(8, Math.round(h * 0.2 - logo.h / 2 + 10)) + bob;
     s.blit(logo, w / 2 - logo.w / 2, y);
