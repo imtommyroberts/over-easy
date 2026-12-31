@@ -23,8 +23,12 @@ Everything else was the first agent's choice and is open to change: the title, t
 ## Sprites
 
 - The owner redraws sprites at `/editor/` on the live site, which rewrites `src/game/art/sprites.ts` and opens a pull request from a `sprites-` branch. Fetch `main` before touching that file, and never overwrite a sprite they have redrawn unless asked.
-- Anything with a fixed shape (a character, prop, icon) goes in `sprites.ts` as `Category/Name/Pose` and is drawn with `stand`, `stretch` or `bend` from `art.ts`. Then it appears in the editor by itself. Do not draw such things with `rect` and `disc`.
-- Clouds, branches and crumbling ledges are sprites too. `ledge` lengthens or shortens them in the middle to suit the platform; `LEDGES` says how wide each was drawn and where its surface is. Still drawn in code: walls, buildings, trunks and the trees behind, plain ledges, wires and lettering.
+- The owner's rule: all the art is pixel art they can edit, including anything added later. So every picture is an entry in `sprites.ts` named `Category/Name/Pose`, and then it is in the editor by itself. `Surface` has no lines or circles on purpose. `test/sprites.test.ts` fails when something outside `src/game/art/` draws by hand, or when nothing uses a sprite.
+- `art.ts` has the ways to place them: `stand`, `stretch`, `bend` and `turn` for things, `ledge` for things of several widths, `fill`, `column`, `row` and `strand` for things that repeat, `box` for panels. The last three groups need an entry in `LEDGES` or `SPANS`, `REPEATS` or `BOXES`, which the editor's preview also reads.
+- Ledges are cut or lengthened near the middle to suit the platform. Repeating pieces need matching edges.
+- Letters are sprites (`font.ts` finds them). Particles take their shape from a sprite and their colour from the game. Fading, squashing, spinning and colour changes are done by code.
+- Random looks in `paint/` go through `looksOf` in `kit.ts`. Painters place everything from the platforms, and must cope with any of them missing.
+- GitHub will not send the editor a file over 1 MB, and `sprites.ts` is about 0.4 MB.
 - Sprites are placed by the middle of their bottom edge and the editor can make them bigger, so do not rely on their size.
 - The editor holds the owner's GitHub key in the browser's storage. Its page may only talk to `api.github.com` (see the policy in `editor/index.html`). Never put a key in the repo.
 

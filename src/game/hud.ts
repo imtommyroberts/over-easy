@@ -1,8 +1,8 @@
-import { drawText, textWidth } from '../engine/font.ts';
 import { clamp, easeOut, lerp } from '../engine/math.ts';
-import { BLACK, DIM, WHITE, YOLK } from '../engine/palette.ts';
+import { WHITE, YOLK } from '../engine/palette.ts';
 import type { Surface } from '../engine/surface.ts';
-import { art, stand } from './art/art.ts';
+import { art, box, part, stand } from './art/art.ts';
+import { drawText, textWidth } from './art/font.ts';
 import type { Level } from './level/types.ts';
 import { SECTION_SECONDS } from './tuning.ts';
 
@@ -18,12 +18,13 @@ export function drawClock(s: Surface, viewW: number, seconds: number, running: b
   const cx = Math.round(viewW / 2);
   const y = 6 + (beat > 0.5 ? 1 : 0);
   const c = low ? YOLK : WHITE;
-  s.slab(cx - 25, y - 1, 50, 28, WHITE, 2);
-  s.slab(cx - 24, y, 48, 26, BLACK, 2);
+  box(s, 'Interface/Box/Dark', cx - 25, y - 1, 50, 28);
   // Blinks until you set off.
   if (running || t % 1 > 0.35 || seconds < SECTION_SECONDS) drawText(s, clockText(seconds), cx, y + 3, c, { scale: 2, align: 'center' });
-  s.rect(cx - 19, y + 21, 38, 2, DIM);
-  s.rect(cx - 19, y + 21, Math.round((38 * clamp(seconds, 0, SECTION_SECONDS)) / SECTION_SECONDS), 2, c);
+  const used = art('Interface/Time bar/Used up');
+  const left = low ? 'Interface/Time bar/Nearly gone' : 'Interface/Time bar/Left';
+  s.blit(used, cx - used.w / 2, y + 23 - used.h);
+  part(s, left, cx - art(left).w / 2, y + 23 - art(left).h, Math.round((art(left).w * clamp(seconds, 0, SECTION_SECONDS)) / SECTION_SECONDS), art(left).h);
 }
 
 /** How far up you are, as three stacked climbs and one small egg. */
@@ -36,11 +37,11 @@ export function drawRail(s: Surface, viewW: number, viewH: number, level: Level,
   level.sections.forEach((sec, i) => {
     const y = bottom - i * (seg + gap) - seg;
     const u = clamp((sec.floor - eggY) / (sec.floor - sec.top), 0, 1);
-    s.rect(x - 1, y - 1, 4, seg + 2, BLACK);
-    s.rect(x, y, 2, seg, DIM);
+    stand(s, 'Interface/Height bar/To climb', x + 1, y + seg + 1);
     const done = i < section ? 1 : i === section ? u : 0;
     const h = Math.round(seg * done);
-    s.rect(x, y + seg - h, 2, h, WHITE);
+    const full = art('Interface/Height bar/Climbed');
+    part(s, 'Interface/Height bar/Climbed', x + 1 - full.w / 2, y + seg - full.h, full.w, h);
     if (i === section) {
       const my = Math.round(lerp(y + seg, y, u));
       stand(s, 'Interface/Height marker/Egg', x + 1, my + 3);
@@ -57,8 +58,7 @@ export function drawAreaName(s: Surface, viewW: number, name: string, index: num
   const half = Math.round((w / 2 + 9) * open);
   if (half < 4) return;
   const y = 38;
-  s.slab(cx - half - 1, y - 1, half * 2 + 2, 36, WHITE, 2);
-  s.slab(cx - half, y, half * 2, 34, BLACK, 2);
+  box(s, 'Interface/Box/Dark', cx - half - 1, y - 1, half * 2 + 2, 36);
   if (open < 1) return;
   drawText(s, `${index + 1} of 3`, cx, y + 4, YOLK, { align: 'center' });
   drawText(s, name.slice(0, Math.floor((age - 0.25) * 32)), cx - w / 2, y + 14, WHITE, { scale: 2 });
@@ -89,8 +89,7 @@ export function cornerButtonAt(viewW: number, x: number, y: number, canPause: bo
 export function drawCornerButtons(s: Surface, viewW: number, canPause: boolean, paused: boolean, muted: boolean): void {
   const button = (slot: number, icon: Surface): void => {
     const x = Math.round(viewW) - INSET - BUTTON - slot * (BUTTON + 6);
-    s.slab(x - 1, INSET - 2, BUTTON + 2, BUTTON + 2, WHITE, 2);
-    s.slab(x, INSET - 1, BUTTON, BUTTON, BLACK, 2);
+    box(s, 'Interface/Box/Dark', x - 1, INSET - 2, BUTTON + 2, BUTTON + 2);
     s.blit(icon, x + (BUTTON - icon.w) / 2, INSET - 1 + (BUTTON - icon.h) / 2);
   };
   button(0, muted ? ICONS.muted : ICONS.loud);
@@ -104,9 +103,7 @@ export const THUMB_SPLIT = 47;
 export function drawThumbs(s: Surface, viewW: number, viewH: number, down: { left: boolean; right: boolean; jump: boolean }): void {
   const y = Math.round(viewH) - 44;
   const button = (x: number, on: boolean, glyph: string): void => {
-    s.slab(x - 1, y - 1, 36, 34, BLACK, 4);
-    s.slab(x, y, 34, 32, on ? YOLK : WHITE, 4);
-    s.slab(x + 2, y + 2, 30, 28, BLACK, 3);
+    stand(s, on ? 'Interface/Thumb button/Held down' : 'Interface/Thumb button/Up', x + 17, y + 33);
     drawText(s, glyph, x + 17, y + 9, on ? YOLK : WHITE, { scale: 2, align: 'center' });
   };
   button(10, down.left, '\u2190');

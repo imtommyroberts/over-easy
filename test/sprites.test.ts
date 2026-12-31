@@ -6,10 +6,12 @@ import { test } from 'node:test';
 import { sprite } from '../src/engine/sprite.ts';
 import { CLEAR, Surface } from '../src/engine/surface.ts';
 import { readSprites, replaceSprite, written } from '../src/editor/format.ts';
-import { art, LEDGES, ledge, lengthened, repaint, stand } from '../src/game/art/art.ts';
-import type { LedgeId, SpriteId } from '../src/game/art/art.ts';
+import { art, box, column, fill, heightened, LEDGES, ledge, lengthened, repaint, SPANS, stand } from '../src/game/art/art.ts';
+import type { LedgeId, SpanId, SpriteId } from '../src/game/art/art.ts';
 import { drawEgg, restPose } from '../src/game/art/egg.ts';
 import { SPRITES } from '../src/game/art/sprites.ts';
+import { buildLevel } from '../src/game/level/index.ts';
+import { paintSection } from '../src/game/paint/scenery.ts';
 
 const src = join(import.meta.dirname, '../src');
 const text = readFileSync(join(src, 'game/art/sprites.ts'), 'utf8');
@@ -35,10 +37,34 @@ test('changing one sprite leaves the rest of the file alone', () => {
   assert.throws(() => replaceSprite(text, 'Birds/Owl/Missing', '#\n'));
 });
 
-test('sprites are kept in the list, where the editor can find them', () => {
-  for (const f of readdirSync(join(src, 'game'), { recursive: true, encoding: 'utf8' })) {
-    if (!f.endsWith('.ts') || f.endsWith('art.ts') || f.endsWith('sprites.ts')) continue;
-    assert.doesNotMatch(readFileSync(join(src, 'game', f), 'utf8'), /engine\/sprite\.ts';[\s\S]*sprite\(`/, `${f} draws its own sprite: put it in sprites.ts`);
+/**
+ * Everything on the screen has to be a sprite, so that it can be redrawn in the editor. Only `game/art/` puts
+ * pixels down. Everything else says which sprite goes where, with the functions in `art.ts`.
+ */
+test('all the art comes from the sprite list, where the editor can find it', () => {
+  const files = readdirSync(join(src, 'game'), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts') && f.split(/[\\/]/)[0] !== 'art');
+  assert.ok(files.length > 20);
+  for (const f of files) {
+    const code = readFileSync(join(src, 'game', f), 'utf8');
+    const why = `${f} draws something by hand: make it a sprite in src/game/art/sprites.ts`;
+    assert.doesNotMatch(code, /\.(?:rect|line|disc|ellipse|poly|frame|slab|fillRect)\(/, why);
+    assert.doesNotMatch(code, /engine\/sprite\.ts/, why);
+    // A pixel may be copied from a sprite (always called `c`), but not given a colour of its own.
+    for (const [call] of code.matchAll(/\b(?:s|t|a|world|front|near|far|hud)\.set\(.*\);/g)) assert.match(call, /, c\);$/, why);
+    // The one exception is the empty sky that the far layer starts as.
+    if (f.startsWith('paint')) assert.doesNotMatch(code.replace("import { SKY }", ''), /import \{[^}]*\} from '[./]*engine\/palette\.ts/, why);
+  }
+});
+
+test('every sprite is used by the game', () => {
+  const code = readdirSync(join(src, 'game'), { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.ts') && !f.endsWith('sprites.ts')).map((f) => readFileSync(join(src, 'game', f), 'utf8')).join('\n')
+    // The tables that say how sprites stretch and repeat do not draw anything.
+    .replace(/export const (?:LEDGES|SPANS|REPEATS|BOXES) = \{[\s\S]*?\n\}/g, '');
+  for (const id of Object.keys(SPRITES)) {
+    // Either the whole name, or its beginning with the rest filled in.
+    const parts = [id, id.replace(/ \d$/, ' ${'), id.replace(/[^/]+$/, '${'), id.replace(/(wing ).+$/, '$1${')];
+    assert.ok(parts.some((p) => code.includes(p)), `Nothing draws ${id}`);
   }
 });
 
@@ -74,7 +100,7 @@ test('ledges keep their ends and their surface at any width', () => {
       assert.equal(b.w, a.w + by, id);
       assert.deepEqual(column(b, 0), column(a, 0));
       assert.deepEqual(column(b, b.w - 1), column(a, a.w - 1));
-      const s = new Surface(200, 100);
+      const s = new Surface(260, 100);
       ledge(s, id, 60, 50, base + by);
       assert.ok(below > 0 && below <= a.h, id);
       // Something to stand on at both ends and in the middle, bar the gaps that crumbling things have.
@@ -83,4 +109,33 @@ test('ledges keep their ends and their surface at any width', () => {
       }
     }
   }
+});
+
+test('things that stretch, repeat or fill a box cover the space they are given', () => {
+  for (const [id, [base]] of Object.entries(SPANS) as [SpanId, readonly [number, number]][]) assert.equal(lengthened(art(id), 9).w - art(id).w, 9, `${id} ${base}`);
+  assert.equal(heightened(art('The town/Birdhouse/Boards'), 9).h, art('The town/Birdhouse/Boards').h + 9);
+  const solid = (draw: (s: Surface) => void): number => {
+    const s = new Surface(100, 100);
+    draw(s);
+    return [...s.data].filter((c) => c !== CLEAR).length;
+  };
+  assert.equal(solid((s) => fill(s, 'The town/Wall/Boards', 10, 10, 37, 41)), 37 * 41);
+  assert.equal(solid((s) => column(s, 'The town/Lamp/Post', 50, 11, 60)), 2 * 49);
+  // A box keeps its corners, so it is always short of the same few pixels.
+  const missing = (w: number, h: number): number => w * h - solid((s) => box(s, 'Interface/Box/Light', 5, 5, w, h));
+  assert.equal(missing(60, 40), missing(16, 16));
+});
+
+test('one section can be painted by itself, and pieces may be missing', () => {
+  const level = buildLevel();
+  level.sections.forEach((sec, i) => {
+    const place = (): Surface => new Surface(640, sec.floor - sec.top + 200).at(160, -sec.top + 100);
+    const [world, front, bare] = [place(), place(), place()];
+    paintSection(level, i, world, front);
+    paintSection(level, i, bare, place(), false);
+    const used = (s: Surface): number => s.data.reduce((n, c) => n + (c === CLEAR ? 0 : 1), 0);
+    assert.ok(used(bare) > 1000 && used(bare) < used(world));
+    paintSection({ ...level, plats: [] }, i, place(), place());
+    for (const p of level.plats) if (p.section === i) paintSection({ ...level, plats: [p] }, i, bare, bare, false);
+  });
 });

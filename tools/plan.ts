@@ -1,7 +1,7 @@
 /** Draws each section as a plain diagram, for checking spacing: node tools/plan.ts out.png */
 import { writePng } from './png.ts';
 import { Surface } from '../src/engine/surface.ts';
-import { drawText } from '../src/engine/font.ts';
+import { drawText } from '../src/game/art/font.ts';
 import { buildLevel } from '../src/game/level/index.ts';
 
 const level = buildLevel();
