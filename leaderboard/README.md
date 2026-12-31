@@ -6,14 +6,13 @@ outside this folder, though the game imports `names.ts` from here so that both u
 
 ## Setting it up
 
-1. [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/imtommyroberts/over-easy/tree/main/leaderboard)
-   and accept the suggested names. It copies this folder into a new repository, creates the database and
-   starts the service. The table makes itself on the first visit.
-2. Put the address it gives you, ending in `.workers.dev`, in `BOARD_URL` in `src/game/board.ts`. Until
-   then the game does not mention a leaderboard.
+1. In Cloudflare, connect this repository to a Worker named `over-easy`, then set its root directory to
+   `leaderboard` under Settings > Build. The first deploy creates the database, and the table makes itself
+   on the first visit.
+2. Put the Worker's address, ending in `.workers.dev`, in `BOARD_URL` in `src/game/board.ts`. Until then
+   the game does not mention a leaderboard.
 
-Later changes to this folder need copying to that repository, or `npm run deploy` from here with the real
-database id in `wrangler.jsonc`.
+After that, a push to `main` updates the service as well as the game.
 
 ## Taking an entry down
 
