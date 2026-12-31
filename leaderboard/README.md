@@ -7,7 +7,8 @@ outside this folder, though the game imports `names.ts` from here so that both u
 ## Setting it up
 
 1. In Cloudflare, connect this repository to a Worker named `over-easy`, then set its root directory to
-   `leaderboard` under Settings > Build. The first deploy creates the database, and the table makes itself
+   `leaderboard` under Settings > Build, clear the build command, and set the watch path to
+   `leaderboard/*`. The first deploy creates the database, and the table makes itself
    on the first visit.
 2. Put the Worker's address, ending in `.workers.dev`, in `BOARD_URL` in `src/game/board.ts`. Until then
    the game does not mention a leaderboard.
