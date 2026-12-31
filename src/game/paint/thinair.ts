@@ -1,8 +1,9 @@
-import { Rng } from '../../engine/math.ts';
-import { Surface } from '../../engine/surface.ts';
+import { mod, Rng, smoothstep } from '../../engine/math.ts';
+import { CLEAR, Surface } from '../../engine/surface.ts';
 import { art, fill, ledge, nearest, stand } from '../art/art.ts';
 import type { Level, Plat, Section } from '../level/types.ts';
 import { paintStorm } from './hazards.ts';
+import { COVER } from './kit.ts';
 
 /** Sun, streaks and soft clouds, for the slow layers. */
 export function paintFarSky(far: Surface, near: Surface, f1: number, n1: number, spare: number): void {
@@ -32,26 +33,24 @@ export function paintFarSky(far: Surface, near: Surface, f1: number, n1: number,
   }
 }
 
+/** How far the banks of cloud draw back towards the top: there is only open sky around the nest. */
+const OPENS = { below: 170, over: 260, by: 170 };
+
 /** Banks of cloud closing off either side of the open sky. */
 export function paintCloudBanks(s: Surface, sec: Section, margin: number, field: number): void {
-  const id = 'The sky/Cloud bank/Repeats upwards';
-  const a = art(id);
-  const top = sec.top - 330;
-  // Behind the bank, more of whatever is at its far side.
-  const inner = new Surface(1, a.h);
-  inner.blit(a, 1 - a.w, 0);
-  for (let y = sec.floor; y > top; y -= a.h) {
-    for (let d = 40 + Math.floor(a.w / 2); d < margin; d++) {
-      s.blit(inner, field + d, y - a.h);
-      s.blit(inner, -d - 1, y - a.h);
+  const a = art('The sky/Cloud bank/Repeats upwards');
+  for (let y = sec.floor - 1; y >= sec.top - 330; y--) {
+    const row = mod(y - sec.floor, a.h);
+    const back = Math.round(OPENS.by * smoothstep((sec.top + OPENS.below - y) / OPENS.over));
+    for (let d = back; d < margin; d++) {
+      // Behind the bank, more of whatever is at its far side.
+      const c = a.get(Math.min(d - back, a.w - 1), row);
+      if (c === CLEAR) continue;
+      s.set(field + d, y, c);
+      s.set(-1 - d, y, c);
     }
-    stand(s, id, field + 40, y);
-    stand(s, id, -40, y, { flip: true });
   }
 }
-
-/** How deep feet go into a cloud. Any more and the legs disappear. */
-const SINK = 1;
 
 /** The top of the weather: floor of the last section, ceiling of the town. */
 export function paintCloudDeck(s: Surface, front: Surface, sec: Section, margin: number, field: number): void {
@@ -61,27 +60,28 @@ export function paintCloudDeck(s: Surface, front: Surface, sec: Section, margin:
   stand(s, 'The sky/Weathervane/Under the rooster', vx + 0.5, y + 2);
   const id = 'The sky/Cloud floor/Repeats sideways';
   const a = art(id);
-  const lip = new Surface(a.w, SINK);
-  lip.blit(a, 0, SINK + 44 - a.h);
-  fill(s, id, -margin, y + 44 - a.h, field + margin * 2, a.h);
-  // Whoever is standing here sinks in a little.
-  for (let x = -margin; x < field + margin; x += a.w) front.blit(lip, x, y - lip.h);
+  // Whoever is standing here sinks in up to the waist.
+  // The bumps along the top are taller than those on a cloud.
+  const top = y - COVER + 47 - a.h;
+  const lip = new Surface(a.w, y - top);
+  lip.blit(a, 0, 0);
+  fill(s, id, -margin, top, field + margin * 2, a.h);
+  for (let x = -margin; x < field + margin; x += a.w) front.blit(lip, x, top);
 }
 
-export function paintCloud(s: Surface, front: Surface, p: Plat): void {
-  ledge(s, nearest(p.w, ['The sky/Cloud/Small', 'The sky/Cloud/Medium', 'The sky/Cloud/Large']), p.x, p.y, p.w, false, front, SINK);
+/** All of it is in front of the egg, which comes up through it and then stands in it. */
+export function paintCloud(front: Surface, p: Plat): void {
+  ledge(front, nearest(p.w, ['The sky/Cloud/Tiny', 'The sky/Cloud/Small', 'The sky/Cloud/Medium', 'The sky/Cloud/Large']), p.x, p.y - COVER, p.w);
 }
 
-const TREE_X = 160;
-
-/** A birch that grew until it ran out of weather. It starts just below the lowest bough. */
-export function paintLastTree(s: Surface, sec: Section, boughs: readonly Plat[]): void {
+/** A birch that grew until it ran out of weather, right under the nest. It starts just below the lowest bough. */
+export function paintLastTree(s: Surface, sec: Section, boughs: readonly Plat[], middle: number): void {
   if (!boughs.length) return;
   const y1 = sec.top + 14;
   const y0 = Math.max(...boughs.map((p) => p.y)) + 20;
   // Its feet are lost in a big soft cloud.
   const cloud = art('The sky/Big cloud/Under the birch');
-  stand(s, 'The sky/Big cloud/Under the birch', TREE_X + 3, y0 + 20);
+  stand(s, 'The sky/Big cloud/Under the birch', middle + 3, y0 + 20);
   // Thinner towards the top. Any extra height is more of the middle.
   let y = y0;
   const part = (id: 'The sky/Birch/Bottom' | 'The sky/Birch/Middle' | 'The sky/Birch/Top'): void => {
@@ -90,7 +90,7 @@ export function paintLastTree(s: Surface, sec: Section, boughs: readonly Plat[])
     if (tall <= 0) return;
     const piece = new Surface(a.w, tall);
     piece.blit(a, 0, tall - a.h);
-    s.blit(piece, TREE_X - a.w / 2, y - tall);
+    s.blit(piece, middle - a.w / 2, y - tall);
     y -= tall;
   };
   part('The sky/Birch/Bottom');
@@ -99,7 +99,7 @@ export function paintLastTree(s: Surface, sec: Section, boughs: readonly Plat[])
   part('The sky/Birch/Top');
   const low = new Surface(cloud.w, 16);
   low.blit(cloud, 0, 16 - cloud.h);
-  s.blit(low, TREE_X + 3 - cloud.w / 2, y0 + 4);
+  s.blit(low, middle + 3 - cloud.w / 2, y0 + 4);
 }
 
 export function paintBough(s: Surface, p: Plat): void {
@@ -120,12 +120,13 @@ export function paintThinAir(s: Surface, front: Surface, level: Level, sec: Sect
   const all = level.plats.filter((p) => level.sections[p.section] === sec);
   if (backdrop) {
     paintCloudBanks(s, sec, margin, field);
-    paintLastTree(s, sec, all.filter((p) => p.look === 'bough'));
+    const nest = all.find((p) => p.look === 'nest');
+    if (nest) paintLastTree(s, sec, all.filter((p) => p.look === 'bough'), nest.x + nest.w / 2);
     paintCloudDeck(s, front, sec, margin, field);
   }
   for (const p of all) {
-    if (p.look === 'cloud') paintCloud(s, front, p);
-    else if (p.look === 'storm') paintStorm(s, p);
+    if (p.look === 'cloud') paintCloud(front, p);
+    else if (p.look === 'storm') paintStorm(front, p);
     else if (p.look === 'bough') paintBough(s, p);
     else if (p.look === 'nest') paintNest(s, front, p);
   }

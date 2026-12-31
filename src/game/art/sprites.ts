@@ -8301,6 +8301,22 @@ FFFddFFFFFFFFFFFFFFFFFFFFFFdFFF...yyyFFFFdFFyyyFFFFFFFFFFFFyyyFFFFFFFFF.
 ........................................yyy...
 ........................................y.....
 `,
+  // For the smallest ledges, near the top. Shortened or lengthened in the middle to suit each one.
+  'The sky/Cloud/Tiny': `
+....LLLLL..LL...
+..LLFFFFFLLFFL..
+.LFFFFFFFFFFFFL.
+LFFFFFFFFFFFFFL.
+LFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFL
+.LFFFFFFFFFFFFFL
+.LFFFFFFFFFFFFFL
+.LFFFFFLLFFFFFL.
+..LFFFFL.LFFFFL.
+...LLLL..LFFFFL.
+..........LLLL..
+`,
   // Shortened or lengthened in the middle to suit each ledge.
   'The sky/Cloud/Small': `
 ...LLLLLLLLL.....LLLLLL...

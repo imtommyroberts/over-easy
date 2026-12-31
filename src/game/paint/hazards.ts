@@ -6,7 +6,7 @@ import { JAY } from '../art/birds.ts';
 import { FIELD } from '../level/types.ts';
 import type { Hazard, Plat, Updraft } from '../level/types.ts';
 import { beatAt, threat } from '../sim.ts';
-import { looksOf } from './kit.ts';
+import { COVER, looksOf } from './kit.ts';
 
 /** Seconds until a beat next comes on, or 0 while it is on. */
 const until = (h: Hazard, t: number): number => {
@@ -76,7 +76,7 @@ const STRIKES: readonly SpriteId[] = ['The sky/Lightning/Striking 1', 'The sky/L
 const CRACKLES: readonly SpriteId[] = ['The sky/Lightning/Crackling 1', 'The sky/Lightning/Crackling 2', 'The sky/Lightning/Crackling 3'];
 
 function spark(s: Surface, h: Hazard, t: number): void {
-  const base = h.y + h.h;
+  const base = h.y + h.h - COVER;
   const wait = until(h, t);
   if (wait > 0.9) return;
   const live = wait === 0;
@@ -92,7 +92,7 @@ function spark(s: Surface, h: Hazard, t: number): void {
 
 /** A cloud in a mood. Dark right through, so it is never mistaken for the other kind. */
 export function paintStorm(s: Surface, p: Plat): void {
-  ledge(s, nearest(p.w, ['The sky/Storm cloud/Small', 'The sky/Storm cloud/Large']), p.x, p.y, p.w);
+  ledge(s, nearest(p.w, ['The sky/Storm cloud/Small', 'The sky/Storm cloud/Large']), p.x, p.y - COVER, p.w);
 }
 
 /** Warm air: wavering strokes going up, thinning out at the top. */
