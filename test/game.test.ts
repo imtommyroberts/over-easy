@@ -7,6 +7,7 @@ import { press, quiet as silent, run, still } from '../tools/shot.ts';
 import { emptySave, Game } from '../src/game/game.ts';
 import type { Save } from '../src/game/game.ts';
 import { cornerButtonAt } from '../src/game/hud.ts';
+import { introLines } from '../src/game/script.ts';
 import { MUTE_KEYS, savedMutes } from '../src/game/sound.ts';
 import type { Muted } from '../src/game/sound.ts';
 import type { Plat } from '../src/game/level/types.ts';
@@ -51,13 +52,38 @@ test('there are three sections of three minutes', () => {
   assert.equal(SECTION_SECONDS, 180);
 });
 
+test('the bird marches up and down the nest, and looks at you before it dives', () => {
+  const g = quiet();
+  const seen = new Set<string>();
+  const faces = new Set<number>();
+  for (let i = 0; i < 120 * 5; i++) {
+    g.update(still);
+    const { act } = g.actor;
+    seen.add(act!.pose);
+    faces.add(act!.face);
+  }
+  assert.deepEqual([...faces].sort(), [-1, 1]);
+  assert.equal([...seen].filter((p) => p.includes('/Marching/')).length, 4);
+  g.update(press);
+  g.update(still);
+  assert.match(g.actor.act!.pose, /Turning round/);
+  const after: string[] = [];
+  for (let i = 0; i < 120 * 10 && g.mode !== 'talk'; i++) {
+    g.update(still);
+    const pose = g.actor.act?.pose.replace(/ \d$/, '');
+    if (pose && pose !== after.at(-1)) after.push(pose);
+  }
+  assert.deepEqual(after.map((p) => p.split('/')[2]), ['Turning round', 'Ready', 'Leaping', 'Diving', 'Stuck']);
+});
+
 test('a bird introduces the game', () => {
   const g = quiet();
   run(g, 1);
   g.update(press);
   for (let i = 0; i < 120 * 10 && g.mode !== 'talk'; i++) g.update(still);
   assert.equal(g.mode, 'talk');
-  assert.match(g.saying!, /Hoo/);
+  // Whatever the owner has the owl say these days.
+  assert.equal(g.saying, introLines('keys')[0]);
 });
 
 test('the owl is the one bird who comes with instructions for turning the page', () => {
@@ -169,7 +195,7 @@ for (const section of [0, 1]) {
   });
 }
 
-test('leaving before the egg has hatched keeps the finished climb and its best time', () => {
+test('leaving before the bird has danced keeps the finished climb and its best time', () => {
   const b = browser({ section: 2, time: 200, best: 400, falls: 3 });
   const g = ready(2, b.open());
   g.update(press);

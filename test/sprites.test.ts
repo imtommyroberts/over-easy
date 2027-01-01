@@ -6,9 +6,9 @@ import { test } from 'node:test';
 import { sprite } from '../src/engine/sprite.ts';
 import { CLEAR, Surface } from '../src/engine/surface.ts';
 import { readSprites, replaceSprite, written } from '../src/editor/format.ts';
+import { inUse, reel, showing, thingOf } from '../src/editor/motion.ts';
 import { art, box, column, fill, heightened, LEDGES, ledge, lengthened, repaint, SPANS, stand } from '../src/game/art/art.ts';
 import type { LedgeId, SpanId, SpriteId } from '../src/game/art/art.ts';
-import { drawEgg, restPose } from '../src/game/art/egg.ts';
 import { SPRITES } from '../src/game/art/sprites.ts';
 import { buildLevel } from '../src/game/level/index.ts';
 import { paintSection } from '../src/game/paint/scenery.ts';
@@ -84,11 +84,16 @@ test('a roomier sprite stays where it was', () => {
   repaint(id, old);
 });
 
-test('the egg at rest is the shell exactly as drawn', () => {
-  const egg = drawEgg({ ...restPose(), eyes: 'none', legs: 'none' });
-  const shell = art('The egg/Egg/Shell');
-  const seen = [...egg.data].filter((c) => c !== CLEAR).length;
-  assert.equal(seen, [...shell.data].filter((c) => c !== CLEAR).length);
+test('the player is the same size of picture in every pose, standing where its feet are', () => {
+  const poses = (Object.keys(SPRITES) as SpriteId[]).filter((id) => id.startsWith('The bird/'));
+  assert.ok(poses.length > 30);
+  for (const id of poses) {
+    const a = art(id);
+    assert.deepEqual([a.w, a.h], [32, 32], id);
+    const foot = Array.from({ length: a.w }, (_, x) => a.get(x, a.h - 1)).filter((c) => c !== CLEAR).length;
+    // Except in the middle of a somersault.
+    assert.ok(foot > 0 || id.includes('/Tumbling/'), `${id} does not reach the ground`);
+  }
 });
 
 test('ledges keep their ends and their surface at any width', () => {
@@ -138,4 +143,22 @@ test('one section can be painted by itself, and pieces may be missing', () => {
     paintSection({ ...level, plats: [] }, i, place(), place());
     for (const p of level.plats) if (p.section === i) paintSection({ ...level, plats: [p] }, i, bare, bare, false);
   });
+});
+
+test('the editor can show every sprite moving, whatever its poses are called', () => {
+  const ids = Object.keys(SPRITES);
+  for (const thing of new Set(ids.map(thingOf))) {
+    const poses = ids.filter((id) => thingOf(id) === thing);
+    for (const film of [reel(poses), ...poses.map((id) => inUse(id, poses))]) {
+      assert.ok(film.length && film.every((f) => f.secs > 0 && f.art.data.some((c) => c !== CLEAR)), thing);
+      assert.equal(new Set(film.map((f) => `${f.art.w} ${f.art.h}`)).size, 1, `${thing} changes size as it plays`);
+      const whole = film.reduce((n, f) => n + f.secs, 0);
+      assert.equal(showing(film, whole * 3 + 0.001), 0);
+    }
+  }
+  // Frames with one name are a loop, and a sprite nobody has heard of still plays.
+  const made = ['Birds/Dodo/Idle 1', 'Birds/Dodo/Idle 2', 'The moon/Crab/Waving 1', 'The moon/Crab/Waving 2'];
+  made.forEach((id, i) => repaint(id as SpriteId, sprite(i % 2 ? '##' : '#.\n##')));
+  assert.equal(new Set(reel(made.slice(0, 2)).map((f) => f.art.data.join())).size, 2);
+  assert.equal(new Set(reel(made.slice(2)).map((f) => f.art.data.join())).size, 2);
 });

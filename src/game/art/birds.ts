@@ -44,17 +44,3 @@ export const GOOSE_Y = 16;
 
 /** A goose, flying right. */
 export const drawGoose = (t: number): Surface => art(`Birds/Goose/Flying ${mod(t, BEAT * 2) < BEAT ? 1 : 2}`);
-
-/** The chick who was in there all along. */
-export const CHICK = {
-  idle: art('Birds/Chick/Idle'),
-  cheer: art('Birds/Chick/Cheering'),
-  /** One wing up, one down. */
-  point: art('Birds/Chick/Pointing'),
-  /** Facing right, halfway through a twirl. */
-  side: art('Birds/Chick/Sideways'),
-  back: art('Birds/Chick/From behind'),
-  /** Knees bent, eyes shut. */
-  duck: art('Birds/Chick/Ducking'),
-};
-export type ChickPose = keyof typeof CHICK;

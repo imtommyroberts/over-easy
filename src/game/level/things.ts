@@ -164,7 +164,7 @@ add(-1, 'Birds', 'bird', 'Bird with something to say', [X, H, choice('face', 'Lo
 export const SIDE_ROOM = 60;
 const LAYER: Field = {
   ...choice('layer', 'Layer', [
-    ['backdrop', 'Backdrop'], ['midground', 'Mid ground'], ['back', 'Gameplay, behind the egg'], ['front', 'Gameplay, in front of the egg'], ['foreground', 'Foreground'],
+    ['backdrop', 'Backdrop'], ['midground', 'Mid ground'], ['back', 'Gameplay, behind the player'], ['front', 'Gameplay, in front of the player'], ['foreground', 'Foreground'],
   ]),
   start: 'back',
 };
@@ -178,7 +178,7 @@ const PART = [X, H, W(14, 14, 14), number('tall', 'Tall', 200, 20, 500), SIDE];
 add(0, 'Fixed', 'bark', 'Hollow trunk', PART, (b, n, s) => b.block('bark', n.x!, n.h!, n.w!, n.tall!, side(s)), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
 add(1, 'Fixed', 'tower', 'Clock tower', PART, (b, n, s) => b.block('tower', n.x!, n.h!, n.w!, n.tall!, side(s)), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
 
-/** The layer a piece is in. Only decorations can be anywhere but with the egg. */
+/** The layer a piece is in. Only decorations can be anywhere but with the player. */
 export const layerOfThing = (t: Thing): LayerKey => LAYERS.find((l) => l.key === t.s.layer)?.key ?? 'gameplay';
 
 export const KINDS: ReadonlyMap<string, Kind> = new Map(kinds.map((k) => [k.look, k]));

@@ -1,6 +1,6 @@
 /**
  * How deep the picture is. Everything belongs to one of four layers, drawn from the back to the front, and the
- * further from the egg a layer is, the more its scrolling differs from the climb's.
+ * further from the player a layer is, the more its scrolling differs from the climb's.
  */
 import type { SpriteId } from './art.ts';
 
@@ -9,8 +9,8 @@ export type LayerKey = 'backdrop' | 'midground' | 'gameplay' | 'foreground';
 export const LAYERS: readonly { key: LayerKey; name: string; about: string }[] = [
   { key: 'backdrop', name: 'Backdrop', about: 'The sky and whatever is furthest away. It hardly moves.' },
   { key: 'midground', name: 'Mid ground', about: 'Behind the climb, and moving at half its speed.' },
-  { key: 'gameplay', name: 'Gameplay', about: 'The climb itself: the egg, everything it can touch, and whatever is fixed to that.' },
-  { key: 'foreground', name: 'Foreground', about: 'Nearer than the egg, and moving faster than the climb. It thins out where the egg is behind it.' },
+  { key: 'gameplay', name: 'Gameplay', about: 'The climb itself: the player, everything it can touch, and whatever is fixed to that.' },
+  { key: 'foreground', name: 'Foreground', about: 'Nearer than the player, and moving faster than the climb. It thins out where the player is behind it.' },
 ];
 
 /** How fast each layer scrolls compared with the climb. */

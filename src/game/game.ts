@@ -6,14 +6,14 @@ import type { Palette } from '../engine/palette.ts';
 import { Particles } from '../engine/particles.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
 import { art, bend, enlarged, stand, turn } from './art/art.ts';
-import { CHICK, drawStork, STORK_H, STORK_W, STORK_X, STORK_Y } from './art/birds.ts';
-import { EGG_BOX, SHELL_BOTTOM, SHELL_TOP } from './art/egg.ts';
+import { drawStork, STORK_H, STORK_W, STORK_X, STORK_Y } from './art/birds.ts';
 import { RATES } from './art/layers.ts';
-import { breathe, flicker, idle } from './art/motion.ts';
+import { BEAT as DRAWING, breathe, flicker, idle } from './art/motion.ts';
+import { DANCE, diving, marching, PLAYER_BOX, stuck } from './art/player.ts';
+import { Actor } from './actor.ts';
 import type { Board } from './board.ts';
 import { Cast, VOICES } from './cast.ts';
 import { BEAT, danceStep } from './dance.ts';
-import { EggActor } from './eggactor.ts';
 import { Finale } from './finale.ts';
 import { drawAreaName, drawClock, drawCornerButtons, drawNote, drawPause, drawPrompt, drawRail, drawStart, drawThumbs } from './hud.ts';
 import { buildLevel } from './level/index.ts';
@@ -42,7 +42,7 @@ import { CUCKOO_WARN, DT, SECTION_SECONDS } from './tuning.ts';
 export type SoundName =
   | 'jump' | 'kick' | 'land' | 'splat' | 'step' | 'bounce' | 'squawk' | 'shake' | 'crumble' | 'mend' | 'scramble'
   | 'flutter' | 'knock' | 'goal' | 'swell' | 'crow' | 'timeout' | 'flap' | 'grab' | 'drop' | 'tick' | 'page'
-  | 'crack' | 'hatch' | 'home' | 'pop' | 'honk' | 'rope' | 'start'
+  | 'cheer' | 'home' | 'pop' | 'honk' | 'rope' | 'start'
   | 'ouch' | 'shutter' | 'acorn' | 'cuckoo' | 'crackle' | 'zap' | 'lift' | 'whirr' | 'breeze';
 
 /** What the game needs from the outside world. The tests pass in a silent one. */
@@ -100,8 +100,17 @@ const storable = (s: SimSnapshot): SimSnapshot =>
 
 type Mode = 'title' | 'plunge' | 'wake' | 'talk' | 'play' | 'cheer' | 'carry' | 'ending';
 
-/** Seconds after hatching. The chick needs a moment first. */
+/** Seconds from the end of the stork's speech until the bird is beside itself, and from then until it dances. */
+const CHEER_AT = 1;
 const DANCE_AT = 1.7;
+
+/** How far it marches either side of the middle of the nest, how fast, and how long it stares from each end. */
+const MARCH = { reach: 17, speed: 26, stare: 0.5 };
+/** Before the dive: a look at whoever pressed the button, then a run-up that goes nowhere. */
+const STARE = 0.35;
+const WINDUP = 0.75;
+/** How long its head stays in the ground. */
+const STUCK = 0.95;
 
 /** How far the backdrop and mid ground slide sideways as the egg crosses the field, as a share of how far it is from the middle. */
 const LEAN = 0.12;
@@ -116,7 +125,7 @@ export class Game {
   readonly props: Props;
   readonly cast: Cast;
   readonly dust = new Particles();
-  readonly actor = new EggActor();
+  readonly actor = new Actor();
 
   mode: Mode = 'title';
   paused = false;
@@ -138,7 +147,7 @@ export class Game {
   private latched = false;
   private view = { w: 384, h: 240 };
   private layers!: { backdrop: Surface; midground: Surface; world: Surface; front: Surface; foreground: Surface; hud: Surface };
-  private eggArt = new Surface(EGG_BOX + 2, EGG_BOX + 2);
+  private playerArt = new Surface(PLAYER_BOX, PLAYER_BOX);
   private storkArt = new Surface(STORK_W, STORK_H);
 
   private camY: Spring = { pos: 0, vel: 0 };
@@ -166,8 +175,8 @@ export class Game {
   private wasAloft = false;
   private rideFrom = { x: 0, y: 0 };
   private stork = { x: 0, y: 0, dir: 1, on: false, leaving: 0, flap: 0, holding: false, better: false };
-  private hatch = { step: 0, t: 0 };
-  private chick = false;
+  /** The last scene. Step 1 is the stork's speech, and everything after that is joy. */
+  private homecoming = { step: 0, t: 0 };
   /** When the tune at home began, so the dance can keep time with it. */
   private tuneAt = 0;
   /** The card at the end, once it is up. */
@@ -216,7 +225,7 @@ export class Game {
   }
   /** On the title and at the end, when the nest is the middle of the picture. */
   private get atHome(): boolean {
-    return this.mode === 'title' || this.mode === 'ending' || (this.mode === 'talk' && this.hatch.step > 0);
+    return this.mode === 'title' || this.mode === 'ending' || (this.mode === 'talk' && this.homecoming.step > 0);
   }
   private titleCamera(): number {
     return this.nestY - Math.max(this.view.h * 0.68, 142);
@@ -252,15 +261,13 @@ export class Game {
     this.enter('title');
     this.pal = 2;
     this.ring = null;
-    this.chick = false;
     this.stork.on = false;
-    this.hatch = { step: 0, t: 0 };
+    this.homecoming = { step: 0, t: 0 };
     this.finale = null;
     this.sim.respawn(0);
     this.sim.limp = true;
     this.puppet = { ...this.sim.egg, x: this.nestX, y: this.nestY, ground: 0, face: 1 };
     this.actor.reset();
-    this.actor.pose.cracks = 0;
     this.camY = { pos: this.titleCamera(), vel: 0 };
     this.camX = { pos: this.wantX(), vel: 0 };
     this.flag = [this.save.section > 0 ? 1 : 0, this.save.section > 1 ? 1 : 0];
@@ -276,25 +283,47 @@ export class Game {
     if (fresh) this.save = { ...emptySave(), best: this.save.best, met: this.save.met };
     this.flag = [this.save.section > 0 ? 1 : 0, this.save.section > 1 ? 1 : 0];
     this.enter('plunge');
-    const p = this.puppet!;
-    p.ground = -1;
-    p.vx = -84;
-    p.vy = -250;
-    p.face = -1;
-    p.peak = p.y;
+    this.puppet!.vx = 0;
+    this.actor.act = { pose: 'The bird/Diving/Turning round', face: 1 };
     this.out.play('start');
-    this.out.play('jump');
     this.out.tune(0);
-    this.actor.poke(7);
-    this.puff(p.x, p.y - 4, 6);
+  }
+
+  /** Up and down the nest, making a point. */
+  private march(): void {
+    const p = this.puppet!;
+    const { reach, speed, stare } = MARCH;
+    const across = (reach * 2) / speed;
+    const lap = across + stare;
+    const t = this.modeT + across / 2;
+    const way = Math.floor(t / lap) % 2 ? -1 : 1;
+    const along = Math.min((t % lap) / across, 1);
+    p.x = this.nestX + way * reach * (along * 2 - 1);
+    p.face = way;
+    this.actor.act = { pose: along < 1 ? marching(t) : 'The bird/Diving/Turning round', face: way };
   }
 
   private plunge(): void {
     const p = this.puppet!;
     const target = this.level.sections[this.save.section]!;
+    const { act } = this.actor;
+    if (this.modeT < WINDUP) {
+      if (this.modeT >= STARE) this.actor.act = { pose: 'The bird/Diving/Ready', face: -1 };
+      return;
+    }
+    if (p.ground >= 0) {
+      p.ground = -1;
+      p.vx = -84;
+      p.vy = -250;
+      p.face = -1;
+      p.peak = p.y;
+      this.out.play('jump');
+      this.puff(p.x, p.y - 4, 6);
+    }
+    act!.pose = p.vy < 0 ? 'The bird/Diving/Leaping' : diving(this.modeT);
     p.vy = Math.min(p.vy + 780 * DT, 1500);
     p.y += p.vy * DT;
-    const settle = smoothstep((this.modeT - 0.5) / 1.4);
+    const settle = smoothstep((this.modeT - WINDUP - 0.5) / 1.4);
     p.x = settle <= 0 ? p.x + p.vx * DT : lerp(p.x, target.spawnX, settle * 0.05);
     p.peak = Math.min(p.peak, p.y);
     this.out.wind(clamp(p.vy / 1500, 0, 1));
@@ -306,25 +335,27 @@ export class Game {
     this.sim.respawn(this.save.section);
     this.sim.limp = true;
     this.sim.egg.x = target.spawnX;
-    this.sim.egg.stun = 0.95;
+    this.sim.egg.stun = STUCK;
     this.pal = this.save.section;
     this.anchor = target.floor;
     this.actor.reset();
-    this.actor.poke(-9);
-    this.actor.pose.cracks = clamp(1 + Math.floor(this.save.falls / 3), 1, 5);
+    this.actor.act = { pose: stuck(0), face: 1 };
     this.kickCamera(1);
     this.out.play('splat');
-    this.out.play('crack');
     this.out.wind(0);
     this.burst(target.spawnX, target.floor, 22, 120);
+    this.moult(target.spawnX, target.floor - 8, 7);
     this.freeze = 0.09;
     this.enter('wake');
   }
 
   private wake(): void {
-    if (this.modeT > 0.95 && this.modeT - DT <= 0.95) {
+    if (this.modeT < STUCK) this.actor.act!.pose = stuck(this.modeT);
+    else if (this.actor.act) {
+      this.actor.act = null;
+      this.actor.popOut();
       this.out.play('pop');
-      this.actor.poke(6);
+      this.puff(this.sim.egg.x, this.sim.egg.y, 6);
     }
     if (this.modeT < 1.5) return;
     this.out.tune(this.sim.section + 1);
@@ -350,7 +381,7 @@ export class Game {
   private speak(who: Speaker, pages: { text: string; then?: () => void }[], done: () => void): void {
     this.enter('talk');
     this.cast.barks.length = 0;
-    this.actor.gaze = { x: who.x, y: who.y - 14 };
+    this.actor.gaze = { x: who.x };
     this.talk = new Talk(who, pages, (v, ch) => this.out.chirp(v, ch), done);
   }
 
@@ -404,7 +435,6 @@ export class Game {
     this.heckler = null;
     this.out.play('goal');
     this.enter('cheer');
-    this.actor.poke(4);
     for (let i = 0; i < 26; i++) {
       const a = (i / 26) * TAU;
       this.dust.add({ x: e.x, y: e.y - 8, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95 - 30, gravity: 130, drag: 1.4, life: 0.9 + Math.random() * 0.4, size: 3, colour: i % 2 ? YOLK : WHITE, front: true });
@@ -453,7 +483,7 @@ export class Game {
       this.modeT = 0;
       this.rideFrom = { x: st.x, y: st.y };
       this.puppet = { ...e, ground: 0, vx: 0, vy: 0 };
-      this.actor.poke(-4);
+      this.actor.act = { pose: 'The bird/Carried/Sulking', face: st.dir };
       this.out.play('grab');
       this.puff(e.x, e.y - 6, 5);
       this.cast.say(script.rideLine(this.save.rides, st.better), VOICES.stork, () => ({ x: this.stork.x + 6 * this.stork.dir, y: this.stork.y - 10 }), 2.8);
@@ -513,7 +543,7 @@ export class Game {
     p.x = approach(p.x, seat, 40 * DT);
     p.vx = Math.abs(p.x - seat) > 1 ? 40 * Math.sign(seat - p.x) : 0;
     p.y = this.nestY;
-    p.face = 1;
+    p.face = p.vx < 0 ? -1 : 1;
     const u = clamp((this.modeT - 0.5) / 1.8, 0, 1);
     if (u < 1) {
       st.x = lerp(this.rideFrom.x, this.nestX + 36, easeOut(u));
@@ -522,7 +552,7 @@ export class Game {
     }
     if (st.on) {
       st.on = false;
-      this.hatch.step = 1;
+      this.homecoming.step = 1;
       this.out.play('land', 0.5);
       this.out.tune(4);
       this.tuneAt = this.t + 0.35;
@@ -533,35 +563,38 @@ export class Game {
         this.talk = null;
         this.mode = 'ending';
         this.modeT = at;
-        this.hatch = { step: 2, t: 0 };
+        this.homecoming = { step: 2, t: 0 };
       });
       return;
     }
-    const h = this.hatch;
+    const h = this.homecoming;
     if (h.step < 2) return;
     const was = h.t;
     h.t += DT;
     const passed = (s: number): boolean => was < s && h.t >= s;
-    for (const s of [0.4, 0.95, 1.4]) if (passed(s)) {
-      this.out.play('crack');
-      this.actor.poke(-5);
-      this.actor.pose.cracks = Math.min(5, this.actor.pose.cracks + 2);
-      this.kickCamera(0.3);
-    }
-    if (passed(1.95)) {
+    const joy = h.t - CHEER_AT;
+    // It holds itself together for as long as it can.
+    if (joy < 0) this.actor.act = { pose: joy < -0.5 ? 'The bird/Diving/Turning round' : DANCE.duck, face: 1, x: joy < -0.5 || this.calm ? 0 : Math.sign(Math.sin(h.t * 50)) * 0.5 };
+    if (passed(CHEER_AT)) {
       h.step = 3;
-      this.chick = true;
-      this.out.play('hatch');
+      this.out.play('cheer');
       this.kickCamera(0.7);
-      this.freeze = 0.08;
+      if (!this.calm) this.freeze = 0.08;
       for (let i = 0; i < 40; i++) {
         const a = Math.random() * TAU;
         const v = 40 + Math.random() * 130;
         this.dust.add({ x: p.x, y: p.y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, gravity: 60, drag: 1.2, life: 1.4 + Math.random(), kind: i % 3 ? 'feather' : 'square', size: 3, colour: i % 4 ? WHITE : YOLK, front: true });
       }
     }
-    if (passed(2.5)) this.out.play('home');
-    if (h.step === 3 && h.t > 3.2) {
+    if (joy >= 0) {
+      // Jumping up and down for a while, and then there is dancing.
+      const u = clamp((joy - DANCE_AT) / 0.45, 0, 1);
+      const d = danceStep((this.t - this.tuneAt) / BEAT, this.calm);
+      this.actor.act = u < 1 ? { pose: Math.floor(joy / DRAWING) % 2 ? DANCE.idle : DANCE.cheer, face: 1, x: d.x * u, up: Math.abs(Math.sin(joy * 6)) * (this.calm ? 2 : 6) }
+        : { pose: DANCE[d.pose], face: d.flip ? -1 : 1, x: d.x, up: d.hop };
+    }
+    if (passed(CHEER_AT + 0.55)) this.out.play('home');
+    if (h.step === 3 && joy > 1.25) {
       h.step = 4;
       const { time, falls, rides, best } = this.save;
       this.finale = new Finale({ seconds: time, falls, rides }, best, this.out.board ?? null, () => this.out.play('page'), () => {
@@ -569,7 +602,7 @@ export class Game {
         this.toTitle();
       });
     }
-    if (h.t > 2 && Math.random() < 0.05) {
+    if (joy > 0 && Math.random() < 0.05) {
       this.dust.add({ x: this.nestX - 100 + Math.random() * 200, y: this.camY.pos - 4, vx: 6, vy: 22, life: 8, kind: 'feather', colour: WHITE, front: true });
     }
   }
@@ -619,6 +652,7 @@ export class Game {
     for (const ev of events) this.react(ev, before);
 
     switch (this.mode) {
+      case 'title': this.march(); break;
       case 'plunge': this.plunge(); break;
       case 'wake': this.wake(); break;
       case 'cheer': this.cheer(); break;
@@ -675,7 +709,7 @@ export class Game {
   private react(ev: SimEvent, before: { y: number }): void {
     const e = this.sim.egg;
     if (this.puppet) return;
-    this.actor.on(ev, e, before);
+    this.actor.on(ev, before);
     switch (ev.kind) {
       case 'jump':
         this.out.play('jump');
@@ -706,8 +740,8 @@ export class Game {
         this.burst(ev.x, ev.y, 12, 90);
         if (!this.calm) this.freeze = 0.06;
         if (ev.fall > 240) {
-          this.out.play('crack');
-          this.actor.pose.cracks = Math.min(5, this.actor.pose.cracks + 1);
+          this.out.play('flutter');
+          this.moult(ev.x, ev.y - 6, 5);
         }
         break;
       case 'fell':
@@ -763,6 +797,10 @@ export class Game {
     this.heckler = { text: this.heckleOrder.pop()!, age: -0.5 };
   }
 
+  /** A few feathers come loose. */
+  private moult(x: number, y: number, n: number): void {
+    for (let i = 0; i < n; i++) this.dust.add({ x, y, vx: Math.random() * 110 - 55, vy: -30 - Math.random() * 60, gravity: 55, drag: 1.5, life: 1.6, kind: 'feather', colour: WHITE, front: true });
+  }
   private puff(x: number, y: number, n: number): void {
     for (let i = 0; i < n; i++) {
       const d = i % 2 ? 1 : -1;
@@ -860,15 +898,15 @@ export class Game {
       return;
     }
     if (this.mode === 'plunge') {
-      const k = smoothstep((this.modeT - 0.15) / 0.9);
+      const k = smoothstep((this.modeT - WINDUP - 0.15) / 0.9);
       const floor = this.level.sections[this.save.section]!.floor;
       this.camY.pos = Math.min(lerp(this.titleCamera(), e.y - h * 0.4, k), floor - h * 0.6);
       this.camY.vel = 0;
       return;
     }
-    if (this.mode === 'ending' || (this.mode === 'talk' && this.hatch.step > 0)) {
+    if (this.mode === 'ending' || (this.mode === 'talk' && this.homecoming.step > 0)) {
       // Leave room above the nest for the score.
-      smoothDamp(this.camY, this.nestY - (this.hatch.step > 2 ? Math.max(h * 0.62, Math.min(h - 30, 210)) : h * 0.62), 0.7, DT);
+      smoothDamp(this.camY, this.nestY - (this.homecoming.step > 2 ? Math.max(h * 0.62, Math.min(h - 30, 210)) : h * 0.62), 0.7, DT);
       return;
     }
     if (this.mode === 'carry' && this.puppet) {
@@ -950,9 +988,9 @@ export class Game {
     this.drawFlags(world);
     this.cast.draw(world, this.t, iy, iy + h, this.talk?.who ?? null, this.talk?.talking ?? false);
     drawDust(world, this.dust, false);
-    if ((this.mode === 'ending' || this.mode === 'talk') && this.hatch.step > 0) this.drawHome(world);
+    if ((this.mode === 'ending' || this.mode === 'talk') && this.homecoming.step > 0) this.drawHome(world);
 
-    // The egg gets its own layer so it can move between the big pixels.
+    // The player gets its own layer so it can move between the big pixels.
     const e = this.egg;
     let ex = lerp(this.prev.eggX, e.x, alpha);
     let ey = lerp(this.prev.eggY, e.y, alpha);
@@ -962,11 +1000,9 @@ export class Game {
       ey = Math.round(g.path ? this.sim.py[g.id]! : e.y);
     }
     const layers: Layer[] = [backdrop, midground, { s: world, x: fx, y: fy }];
-    if (!this.chick) {
-      const o = this.actor.draw(this.eggArt);
-      const riding = this.stork.on && this.stork.holding;
-      layers.push({ s: this.eggArt, x: ex + o.x - cx, y: ey + o.y - cy + (riding ? 2 : 0) });
-    }
+    const o = this.actor.draw(this.playerArt);
+    const riding = this.stork.on && this.stork.holding;
+    layers.push({ s: this.playerArt, x: ex + o.x - cx, y: ey + o.y - cy + (riding ? 2 : 0) });
     if (this.stork.on) layers.push(this.drawStorkLayer(cx, cy));
 
     const front = L.front;
@@ -1041,36 +1077,17 @@ export class Game {
     });
   }
 
+  /** The stork, seeing the player in. */
   private drawHome(s: Surface): void {
-    const y = this.nestY;
-    const p = this.puppet!;
-    if (!this.stork.on) {
-      const pose = this.talk?.talking ? (flicker(this.t) ? 'Talking' : 'Idle 1') : this.talk ? breathe(this.t) : idle(this.t);
-      stand(s, `Birds/Stork/${pose}`, this.nestX + 26, y + 2, { flip: true });
-    }
-    if (!this.chick) return;
-    const h = this.hatch.t - 1.95;
-    const out = h - DANCE_AT;
-    if (out < 0) {
-      // Delighted, but still wearing half an egg.
-      const c = (this.t * 3) % 2 < 1 || h < 1.2 ? CHICK.cheer : CHICK.idle;
-      s.blit(c, p.x - c.w / 2, y - c.h - Math.abs(Math.sin(h * 6)) * 5 - 1);
-      stand(s, SHELL_BOTTOM, p.x, y + 1);
-    } else {
-      // One hop kicks the shell away, and then there is dancing.
-      const u = clamp(out / 0.45, 0, 1);
-      const d = u < 1 ? { x: danceStep((this.t - this.tuneAt) / BEAT, this.calm).x, hop: 4 * u * (1 - u) * 12, pose: 'cheer' as const, flip: false } : danceStep((this.t - this.tuneAt) / BEAT, this.calm);
-      const c = CHICK[d.pose];
-      if (out < 2) stand(s, SHELL_BOTTOM, p.x - out * 46, y + 1 - out * 84 + out * out * 150);
-      s.blit(c, p.x + d.x * u - c.w / 2, y - c.h - d.hop - 2, { flip: d.flip });
-    }
-    if (h < 1.6) stand(s, SHELL_TOP, p.x + 0.5 - h * 38, y - 12 - h * 70 + h * h * 90);
+    if (this.stork.on) return;
+    const pose = this.talk?.talking ? (flicker(this.t) ? 'Talking' : 'Idle 1') : this.talk ? breathe(this.t) : idle(this.t);
+    stand(s, `Birds/Stork/${pose}`, this.nestX + 26, this.nestY + 2, { flip: true });
   }
 
   private drawHud(s: Surface, cx: number, cy: number): void {
     const { w, h } = this.view;
     if (this.mode === 'title') return this.drawTitle(s);
-    const climbing = this.mode === 'play' || this.mode === 'carry' || (this.mode === 'talk' && this.hatch.step === 0) || this.mode === 'cheer';
+    const climbing = this.mode === 'play' || this.mode === 'carry' || (this.mode === 'talk' && this.homecoming.step === 0) || this.mode === 'cheer';
     if (climbing) {
       drawClock(s, w, this.sim.clock, this.sim.running || this.mode === 'carry', this.t);
       drawRail(s, w, h, this.level, this.egg.y, this.sim.section);
@@ -1159,7 +1176,6 @@ export class Game {
     const { y } = this.sim.egg;
     this.puppet = null;
     this.actor.reset();
-    this.actor.pose.cracks = clamp(1 + Math.floor(this.save.falls / 3), 1, 5);
     this.pal = this.save.section;
     this.flag = [this.save.section > 0 ? 1 : 0, this.save.section > 1 ? 1 : 0];
     this.camY = { pos: this.framing(y), vel: 0 };

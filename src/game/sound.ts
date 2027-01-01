@@ -101,9 +101,6 @@ const SOUNDS: Record<SoundName, Maker> = {
     s.hiss({ kind: 'highpass', from: 3200, time: 0.014, vol: 0.03 + k * 0.07 }, at);
   },
   page: (s, _k, at) => s.tone({ from: 620, to: 900, time: 0.05, vol: 0.1 }, at),
-  crack: (s, _k, at) => {
-    for (let i = 0; i < 4; i++) s.hiss({ kind: 'highpass', from: jitter(2700, 0.2), time: 0.018, vol: 0.3 - i * 0.05, delay: i * 0.021 + Math.random() * 0.012 }, at);
-  },
   pop: (s, _k, at) => s.tone({ from: 280, to: 940, time: 0.07, vol: 0.24 }, at),
   honk: (s, _k, at) => {
     s.tone({ wave: 'sawtooth', from: 330, to: 262, time: 0.17, vol: 0.4, nose: 950, attack: 0.012 }, at);
@@ -143,8 +140,8 @@ const SOUNDS: Record<SoundName, Maker> = {
   },
   lift: (s, _k, at) => s.hiss({ kind: 'bandpass', from: 400, to: 1500, q: 1.2, time: 0.5, attack: 0.15, vol: 0.14 }, at),
   start: (s, _k, at) => s.tone({ from: 420, to: 1250, time: 0.22, vol: 0.16 }, at),
-  hatch: (s, _k, at) => {
-    SOUNDS.crack(s, 1, at);
+  cheer: (s, _k, at) => {
+    SOUNDS.flutter(s, 1, at);
     arpeggio(s, at + 0.05, [79, 83, 86, 91, 95, 98], 0.05, 0.18, 0.7);
   },
   home: (s, _k, at) => arpeggio(s, at, [67, 71, 74, 79, 78, 79, 83, 86], 0.14, 0.2, 1.8),
@@ -154,7 +151,7 @@ const SOUNDS: Record<SoundName, Maker> = {
 const MIX: Record<SoundName | 'voice', number> = {
   jump: 1.15, kick: 1, land: 0.9, splat: 1.05, step: 2.1, bounce: 0.8, squawk: 1.35, shake: 3.2, crumble: 3.3, mend: 0, scramble: 2.7,
   flutter: 1.7, knock: 1.2, goal: 1.35, swell: 1.25, crow: 1.3, timeout: 3.6, flap: 1.8, grab: 1.1, drop: 1.2, tick: 0.8, page: 1,
-  crack: 1.4, hatch: 1.7, home: 1.5, pop: 1.1, honk: 1.4, rope: 0.8, start: 1.4,
+  cheer: 1.7, home: 1.5, pop: 1.1, honk: 1.4, rope: 0.8, start: 1.4,
   ouch: 1.1, shutter: 1.3, acorn: 1, cuckoo: 0.9, crackle: 1.2, zap: 0.9, lift: 1.2, whirr: 1.1, breeze: 1.2, voice: 0.8,
 };
 
