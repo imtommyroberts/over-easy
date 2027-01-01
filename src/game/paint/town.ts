@@ -101,25 +101,37 @@ export function paintHillHouse(s: Surface, p: Plat): void {
   if (rng.chance(0.6)) stand(s, 'The town/Hill house/Chimney', cx + rng.pick([-1, 1]) * (w / 2 + 3) + 0.5, y + 7);
 }
 
-/** A free-standing birdhouse, solid enough to kick off. */
-export function paintHouse(s: Surface, p: Plat, ground: number): void {
-  const rng = looksOf(p, 17);
+/** How far the roof of a birdhouse comes down, and how much wall there is to a hole. */
+const ROOF = 24;
+const STOREY = 56;
+/** The middle of the bottom of each hole in a birdhouse: one for a small house, more for a tall one. */
+function holesOf(p: Plat): { x: number; y: number }[] {
+  const wall = p.h - ROOF;
+  const n = Math.max(1, Math.round(wall / STOREY));
+  return Array.from({ length: n }, (_, i) => ({ x: p.x + p.w / 2, y: Math.round(p.y + ROOF + (wall * (i + 0.5)) / n) + 14 }));
+}
+
+/** A birdhouse on a pole, solid enough to kick off. */
+export function paintHouse(s: Surface, p: Plat): void {
   const { x, y, w, h } = p;
-  const cx = x + w / 2;
-  column(s, 'The town/Birdhouse/Post', cx, y + h, ground);
-  const storeys = Math.max(1, Math.round(h / 72));
-  for (let i = 0; i < storeys; i++) {
-    const top = y + Math.round((h / storeys) * i);
-    const bottom = y + Math.round((h / storeys) * (i + 1));
-    const id = i % 2 ? 'The town/Birdhouse/Shingles' : 'The town/Birdhouse/Boards';
-    const wide = lengthened(art(id), w - SPANS[id][0]);
-    s.blit(heightened(wide, bottom - top - SPANS[id][1]), x + w / 2 - wide.w / 2, top - (wide.h - SPANS[id][1]));
-    stand(s, 'The town/Birdhouse/Front door', cx, top + 47);
-    resident(s, cx + rng.pick([-2, 2]), top + 29, rng.pick([-1, 1]));
-  }
-  ledge(s, 'The town/Birdhouse/Underside', x, y + h - 1, w);
-  // Flat lid with a lip, so there is no doubt it can be stood on.
-  ledge(s, 'The town/Birdhouse/Lid', x, y, w);
+  const id = looksOf(p, 17).pick(['The town/Birdhouse/Boards', 'The town/Birdhouse/Planks'] as const);
+  const wide = lengthened(art(id), w - SPANS[id][0]);
+  // The wall goes up behind the roof, so that nothing shows between them.
+  s.blit(heightened(wide, h - ROOF + 2 - wide.h), x + w / 2 - wide.w / 2, y + ROOF - 2);
+  ledge(s, 'The town/Birdhouse/Underside', x, y + h - 2, w);
+  for (const hole of holesOf(p)) stand(s, 'The town/Birdhouse/Front door', hole.x, hole.y);
+  ledge(s, 'The town/Birdhouse/Roof', x, y, w);
+}
+
+const IDLE = ['The town/Birdhouse neighbour/Idle 1', 'The town/Birdhouse neighbour/Idle 2'] as const;
+const FIDGET = ['The town/Birdhouse neighbour/Fidget 1', 'The town/Birdhouse neighbour/Fidget 2'] as const;
+/** Whoever lives there, looking out. Every so often they feel watched, and duck. */
+export function drawNeighbours(s: Surface, p: Plat, t: number): void {
+  holesOf(p).forEach((hole, i) => {
+    // Neighbours are never at the same point, so they do not all duck together.
+    const beat = Math.floor(t / 0.25) + p.seed * 5 + i * 7;
+    stand(s, (beat % 12 < 8 ? IDLE : FIDGET)[beat % 2]!, hole.x, hole.y, { flip: (p.seed + i) % 2 > 0 });
+  });
 }
 
 export function paintSill(s: Surface, front: Surface, p: Plat): void {
@@ -221,7 +233,9 @@ export function paintTown(s: Surface, front: Surface, level: Level, sec: Section
   for (const p of of('roof').sort((a, b) => a.y - b.y)) paintHillHouse(s, p);
   if (backdrop) paintTownEdges(s, sec, margin, field);
   paintTower(s, all, sec);
-  for (const p of of('house')) paintHouse(s, p, sec.floor);
+  // Every pole before any house, because some of the houses share one.
+  for (const p of of('house')) column(s, 'The town/Birdhouse/Post', p.x + p.w / 2, p.y + p.h, sec.floor);
+  for (const p of of('house')) paintHouse(s, p);
   for (const p of of('washing')) paintLinePosts(s, p, false);
   for (const p of of('wire')) paintLinePosts(s, p, true);
   for (const p of of('lamp')) paintLamp(s, p, footing(p.x + p.w / 2, p.y));
@@ -233,8 +247,11 @@ export function paintTown(s: Surface, front: Surface, level: Level, sec: Section
   for (const p of of('awning')) {
     if (sec.floor - p.y < 70 && p.w > 50) paintStall(s, p, sec.floor);
     else {
-      strand(s, pole, p.x + 2, p.y + 8, p.x - 10, p.y + 20);
-      strand(s, pole, p.x + p.w - 3, p.y + 8, p.x - 11, p.y + 34);
+      // They lean against whichever wall is nearer.
+      const right = p.x + p.w / 2 > field / 2;
+      const inwards = (d: number): number => (right ? p.x + p.w - 1 - d : p.x + d);
+      strand(s, pole, inwards(2), p.y + 8, inwards(-10), p.y + 20);
+      strand(s, pole, inwards(p.w - 3), p.y + 8, inwards(-11), p.y + 34);
     }
   }
   for (const p of of('crate')) paintCrate(s, p);
