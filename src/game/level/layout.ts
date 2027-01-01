@@ -186,24 +186,21 @@ bridge x=92 h=602 w=46
 shutter x=0 h=634 w=30 side=l open=2.5 period=3.8 phase=0
 sign x=58 h=664 w=22 seed=91
 
-# The alley between two birdhouses, off a line that will not wait. Round the side is slower but surer, if you can time it.
+# Birdhouse row, off a line that will not wait. Kick up between the houses and choose a side at each roof, or ride on to the shutters.
 washing x=108 h=694 w=140 sag=8 run=50 seed=78
-house x=66 h=946 w=62 tall=214 seed=80 side=l
-house x=172 h=976 w=64 tall=244 seed=81 side=r
-peg x=128 h=836 w=12
-sill x=296 h=726 w=24 side=r seed=85
-peg x=236 h=758 w=15
-shutter x=296 h=790 w=24 side=r open=2.4 period=3.8 phase=0.3
-peg x=236 h=822 w=15
-sill x=300 h=854 w=20 side=r seed=87
-peg x=236 h=886 w=15
-shutter x=296 h=918 w=24 side=r open=2.2 period=3.6 phase=0.7
-peg x=236 h=948 w=15
+house x=40 h=804 w=46 tall=82 seed=80 side=l
+house x=126 h=840 w=48 tall=104 seed=81 side=r
+bucket x=10 h=834 w=18 rise=104 period=8 phase=0
+sill x=296 h=732 w=24 side=r seed=85
+shutter x=294 h=772 w=26 side=r open=2.4 period=3.8 phase=0.3
+awning x=288 h=816 w=32 rise=126
+house x=216 h=938 w=44 tall=152 seed=82 side=r
+house x=42 h=966 w=42 tall=94 seed=84 side=l
+house x=129 h=980 w=42 tall=104 seed=86 side=r
 
-bucket x=140 h=962 w=20 rise=94 period=7 phase=0
-balcony x=0 h=976 w=34 side=l
-shutter x=0 h=1008 w=28 side=l open=2.2 period=3.6 phase=0.4
-sign x=206 h=1008 w=22 seed=93
+shutter x=296 h=972 w=24 side=r open=2.2 period=3.6 phase=0.7
+shutter x=0 h=1004 w=30 side=l open=2.2 period=3.6 phase=0.4
+sign x=240 h=1006 w=20 seed=93
 wire x=66 h=1040 w=118 sag=7 run=46
 roof x=229 h=1072 w=24 seed=99
 shutter x=296 h=1104 w=24 side=r open=2.1 period=3.6 phase=0.3
@@ -262,8 +259,8 @@ hen x=148 h=2264 w=38 rise=170
 # Who lives here, and what they say.
 bird x=200 h=16 face=-1 hat=chef say="Please don't bounce on my awning. I've only just ironed it."
 bird x=308 h=290 face=-1 hat=cap say="Some of that washing is mine, so please wipe your feet."
-bird x=82 h=946 face=1 hat=cap say="I sent my lunch up in that bucket an hour ago and nobody's sent it back."
-bird x=10 h=976 face=1 hat=bonnet say="I keep meaning to get that roof fixed, so I wouldn't stand on it for long."
+bird x=52 h=804 face=-1 hat=cap say="I sent my lunch up in that bucket an hour ago and nobody's sent it back."
+bird x=156 h=980 face=1 hat=bonnet say="If they look up, tell them I'm the chimney."
 bird x=166 h=1920 face=-1 hat=bonnet say="Could you keep your voice down? There's a hen asleep on top of the clock."
 
 # A sign where each step begins.
@@ -278,7 +275,7 @@ decor x=236 h=624 art="The town/Bunting/In the distance" face=1 layer=midground
 decor x=110 h=1032 art="The town/Bunting/In the distance" face=1 layer=midground
 decor x=226 h=1416 art="The town/Bunting/In the distance" face=1 layer=midground
 decor x=264 h=396 art="The town/Dovecote/In the distance" face=1 layer=midground
-decor x=92 h=792 art="The town/Water tower/In the distance" face=1 layer=midground
+decor x=58 h=540 art="The town/Water tower/In the distance" face=1 layer=midground
 decor x=270 h=1152 art="The town/Water tower/In the distance" face=1 layer=midground
 decor x=66 h=1632 art="The town/Dovecote/In the distance" face=1 layer=midground
 decor x=258 h=1968 art="The town/Water tower/In the distance" face=1 layer=midground
