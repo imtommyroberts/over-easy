@@ -1,12 +1,13 @@
 /** Where one sprite is drawn. */
 import { BLACK, DIM, FAR, FILL, GLOW, LINE, MID, SKY, WHITE, YOLK } from '../engine/palette.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
-import { box, BOXES, fill, ledge, LEDGES, REPEATS, repaint, SPANS, stand } from '../game/art/art.ts';
-import type { BoxId, LedgeId, RepeatId, SpanId, SpriteId } from '../game/art/art.ts';
+import { LEDGES, repaint } from '../game/art/art.ts';
+import type { LedgeId, SpriteId } from '../game/art/art.ts';
 import { layerOf, LAYERS } from '../game/art/layers.ts';
-import { drawGoose, drawStork } from '../game/art/birds.ts';
 import { written } from './format.ts';
-import { css, el, paint, SCENES } from './paper.ts';
+import { inUse, showing, thingOf } from './motion.ts';
+import type { Still } from './motion.ts';
+import { css, el, magnify, pale, paint, SCENES } from './paper.ts';
 import { parts, title } from './store.ts';
 import type { Store } from './store.ts';
 
@@ -34,6 +35,7 @@ interface Spot {
 
 export class Easel {
   readonly root: HTMLElement;
+  readonly thing: string;
   private store: Store;
   private id: string;
   private s: Surface;
@@ -45,7 +47,11 @@ export class Easel {
   private lookBox = el('div', { class: 'look' }, this.look);
   private side = el('div', { class: 'side' });
   private bench = el('div', { class: 'bench' });
-  private strip = el('div', { class: 'strip' });
+  private sheet = el('nav', { class: 'sheet' });
+  /** Every pose of this sprite, in order. */
+  private kin: string[];
+  private film: Still[] | null = null;
+  private seen = '';
   private buttons = el('div', { class: 'actions' });
   private notice = el('p', { class: 'notice' });
   private cell = 10;
@@ -53,13 +59,14 @@ export class Easel {
   private stroke: { from: Spot; last: Spot; before: Surface; colour: number } | null = null;
   private changed: () => void;
   private send: () => void;
-  private frame = 0;
   private gone = new AbortController();
 
   constructor(store: Store, id: string, changed: () => void, send: () => void) {
     this.store = store;
     this.id = id;
+    this.thing = thingOf(id);
     this.s = store.surface(id);
+    this.kin = store.entries.map((e) => e.id).filter((e) => thingOf(e) === this.thing);
     this.changed = changed;
     this.send = send;
     const { category, name, pose } = parts(id);
@@ -70,8 +77,8 @@ export class Easel {
         el('div', {}, el('a', { class: 'back', href: '#' }, '\u2190 All sprites'), el('h1', {}, name, el('span', {}, pose)), el('p', { class: 'note' }, [[note || category, layerName && `${layerName} layer`].filter(Boolean).join(note ? ' ' : ', '), id in LEDGES && 'The pink line is where feet go.'].filter(Boolean).join(id in LEDGES && !note ? '. ' : ' '))),
         this.buttons),
       this.notice,
-      el('div', { class: 'desk' }, this.bench, this.stage, this.side),
-      this.strip);
+      el('div', { class: 'desk' }, this.bench, el('div', { class: 'middle' }, this.stage, this.sheet), this.side));
+    this.sheet.setAttribute('aria-label', 'Sprite sheet');
     const { signal } = this.gone;
     this.canvas.addEventListener('pointerdown', (e) => this.down(e), { signal });
     this.canvas.addEventListener('pointermove', (e) => this.drag(e), { signal });
@@ -88,16 +95,12 @@ export class Easel {
 
   /** Call once the root is on the page. */
   open(): void {
-    for (const e of this.store.entries) repaint(e.id as SpriteId, this.store.surface(e.id));
     this.furnish();
     this.refresh();
     this.fit();
-    const tick = (now: number): void => {
+    const tick = (): void => {
       if (this.gone.signal.aborted) return;
-      if (Math.floor(now / 90) !== this.frame) {
-        this.frame = Math.floor(now / 90);
-        this.preview();
-      }
+      this.preview();
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -119,6 +122,8 @@ export class Easel {
   private saved(): void {
     this.store.edit(this.id, written(this.s));
     repaint(this.id as SpriteId, this.s);
+    this.film = null;
+    this.seen = '';
     this.refresh();
     this.changed();
   }
@@ -272,7 +277,7 @@ export class Easel {
   private fit(): void {
     const { s } = this;
     const w = this.stage.clientWidth - 2;
-    const h = Math.max(260, window.innerHeight - this.stage.getBoundingClientRect().top - window.scrollY - 190);
+    const h = Math.max(260, window.innerHeight - this.stage.getBoundingClientRect().top - window.scrollY - 290);
     const each = Math.min(w / s.w, h / s.h, 44);
     this.cell = each >= 1 ? Math.floor(each) : each;
     const ratio = Math.max(1, Math.round(window.devicePixelRatio || 1));
@@ -336,62 +341,16 @@ export class Easel {
     }
   }
 
-  /** Poses that follow on from one another, such as Running 1 to 4. */
-  private frames(): string[] {
-    const stem = this.id.replace(/ \d+$/, '');
-    return stem === this.id ? [this.id] : this.store.entries.map((e) => e.id).filter((id) => id.replace(/ \d+$/, '') === stem);
-  }
-
-  /** How it looks in use. The big flyers are put together by the game's own code. */
+  /** How it looks in use. */
   private preview(): void {
-    const { category, name, pose } = parts(this.id);
-    const t = this.frame * 0.09;
-    let s = this.s;
-    const { id } = this;
-    if (category === 'Birds in flight') s = name === 'Stork' ? drawStork(t * 6, pose === 'Sling') : drawGoose(t * 6);
-    else if (this.id in LEDGES) {
-      // Somebody standing on it, at a few of the widths it might have to be.
-      const [base, below] = LEDGES[id as LedgeId];
-      const w = base + [0, 6, 0, -6][Math.floor(this.frame / 12) % 4]!;
-      const wide = this.s.w + 10;
-      const tall = this.s.h + 22;
-      s = new Surface(wide, tall);
-      const y = tall - below;
-      const front = new Surface(wide, tall);
-      ledge(s, id as LedgeId, (wide - w) / 2, y, w, false, front, name === 'Cloud' ? 1 : 9);
-      stand(s, 'The bird/Idle/Idle 1', wide / 2, y);
-      if (['Branch', 'Cloud'].includes(name)) s.blit(front, 0, 0);
-    } else if (id in SPANS) {
-      const [base, below] = SPANS[id as SpanId];
-      const w = base + [0, 6, 0, -6][Math.floor(this.frame / 12) % 4]! * Math.max(1, Math.round(base / 50));
-      s = new Surface(this.s.w + 24, this.s.h + 4);
-      ledge(s, id as SpanId, (s.w - w) / 2, s.h - 2 - below, w);
-    } else if (id in REPEATS) {
-      const way = REPEATS[id as RepeatId];
-      const times = (n: number): number => n * Math.max(2, Math.ceil(48 / n));
-      s = new Surface(way === 'up' ? this.s.w : times(this.s.w), way === 'across' ? this.s.h : times(this.s.h));
-      fill(s, id as RepeatId, 0, 0, s.w, s.h);
-    } else if (id in BOXES) {
-      s = new Surface(66, 40);
-      const w = [64, 46, 30][Math.floor(this.frame / 12) % 3]!;
-      box(s, id as BoxId, (66 - w) / 2, 1, w, [38, 26, 18][Math.floor(this.frame / 12) % 3]!);
-    } else if (category === 'Lettering') {
-      // Among its neighbours, spaced as they are in the game.
-      const kin = this.store.entries.map((e) => e.id).filter((e) => e.startsWith(`${category}/${name}/`));
-      const from = Math.max(0, Math.min(kin.length - 7, kin.indexOf(id) - 3));
-      const near = kin.slice(from, from + 7).map((e) => this.store.surface(e));
-      s = new Surface(near.reduce((n, a) => n + a.w + 1, -1), Math.max(...near.map((a) => a.h)));
-      let x = 0;
-      for (const a of near) {
-        s.blit(a, x, s.h - a.h);
-        x += a.w + 1;
-      }
-    } else {
-      const all = this.frames();
-      if (all.length > 1) s = this.store.surface(all[this.frame % all.length]!);
-    }
     const scene = SCENES[hand.scene]!;
-    paint(this.look, s, scene);
+    this.film ??= inUse(this.id, this.kin);
+    const now = showing(this.film, performance.now() / 1000);
+    const look = `${now} ${hand.scene}`;
+    if (this.seen === look) return;
+    this.seen = look;
+    const s = this.film[now]!.art;
+    paint(this.look, s, scene, pale(this.film[0]!.art));
     const z = Math.max(1, Math.min(4, Math.floor(Math.min(200 / s.w, 150 / s.h))));
     this.look.style.width = `${s.w * Math.min(z, 224 / s.w, 164 / s.h)}px`;
     this.lookBox.style.background = css(scene.colours, 0);
@@ -417,15 +376,17 @@ export class Easel {
       this.notice.append('This sprite has changed on GitHub since you started. Pushing replaces it with yours. ', button('Use the one on GitHub', true, () => this.revert(), 'link'));
     }
     this.sizes();
-    const { category, name } = parts(id);
-    const kin = store.entries.filter((e) => e.id.startsWith(`${category}/${name}/`));
-    this.strip.replaceChildren(...(kin.length < 2 ? [] : kin.map((e) => {
+    const all = this.kin.map((e) => store.surface(e));
+    const z = magnify(Math.max(...all.map((a) => a.w)), Math.max(...all.map((a) => a.h)));
+    this.sheet.replaceChildren(...(all.length < 2 ? [] : all.map((a, i) => {
+      const e = this.kin[i]!;
       const c = el('canvas', { class: 'pixels' });
-      const a = store.surface(e.id);
       paint(c, a);
-      c.style.width = `${a.w * Math.max(0.4, Math.min(3, Math.floor(Math.min(80 / a.w, 56 / a.h))))}px`;
-      const link = el('a', { href: `#${encodeURIComponent(e.id)}`, class: e.id === id ? 'here' : '', title: title(e.id) }, el('span', { class: 'thumb' }, c), parts(e.id).pose);
-      if (e.id === id) link.setAttribute('aria-current', 'page');
+      c.style.width = `${a.w * z}px`;
+      const tag = store.edited.includes(e) ? 'Edited' : store.waiting.has(e) ? 'In pull request' : '';
+      const link = el('a', { href: `#${encodeURIComponent(e)}`, class: 'frame', title: title(e) },
+        el('span', { class: 'box' }, c, el('b', {}, String(i + 1)), tag && el('span', { class: 'tag' }, tag)), parts(e).pose);
+      if (e === id) link.setAttribute('aria-current', 'true');
       return link;
     })));
   }
