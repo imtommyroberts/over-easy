@@ -12,7 +12,7 @@ import { parts, title } from './store.ts';
 import type { Store } from './store.ts';
 
 const COLOURS = [
-  [LINE, 'Ink', 'White at night, black by day'], [PAPER, 'Paper', 'The colour behind everything: black at night, white by day'],
+  [LINE, 'Ink', 'White in the game, and black on this page'], [PAPER, 'Paper', 'The colour behind everything: black in the game, and white on this page'],
   [BLACK, 'Black', 'Always black'], [WHITE, 'White', 'Always white'],
   [RED, 'Red', 'It hurts'], [YELLOW, 'Yellow', 'It is about to hurt, shut or break'], [GREEN, 'Green', 'It lifts or bounces you'],
 ] as const;

@@ -10,7 +10,7 @@ export interface Scene {
   colours: Palette;
 }
 
-/** The colours in each place, and a set for the white page: `line` and `fill` swap over in daylight. */
+/** The colours in each place, and a set for the white page: `LINE` and `PAPER` swap over there. */
 export const SCENES: readonly Scene[] = [
   { name: 'Page', colours: palette('#ffffff', '#f1f1f1', '#0a0a0a', '#0a0a0a', '#ffffff', '#f0281e', '#ffc800', '#18b352') },
   { name: 'Woods', colours: PALETTES[0] },
