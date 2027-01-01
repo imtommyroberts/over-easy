@@ -24,7 +24,7 @@ export const css = (p: Palette, slot: number): string => {
 };
 
 /** Paint a sprite one canvas pixel to the dot; CSS makes it bigger. */
-export function paint(canvas: HTMLCanvasElement, s: Surface, scene: Scene = SCENES[0]!): void {
+export function paint(canvas: HTMLCanvasElement, s: Surface, scene: Scene = SCENES[0]!, edged = pale(s)): void {
   canvas.width = s.w;
   canvas.height = s.h;
   const g = canvas.getContext('2d')!;
@@ -35,16 +35,22 @@ export function paint(canvas: HTMLCanvasElement, s: Surface, scene: Scene = SCEN
     px[k] = c === CLEAR ? 0 : scene.colours[c]!;
   }
   g.putImageData(image, 0, 0);
-  canvas.classList.toggle('pale', scene === SCENES[0] && pale(s));
+  canvas.classList.toggle('pale', scene === SCENES[0] && edged);
 }
 
 /** Whether much of the edge is white, with no outline to show where it stops. */
-function pale(s: Surface): boolean {
+export function pale(s: Surface): boolean {
   let n = 0;
   for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
     if (s.get(x, y) === WHITE && [s.get(x - 1, y), s.get(x + 1, y), s.get(x, y - 1), s.get(x, y + 1)].includes(CLEAR)) n++;
   }
   return n > 5;
+}
+
+/** How much bigger to show something so that it fills its box on the page: whole pixels when there is room. */
+export function magnify(w: number, h: number): number {
+  const z = Math.min(6, 132 / w, 132 / h);
+  return z >= 1 ? Math.floor(z) : z;
 }
 
 type Child = Node | string | null | false;
