@@ -830,9 +830,9 @@ export class Game {
     const blowing = windy ? gale(windy, this.t0()) : 0;
     if (windy && blowing > 0.15) {
       const y = top + Math.random() * h;
-      if (Math.random() < 0.34 * blowing && y > windy.y0 && y < windy.y1) {
+      if (Math.random() < 0.12 * blowing && y > windy.y0 && y < windy.y1) {
         const dir = Math.sign(windy.force);
-        this.dust.add({ x: dir > 0 ? left - 4 : left + w + 4, y, vx: dir * (260 + Math.random() * 120), vy: Math.random() * 10 - 5, life: 1.5, size: 1.7, kind: 'streak', colour: Math.random() < 0.7 ? WHITE : LINE, front: true });
+        this.dust.add({ x: dir > 0 ? left - 4 : left + w + 4, y, vx: dir * (260 + Math.random() * 120), vy: Math.random() * 10 - 5, life: 1.5, size: 1.7, kind: 'streak', colour: RED, front: true });
       }
     } else if (zone === 2 && Math.random() < 0.006) {
       this.dust.add({ x: left + Math.random() * w, y: top - 4, vx: 8, vy: 18, life: 9, kind: 'feather', colour: WHITE });

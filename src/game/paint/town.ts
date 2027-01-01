@@ -21,7 +21,7 @@ export function paintFarTown(far: Surface, near: Surface, f0: number, f1: number
   stand(far, 'The town/Moon/Full', 362, Math.round(f0 + (f1 - f0) * 0.46) + 34);
   // Fewer of them the higher you look, until there is only sky.
   const n = 16;
-  for (let i = 0; i < n; i++) stand(near, 'The town/Distant house/Lit windows', Math.round(((i * 0.618034) % 1) * near.w), Math.round(n0 + (n1 - n0) * (0.1 + 0.9 * (i / n) ** 0.7)));
+  for (let i = 0; i < n; i++) stand(near, 'The town/Distant house/Broken lines', Math.round(((i * 0.618034) % 1) * near.w), Math.round(n0 + (n1 - n0) * (0.1 + 0.9 * (i / n) ** 0.7)));
 }
 
 export function paintTownEdges(s: Surface, sec: Section, margin: number, field: number): void {

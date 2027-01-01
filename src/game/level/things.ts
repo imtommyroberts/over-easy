@@ -169,7 +169,7 @@ const LAYER: Field = {
   start: 'back',
 };
 /** The size of a decoration depends on its picture, which only whoever draws it knows. */
-add(-1, 'Decoration', 'decor', 'Decoration', [{ ...X, min: -SIDE_ROOM, max: FIELD + SIDE_ROOM }, { ...H, min: -SIDE_ROOM }, words('art', 'Sprite', 'The woods/Flower/Head'), choice('face', 'Faces', [[1, 'as drawn'], [-1, 'the other way']]), LAYER],
+add(-1, 'Decoration', 'decor', 'Decoration', [{ ...X, min: -SIDE_ROOM, max: FIELD + SIDE_ROOM }, { ...H, min: -SIDE_ROOM }, words('art', 'Sprite', 'The woods/Stump/Big'), choice('face', 'Faces', [[1, 'as drawn'], [-1, 'the other way']]), LAYER],
   (b, n, s) => b.decorate(s.art!, n.x!, n.h!, n.face! < 0, s.layer as DecorLayer), (n) => ({ x: n.x! - 8, top: n.h! + 16, w: 16, tall: 16 }), // Only what is in the same layer as a ledge can be standing on it.
   { foot: (n, s) => (s.layer === 'back' || s.layer === 'front' ? n.h! : -Infinity) });
 

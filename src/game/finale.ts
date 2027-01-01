@@ -1,5 +1,5 @@
 import { clamp } from '../engine/math.ts';
-import { BLACK, WHITE } from '../engine/palette.ts';
+import { BLACK, LINE, PAPER, WHITE } from '../engine/palette.ts';
 import type { Surface } from '../engine/surface.ts';
 import { box, stand } from './art/art.ts';
 import { drawText, measure, textWidth } from './art/font.ts';
@@ -248,6 +248,6 @@ export class Finale {
     if (device === 'touch' || !buttons.length) return;
     const hint = this.page === 'name' && device === 'keys' ? say('Adding your name/Which keys')
       : say(`The card at the end/${buttons.length > 1 ? 'Choosing' : 'Only one button'}/${device === 'pad' ? 'With a gamepad' : 'On a keyboard'}`);
-    drawText(s, hint, mid, y + 21, WHITE, { align: 'center', edge: BLACK });
+    drawText(s, hint, mid, y + 21, LINE, { align: 'center', edge: PAPER });
   }
 }

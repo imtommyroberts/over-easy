@@ -22,7 +22,7 @@ export const RATES: Record<LayerKey, number> = { backdrop: 0.22, midground: 0.5,
  */
 const HOME: Record<Exclude<LayerKey, 'gameplay'>, readonly SpriteId[]> = {
   backdrop: ['The town/Star/Faint', 'The town/Star/Twinkling', 'The town/Moon/Full', 'The sky/Sun/Rising'],
-  midground: ['The woods/Distant tree/Broken lines', 'The town/Distant house/Lit windows', 'The sky/Distant cloud/Broken line'],
+  midground: ['The woods/Distant tree/Broken lines', 'The town/Distant house/Broken lines', 'The sky/Distant cloud/Broken line'],
   foreground: [],
 };
 

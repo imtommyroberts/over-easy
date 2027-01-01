@@ -52,7 +52,7 @@ const flyingStork: Actor = (s, x, ground) => {
 
 const BEHIND: readonly (readonly [SpriteId, number, number])[][] = [
   [['The woods/Distant tree/Broken lines', 196, 0], ['The woods/Distant tree/Broken lines', 20, 0]],
-  [['The town/Moon/Full', 176, -40], ['The town/Distant house/Lit windows', 110, -20]],
+  [['The town/Moon/Full', 176, -40], ['The town/Distant house/Broken lines', 110, -20]],
   [['The sky/Distant cloud/Broken line', 178, -34]],
 ];
 /** What there is to stand on, and how far down it goes. */

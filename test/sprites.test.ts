@@ -10,6 +10,7 @@ import { inUse, reel, showing, thingOf } from '../src/editor/motion.ts';
 import { art, box, column, fill, heightened, LEDGES, ledge, lengthened, repaint, SPANS, stand } from '../src/game/art/art.ts';
 import type { LedgeId, SpanId, SpriteId } from '../src/game/art/art.ts';
 import { SPRITES } from '../src/game/art/sprites.ts';
+import { newThing } from '../src/game/level/things.ts';
 import { buildLevel } from '../src/game/level/index.ts';
 import { paintSection } from '../src/game/paint/scenery.ts';
 
@@ -66,6 +67,10 @@ test('every sprite is used by the game', () => {
     const parts = [id, id.replace(/ \d$/, ' ${'), id.replace(/[^/]+$/, '${'), id.replace(/(wing ).+$/, '$1${')];
     assert.ok(parts.some((p) => code.includes(p)), `Nothing draws ${id}`);
   }
+});
+
+test('a new decoration in the level editor starts with a sprite that exists', () => {
+  assert.ok(String(newThing('decor').s.art) in SPRITES);
 });
 
 test('a roomier sprite stays where it was', () => {

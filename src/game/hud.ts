@@ -1,5 +1,5 @@
 import { clamp, easeOut, lerp } from '../engine/math.ts';
-import { BLACK, RED, WHITE } from '../engine/palette.ts';
+import { BLACK, LINE, PAPER, RED, WHITE } from '../engine/palette.ts';
 import type { Surface } from '../engine/surface.ts';
 import { art, box, fill, part, stand } from './art/art.ts';
 import { drawText, measure, textWidth } from './art/font.ts';
@@ -131,7 +131,7 @@ export function drawPrompt(s: Surface, viewW: number, viewH: number, text: strin
 /** Under the logo. `climb` is the one to carry on with, if there is one, and `best` is the best time, or 0. */
 export function drawStart(s: Surface, viewW: number, viewH: number, device: Device | 'click', climb: number | null, best: number, t: number): void {
   const base = Math.round(viewH - 34);
-  const line = (text: string, y: number): void => drawText(s, text, viewW / 2, y, WHITE, { align: 'center', edge: BLACK, room: viewW - 8 });
+  const line = (text: string, y: number): void => drawText(s, text, viewW / 2, y, LINE, { align: 'center', edge: PAPER, room: viewW - 8 });
   if (t % 1.1 < 0.75) line(pressStart(device), base);
   if (climb !== null) {
     line(say('The first screen/Carry on', { climb: climbName(climb) }), base + 11);
@@ -141,7 +141,7 @@ export function drawStart(s: Surface, viewW: number, viewH: number, device: Devi
 
 /** A word in the corner, for things like the sound being switched off. */
 export function drawNote(s: Surface, viewW: number, text: string): void {
-  drawText(s, text, 10, 9, WHITE, { edge: BLACK, room: viewW / 2 - 25 - 14 });
+  drawText(s, text, 10, 9, LINE, { edge: PAPER, room: viewW / 2 - 25 - 14 });
 }
 
 export function drawPause(s: Surface, viewW: number, viewH: number, device: Device): void {
