@@ -57,7 +57,8 @@ Everything else was the first agent's choice and is open to change: the title, t
 - One piece to a line, written exactly as `writeThing` in `things.ts` writes it. `things.ts` lists every kind of piece, with its settings and limits. A new mechanic needs an entry there, and is then in the editor.
 - `seed` only picks how a piece looks. Never use a platform's `id` for that: adding a ledge would change the look of everything after it.
 - `test/course.ts` is a frozen copy of the climbs for testing the rules, so that the owner's edits cannot fail unrelated tests. Do not update it to match. `test/level.test.ts` is the one that looks at the real climbs.
-- The owner wants three even steps to a climb, each building on the one before, and an end that needs all three. Every step opens with a sign and a bird, and every hazard has to be easy to see.
+- The owner wants three even steps to a climb, each building on the one before. Steps start early: at about 5, 27 and 53% of the height now, so that the last 40% or so needs all three. Every step opens with a sign, not a bird: the owner had the birds that explained hazards removed. Every hazard has to be easy to see, and to give warning before it acts.
+- There is one wind in the sky, on one clock, blowing one way, so that it cannot seem to follow the player. `gale` and `brewing` in `sim.ts` say what it is doing, and `WIND` in `tuning.ts` how long the warning is. Keep a `sock` in sight wherever it blows.
 - The owner wants the end of the sky to be tantalising, like the end of Jump King: simple jumps on small ledges, the nest in sight off to the right for a while before it is in reach, and a harsh fall from the last one. So the nest is right of the middle (`SUMMIT` in `level/index.ts`), its trunk is bare, and nothing between x 155 and the trunk may catch anyone above the foot of the tree.
 - Tests that need birds or ledges in known places use `test/course.ts` too. The heights of the climbs are in `level/index.ts`, and the scenery lines have to be spread out again when one changes.
 - What birds say can also be changed in the text editor. `carryWords` in `layoutfile.ts` puts those changes together with a climb that is being rearranged.
@@ -80,8 +81,8 @@ Everything else was the first agent's choice and is open to change: the title, t
 ## Checking a change
 
 - Always `npm test`. It includes a robot finishing the whole game.
-- Levels or `tuning.ts`: also run `tools/playtest.ts` for each section and skill. Baseline share of runs inside 3:00: novice about 78 / 88 / 64%, decent and expert 99 to 100% throughout. Baseline median seconds: novice 139 / 123 / 154, decent 74 / 76 / 90, expert 59 / 63 / 65.
-- How hard a climb is, is judged by the novice's mistakes for its height: falls and knocks for each 1000 up, about 3.7 / 1.8 / 3.3 now. A climb made longer gets slower without getting harder, so do not judge it by the time.
+- Levels or `tuning.ts`: also run `tools/playtest.ts` for each section and skill. Baseline share of runs inside 3:00: novice about 65 / 88 / 55%, decent and expert 99 to 100% throughout. Baseline median seconds: novice 158 / 131 / 169, decent 82 / 83 / 88, expert 61 / 63 / 66.
+- How hard a climb is, is judged by the novice's mistakes for its height: falls and knocks for each 1000 up, about 4.9 / 2.7 / 4.9 now. A climb made longer gets slower without getting harder, so do not judge it by the time.
 - Over 4 seeds, novice shares moved by 6 points at most, novice medians by 13 s and the others by 7 s. Before believing a smaller change, run more seeds (fifth argument). `ROBOT STUCK` means the result is about the robot, not the level: fix `tools/bot.ts`.
 - Visuals: `tools/scenes.ts <dir>` photographs the checkpoints, stork and ending without a browser; `tools/strip.ts` draws a section. Look at the images.
 

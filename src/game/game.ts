@@ -23,6 +23,7 @@ import { PALETTES } from './palettes.ts';
 import { drawForeground } from './paint/decor.ts';
 import { drawDust } from './paint/dust.ts';
 import { drawHazard, drawUpdraft } from './paint/hazards.ts';
+import { drawGust, drawSock } from './paint/wind.ts';
 import { cloudy, COVER } from './paint/kit.ts';
 import { Props } from './paint/props.ts';
 import { inSlow, paintScenery } from './paint/scenery.ts';
@@ -30,18 +31,18 @@ import type { Scenery } from './paint/scenery.ts';
 import { clockFace } from './paint/town.ts';
 import * as script from './script.ts';
 import type { Device } from './script.ts';
-import { Sim, threat, windAt } from './sim.ts';
+import { brewing, gale, Sim, threat, windAt } from './sim.ts';
 import type { Controls, Egg, SimEvent, SimSnapshot } from './sim.ts';
 import type { Muted } from './sound.ts';
 import { BUBBLE, bubble, Talk } from './talk.ts';
 import type { Speaker, Voice } from './talk.ts';
-import { DT, SECTION_SECONDS } from './tuning.ts';
+import { CUCKOO_WARN, DT, SECTION_SECONDS } from './tuning.ts';
 
 export type SoundName =
   | 'jump' | 'kick' | 'land' | 'splat' | 'step' | 'bounce' | 'squawk' | 'shake' | 'crumble' | 'mend' | 'scramble'
   | 'flutter' | 'knock' | 'goal' | 'swell' | 'crow' | 'timeout' | 'flap' | 'grab' | 'drop' | 'tick' | 'page'
   | 'crack' | 'hatch' | 'home' | 'pop' | 'honk' | 'rope' | 'start'
-  | 'ouch' | 'shutter' | 'acorn' | 'cuckoo' | 'crackle' | 'zap' | 'lift';
+  | 'ouch' | 'shutter' | 'acorn' | 'cuckoo' | 'crackle' | 'zap' | 'lift' | 'whirr' | 'breeze';
 
 /** What the game needs from the outside world. The tests pass in a silent one. */
 export interface Outside {
@@ -790,11 +791,14 @@ export class Game {
     }
     const gust = windAt(this.level.winds, this.egg.y, this.t0());
     if (this.mode !== 'title') this.out.wind(Math.min(1, Math.abs(gust) / 46) * 0.6);
-    if (Math.abs(gust) > 8) {
-      const n = Math.abs(gust) / 46;
-      if (Math.random() < 0.34 * n) {
-        const dir = Math.sign(gust);
-        this.dust.add({ x: dir > 0 ? left - 4 : left + w + 4, y: top + Math.random() * h, vx: dir * (260 + Math.random() * 120), vy: Math.random() * 10 - 5, life: 1.5, size: 1.7, kind: 'streak', colour: Math.random() < 0.7 ? WHITE : LINE, front: true });
+    // It blows wherever there is wind on the screen, whether or not the egg is up there to feel it.
+    const windy = this.level.winds.find((q) => q.y0 < top + h && q.y1 > top);
+    const blowing = windy ? gale(windy, this.t0()) : 0;
+    if (windy && blowing > 0.15) {
+      const y = top + Math.random() * h;
+      if (Math.random() < 0.34 * blowing && y > windy.y0 && y < windy.y1) {
+        const dir = Math.sign(windy.force);
+        this.dust.add({ x: dir > 0 ? left - 4 : left + w + 4, y, vx: dir * (260 + Math.random() * 120), vy: Math.random() * 10 - 5, life: 1.5, size: 1.7, kind: 'streak', colour: Math.random() < 0.7 ? WHITE : LINE, front: true });
       }
     } else if (zone === 2 && Math.random() < 0.006) {
       this.dust.add({ x: left + Math.random() * w, y: top - 4, vx: 8, vy: 18, life: 9, kind: 'feather', colour: WHITE });
@@ -804,6 +808,8 @@ export class Game {
   private warnings(): void {
     const e = this.sim.egg;
     const { t } = this.sim;
+    const wind = this.level.winds.find((w) => e.y > w.y0 - 60 && e.y < w.y1 + 60);
+    if (wind && this.mode === 'play' && brewing(wind, t) > 0 && brewing(wind, t - DT) === 0) this.out.play('breeze');
     if (e.aloft && !this.wasAloft && this.mode === 'play') this.out.play('lift');
     this.wasAloft = e.aloft;
     for (const h of this.level.hazards) {
@@ -812,6 +818,7 @@ export class Game {
       const on = threat(h, t) >= 0;
       if (near && on && !this.live.has(h.id)) this.out.play(h.look === 'cuckoo' ? 'cuckoo' : h.look === 'spark' ? 'zap' : 'acorn');
       if (near && h.look === 'spark' && threat(h, t + 0.9) >= 0 && threat(h, t + 0.9 - DT) < 0) this.out.play('crackle');
+      if (near && h.look === 'cuckoo' && threat(h, t + CUCKOO_WARN) >= 0 && threat(h, t + CUCKOO_WARN - DT) < 0) this.out.play('whirr');
       if (on) this.live.add(h.id);
       else this.live.delete(h.id);
     }
@@ -937,6 +944,7 @@ export class Game {
     });
     const near = this.level.hazards.filter((q) => q.y < seenBottom && q.y + q.h + q.drop > seenTop);
     for (const q of near) if (q.look !== 'spark') drawHazard(world, q, this.sim.t);
+    for (const k of this.level.socks) if (k.y < seenBottom && k.y > seenTop) drawSock(world, k, this.level.winds, this.sim.t);
     this.drawClockHands(world, seenTop, seenBottom);
     this.drawFlags(world);
     this.cast.draw(world, this.t, iy, iy + h, this.talk?.who ?? null, this.talk?.talking ?? false);
@@ -966,6 +974,7 @@ export class Game {
     // Clouds, and what comes out of them, are in front of the egg.
     for (const p of veils) this.props.draw(front, p, this.t);
     for (const q of near) if (q.look === 'spark') drawHazard(front, q, this.sim.t);
+    for (const g of this.level.winds) drawGust(front, g, this.sim.t, { left: Math.max(ix, -8), right: Math.min(ix + w, FIELD + 8), top: iy, bottom: iy + h });
     drawDust(front, this.dust, true);
     layers.push({ s: front, x: fx, y: fy });
 

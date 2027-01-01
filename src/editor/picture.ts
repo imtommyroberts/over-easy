@@ -17,6 +17,7 @@ import { paintDecor } from '../game/paint/decor.ts';
 import { drawHazard, drawUpdraft } from '../game/paint/hazards.ts';
 import { Props } from '../game/paint/props.ts';
 import { paintSection } from '../game/paint/scenery.ts';
+import { drawSock } from '../game/paint/wind.ts';
 import { pathAt, Sim } from '../game/sim.ts';
 
 /** How much is shown either side of the field, above the finish and below the floor. */
@@ -49,7 +50,12 @@ function drawPieces(s: Surface, level: Level, sim: Sim, climb: number): void {
     props.draw(s, p, 0);
   }
   for (const h of level.hazards) if (h.section === climb) drawHazard(s, h, happening(h));
-  // Wind cannot be seen in the game until something blows past, so it is marked down the sides instead.
+  // Caught in the middle of a gust, as far as there is one.
+  for (const sock of level.socks) {
+    const w = level.winds.find((q) => sock.y >= q.y0 && sock.y <= q.y1);
+    if (sock.y <= floor && sock.y >= top) drawSock(s, sock, level.winds, w ? (0.2 - w.phase) * w.period : 0);
+  }
+  // Wind comes and goes in the game, so it is marked down the sides instead.
   for (const w of level.winds) {
     if (w.y1 > floor || w.y0 < top) continue;
     for (let y = Math.ceil(w.y0) + 4; y < w.y1 - 6; y += 16) for (const x of [-14, FIELD + 5]) drawText(s, w.force < 0 ? '\u2190' : '\u2192', x, y, LINE);

@@ -1,4 +1,4 @@
-import type { Beat, Bird, Decor, DecorLayer, Hazard, Level, Path, Plat, PlatKind, Section, Updraft, Wind } from './types.ts';
+import type { Beat, Bird, Decor, DecorLayer, Hazard, Level, Path, Plat, PlatKind, Section, Sock, Updraft, Wind } from './types.ts';
 import { FIELD } from './types.ts';
 import { JUMP } from '../tuning.ts';
 
@@ -16,6 +16,7 @@ export const WHEEL = 40;
 export class Builder {
   readonly plats: Plat[] = [];
   readonly winds: Wind[] = [];
+  readonly socks: Sock[] = [];
   readonly hazards: Hazard[] = [];
   readonly updrafts: Updraft[] = [];
   readonly sections: Section[] = [];
@@ -77,6 +78,10 @@ export class Builder {
   gust(from: number, to: number, force: number, period: number, phase = 0): void {
     this.winds.push({ y0: this.floorY - to, y1: this.floorY - from, force, period, phase });
   }
+  /** Hangs still in the calm, stirs before a gust, and flies while it blows. */
+  sock(x: number, h: number): void {
+    this.socks.push({ x, y: this.floorY - h });
+  }
   private danger(look: Hazard['look'], x: number, h: number, w: number, tall: number, dir = 0, beat: Beat | null = null, drop = 0): Hazard {
     const id = this.hazards.length;
     const d: Hazard = { id, look, section: this.sections.length - 1, x, y: this.floorY - h, w, h: tall, dir, beat, drop, seed: id };
@@ -128,6 +133,6 @@ export class Builder {
   }
 
   done(): Level {
-    return { plats: this.plats, winds: this.winds, hazards: this.hazards, updrafts: this.updrafts, sections: this.sections, birds: this.birds, decor: this.decor };
+    return { plats: this.plats, winds: this.winds, socks: this.socks, hazards: this.hazards, updrafts: this.updrafts, sections: this.sections, birds: this.birds, decor: this.decor };
   }
 }

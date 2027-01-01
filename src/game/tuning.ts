@@ -66,8 +66,10 @@ export const CRUMBLE = { hold: 0.55, gone: 2.4 };
 
 export const BEND = {
   /** A sapling's tip gives way this fast under an egg, and springs back this fast without one. */
-  give: 21,
+  give: 24,
   back: 46,
+  /** How the bend is spread along it: at 1 it tips like a plank, and above that only the far end gives way. */
+  curve: 1.4,
 };
 
 export const KNOCK = {
@@ -81,5 +83,20 @@ export const KNOCK = {
 };
 
 export const UPDRAFT = { speed: 92, pull: 1500 };
+
+/** The wind keeps time, and takes no notice of the egg: calm, then a warning, then a gust. */
+export const WIND = {
+  /** Share of each round spent blowing. */
+  blow: 0.4,
+  /** Seconds of warning before each gust. */
+  warn: 1.5,
+  swell: 0.35,
+  fade: 0.5,
+  /** At the top and bottom of a windy stretch it thins out over this distance. */
+  edge: 36,
+};
+
+/** Seconds of warning before a cuckoo comes out. */
+export const CUCKOO_WARN = 1.1;
 
 export const SECTION_SECONDS = 180;
