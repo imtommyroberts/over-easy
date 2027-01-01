@@ -1,8 +1,11 @@
-import { sprite } from '../engine/sprite.ts';
+import { repaint } from '../game/art/art.ts';
+import type { SpriteId } from '../game/art/art.ts';
 import { layerOf, LAYERS } from '../game/art/layers.ts';
 import type { LayerKey } from '../game/art/layers.ts';
 import { Easel } from './easel.ts';
-import { el, paint } from './paper.ts';
+import { reel, showing, thingOf } from './motion.ts';
+import type { Still } from './motion.ts';
+import { el, magnify, pale, paint } from './paper.ts';
 import { button, Publisher } from './publish.ts';
 import { parts, Store } from './store.ts';
 
@@ -27,18 +30,35 @@ const push = (ids: string[]): Promise<void> => desk.push(() => store.push(ids));
 
 // ---------------------------------------------------------------- all the sprites
 
+/** The overview's moving pictures. Each starts at a different moment, so that they do not all blink together. */
+interface Player {
+  canvas: HTMLCanvasElement;
+  film: Still[];
+  ahead: number;
+  now: number;
+  edged: boolean;
+}
+let playing: Player[] = [];
+
+function play(ms: number): void {
+  requestAnimationFrame(play);
+  for (const p of playing) {
+    const now = showing(p.film, ms / 1000 + p.ahead);
+    if (now === p.now) continue;
+    // Out of sight, only the first picture is needed.
+    const r = p.canvas.getBoundingClientRect();
+    if (p.now >= 0 && (r.bottom < 0 || r.top > window.innerHeight)) continue;
+    p.now = now;
+    paint(p.canvas, p.film[now]!.art, undefined, p.edged);
+  }
+}
+
 function shelf(): HTMLElement {
+  playing = [];
   const main = el('main', { class: 'shop' });
   const edited = new Set(store.edited);
   const entries = store.entries.filter((e) => !only || layerOf(e.id) === only);
   const categories = [...new Set(entries.map((e) => parts(e.id).category))];
-  // Poses of the same thing are shown at the same size.
-  const size = new Map<string, number>();
-  const kin = (id: string): string => id.slice(0, id.lastIndexOf('/'));
-  for (const e of store.entries) {
-    const a = store.surface(e.id);
-    size.set(kin(e.id), Math.min(size.get(kin(e.id)) ?? 6, 132 / a.w, 132 / a.h));
-  }
   const layers = el('div', { class: 'layers' }, 'Layer', ...[{ key: null, name: 'All', about: '' }, ...LAYERS].map(({ key, name, about }) => {
     const b = button(name, () => {
       only = key;
@@ -53,17 +73,19 @@ function shelf(): HTMLElement {
   main.append(layers, jumps);
   for (const category of categories) {
     const grid = el('div', { class: 'grid' });
-    for (const e of entries.filter((x) => parts(x.id).category === category)) {
-      const { name, pose } = parts(e.id);
-      const a = sprite(store.art(e.id));
+    const mine = entries.filter((e) => parts(e.id).category === category).map((e) => e.id);
+    for (const thing of new Set(mine.map(thingOf))) {
+      const poses = mine.filter((id) => thingOf(id) === thing);
+      const film = reel(poses);
+      const { w, h } = film[0]!.art;
       const canvas = el('canvas', { class: 'pixels' });
-      paint(canvas, a);
-      const z = size.get(kin(e.id))!;
-      canvas.style.width = `${a.w * (z >= 1 ? Math.floor(z) : z)}px`;
-      const tag = edited.has(e.id) ? 'Edited' : store.waiting.has(e.id) ? 'In pull request' : '';
-      grid.append(el('a', { class: 'card', href: `#${encodeURIComponent(e.id)}` },
+      canvas.style.width = `${w * magnify(w, h)}px`;
+      playing.push({ canvas, film, ahead: playing.length * 0.7, now: -1, edged: pale(film[0]!.art) });
+      const tag = poses.some((id) => edited.has(id)) ? 'Edited' : poses.some((id) => store.waiting.has(id)) ? 'In pull request' : '';
+      const count = poses.length < 2 ? '' : `${poses.length} drawings`;
+      grid.append(el('a', { class: 'card', href: `#${encodeURIComponent(only ? poses[0]! : thing)}` },
         el('span', { class: 'box' }, canvas, tag && el('span', { class: 'tag' }, tag)),
-        el('span', { class: 'name' }, name), el('span', { class: 'pose' }, pose)));
+        el('span', { class: 'name' }, parts(thing).name), el('span', { class: 'pose' }, count)));
     }
     const section = el('section', {}, el('h2', {}, category), grid);
     jumps.append(button(category, () => section.scrollIntoView({ behavior: 'smooth' }), 'link'));
@@ -73,16 +95,23 @@ function shelf(): HTMLElement {
 }
 
 function show(): void {
-  const id = decodeURIComponent(location.hash.slice(1));
+  const asked = decodeURIComponent(location.hash.slice(1));
+  // A sprite opens on its first pose, and so does a link to a pose that has gone.
+  const id = store.entry(asked)?.id ?? store.entries.find((e) => asked && thingOf(e.id) === thingOf(asked))?.id;
   if (easel) easel.close();
   else if (page.firstChild) scrolled = window.scrollY;
+  const before = easel?.thing;
+  const from = window.scrollY;
   easel = null;
-  if (id && store.entry(id)) {
+  playing = [];
+  for (const e of store.entries) repaint(e.id as SpriteId, store.surface(e.id));
+  if (id) {
     if (!loaded) return page.replaceChildren(el('main', { class: 'studio' }, el('p', { class: 'note' }, 'Fetching the latest sprites\u2026')));
     easel = new Easel(store, id, () => desk.showBar(), () => void push([id]));
     page.replaceChildren(easel.root);
-    window.scrollTo(0, 0);
     easel.open();
+    // Going from frame to frame keeps the sheet where it is, unless the drawing would be out of sight.
+    window.scrollTo(0, before === easel.thing && from < 360 ? from : 0);
     document.title = `${parts(id).name}: ${parts(id).pose} \u2013 Over Easy sprites`;
   } else {
     page.replaceChildren(shelf());
@@ -96,6 +125,7 @@ function show(): void {
 
 window.addEventListener('hashchange', show);
 show();
+requestAnimationFrame(play);
 void desk.open(() => store.load(), 'Showing the sprites this page was built with.').then(() => {
   loaded = true;
   show();
