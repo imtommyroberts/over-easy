@@ -76,7 +76,8 @@ the birds. The level editor changes those as well.
 - `src/engine/` knows nothing about birds: indexed-colour drawing, layers, input, sound synthesis.
 - `src/game/tuning.ts` is every number that decides how it feels. Start here.
 - `src/game/level/layout.ts` is the three climbs, as text. Heights are measured up from the section floor.
-- `src/game/art/sprites.ts` is every sprite, as text. `art.ts` beside it draws them.
+- `src/game/art/sprites.ts` is every sprite, as text. `art.ts` beside it draws them, and `motion.ts`
+  beside that keeps every bird to the same beat.
 - `src/editor/` is the three editors: `easel.ts` is where sprites are drawn, `motion.ts` is how the overview plays them, `board.ts` where levels are arranged, `text.ts` where words are written, `github.ts` does the pushing.
 - `src/game/sim.ts` is the physics: a fixed 120 steps a second, no drawing, fully deterministic.
 - `src/game/game.ts` is the running order: title, dive, owl, climb, checkpoint, stork, home.
