@@ -51,6 +51,30 @@ test('there are three sections of three minutes', () => {
   assert.equal(SECTION_SECONDS, 180);
 });
 
+test('the bird marches up and down the nest, and looks at you before it dives', () => {
+  const g = quiet();
+  const seen = new Set<string>();
+  const faces = new Set<number>();
+  for (let i = 0; i < 120 * 5; i++) {
+    g.update(still);
+    const { act } = g.actor;
+    seen.add(act!.pose);
+    faces.add(act!.face);
+  }
+  assert.deepEqual([...faces].sort(), [-1, 1]);
+  assert.equal([...seen].filter((p) => p.includes('/Marching/')).length, 4);
+  g.update(press);
+  g.update(still);
+  assert.match(g.actor.act!.pose, /Turning round/);
+  const after: string[] = [];
+  for (let i = 0; i < 120 * 10 && g.mode !== 'talk'; i++) {
+    g.update(still);
+    const pose = g.actor.act?.pose.replace(/ \d$/, '');
+    if (pose && pose !== after.at(-1)) after.push(pose);
+  }
+  assert.deepEqual(after.map((p) => p.split('/')[2]), ['Turning round', 'Ready', 'Leaping', 'Diving', 'Stuck']);
+});
+
 test('a bird introduces the game', () => {
   const g = quiet();
   run(g, 1);
@@ -169,7 +193,7 @@ for (const section of [0, 1]) {
   });
 }
 
-test('leaving before the egg has hatched keeps the finished climb and its best time', () => {
+test('leaving before the bird has danced keeps the finished climb and its best time', () => {
   const b = browser({ section: 2, time: 200, best: 400, falls: 3 });
   const g = ready(2, b.open());
   g.update(press);

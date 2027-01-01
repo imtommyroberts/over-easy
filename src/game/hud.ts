@@ -30,7 +30,7 @@ export function drawClock(s: Surface, viewW: number, seconds: number, running: b
   part(s, left, cx - art(left).w / 2, y + 23 - art(left).h, Math.round((art(left).w * clamp(seconds, 0, SECTION_SECONDS)) / SECTION_SECONDS), art(left).h);
 }
 
-/** How far up you are, as three stacked climbs and one small egg. */
+/** How far up you are, as three stacked climbs and one small bird. */
 export function drawRail(s: Surface, viewW: number, viewH: number, level: Level, eggY: number, section: number): void {
   const x = Math.round(viewW) - 11;
   const seg = 34;
@@ -47,7 +47,7 @@ export function drawRail(s: Surface, viewW: number, viewH: number, level: Level,
     part(s, 'Interface/Height bar/Climbed', x + 1 - full.w / 2, y + seg - full.h, full.w, h);
     if (i === section) {
       const my = Math.round(lerp(y + seg, y, u));
-      stand(s, 'Interface/Height marker/Egg', x + 1, my + 3);
+      stand(s, 'Interface/Height marker/Bird', x + 1, my + 3);
     }
   });
 }

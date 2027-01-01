@@ -128,7 +128,7 @@ test('the game and the service understand each other', async (t) => {
 
 // ------------------------------------------------------------------ the last scene
 
-/** Straight to the hatching, with somewhere to put scores or not. */
+/** Straight to the nest, with somewhere to put scores or not. */
 function home(board: Board | null): Game {
   const save = { ...emptySave(), section: 2, time: 400, falls: 3 };
   const g = new Game({ play() {}, chirp() {}, tune() {}, wind() {}, load: () => ({ ...save }), save() {}, board });

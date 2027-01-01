@@ -1,4 +1,4 @@
-import type { ChickPose } from './art/birds.ts';
+import type { DancePose } from './art/player.ts';
 
 /** Two steps of the tune that plays at home. */
 export const BEAT = 0.6;
@@ -7,7 +7,7 @@ export interface Step {
   /** Pixels from the middle of the dance floor, and off the ground. */
   x: number;
   hop: number;
-  pose: ChickPose;
+  pose: DancePose;
   flip: boolean;
 }
 

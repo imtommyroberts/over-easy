@@ -8,7 +8,6 @@ import { CLEAR, Surface } from '../src/engine/surface.ts';
 import { readSprites, replaceSprite, written } from '../src/editor/format.ts';
 import { art, box, column, fill, heightened, LEDGES, ledge, lengthened, repaint, SPANS, stand } from '../src/game/art/art.ts';
 import type { LedgeId, SpanId, SpriteId } from '../src/game/art/art.ts';
-import { drawEgg, restPose } from '../src/game/art/egg.ts';
 import { SPRITES } from '../src/game/art/sprites.ts';
 import { buildLevel } from '../src/game/level/index.ts';
 import { paintSection } from '../src/game/paint/scenery.ts';
@@ -84,11 +83,16 @@ test('a roomier sprite stays where it was', () => {
   repaint(id, old);
 });
 
-test('the egg at rest is the shell exactly as drawn', () => {
-  const egg = drawEgg({ ...restPose(), eyes: 'none', legs: 'none' });
-  const shell = art('The egg/Egg/Shell');
-  const seen = [...egg.data].filter((c) => c !== CLEAR).length;
-  assert.equal(seen, [...shell.data].filter((c) => c !== CLEAR).length);
+test('the player is the same size of picture in every pose, standing where its feet are', () => {
+  const poses = (Object.keys(SPRITES) as SpriteId[]).filter((id) => id.startsWith('The bird/'));
+  assert.ok(poses.length > 30);
+  for (const id of poses) {
+    const a = art(id);
+    assert.deepEqual([a.w, a.h], [32, 32], id);
+    const foot = Array.from({ length: a.w }, (_, x) => a.get(x, a.h - 1)).filter((c) => c !== CLEAR).length;
+    // Except in the middle of a somersault.
+    assert.ok(foot > 0 || id.includes('/Tumbling/'), `${id} does not reach the ground`);
+  }
 });
 
 test('ledges keep their ends and their surface at any width', () => {

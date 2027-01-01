@@ -268,9 +268,9 @@ export class Board {
     const box = el('dialog', { class: 'wide' });
     const inside = el('div', {});
     const ids = Object.keys(SPRITES).filter((id) => !NOT_SCENERY.test(id));
-    // Those that belong in this climb first, and bits of the egg last.
+    // Those that belong in this climb first, and the player last.
     const own = CATEGORIES[this.climb]!;
-    const rank = (c: string): number => (c === own ? 0 : c === 'The egg' ? 2 : 1);
+    const rank = (c: string): number => (c === own ? 0 : c === 'The bird' ? 2 : 1);
     const { name: layerName } = LAYERS.find((l) => l.key === layer)!;
     const categories = [...new Set(ids.map((id) => id.split('/')[0]!))].sort((a, b) => rank(a) - rank(b));
     // What was made for this layer, and then everything else, since anything can go anywhere.
@@ -295,7 +295,7 @@ export class Board {
       inside.append(el('h2', {}, heading), pieces);
     }
     ask(box, el('div', { class: 'actions' }, button('Cancel', () => box.close())), el('h1', {}, 'Choose a sprite'),
-      el('p', { class: 'note' }, 'Decorations are only for looking at. The egg goes straight past them.'), inside);
+      el('p', { class: 'note' }, 'Decorations are only for looking at. The player goes straight past them.'), inside);
   }
 
   // ---------------------------------------------------------------- pointing and dragging

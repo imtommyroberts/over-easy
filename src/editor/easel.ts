@@ -1,11 +1,10 @@
 /** Where one sprite is drawn. */
 import { BLACK, DIM, FAR, FILL, GLOW, LINE, MID, SKY, WHITE, YOLK } from '../engine/palette.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
-import { box, BOXES, fill, ledge, LEDGES, REPEATS, repaint, SPANS } from '../game/art/art.ts';
+import { box, BOXES, fill, ledge, LEDGES, REPEATS, repaint, SPANS, stand } from '../game/art/art.ts';
 import type { BoxId, LedgeId, RepeatId, SpanId, SpriteId } from '../game/art/art.ts';
 import { layerOf, LAYERS } from '../game/art/layers.ts';
 import { drawGoose, drawStork } from '../game/art/birds.ts';
-import { drawEgg, EGG_X, EGG_Y, restPose } from '../game/art/egg.ts';
 import { written } from './format.ts';
 import { css, el, paint, SCENES } from './paper.ts';
 import { parts, title } from './store.ts';
@@ -24,8 +23,6 @@ const TOOLS = [
 type Tool = (typeof TOOLS)[number][0];
 
 const BIGGEST = 220;
-
-const CRACKED = ['First', 'Second', 'Third', 'Fourth', 'Fifth'];
 
 /** Kept from one sprite to the next. */
 const hand = { tool: 'pencil' as Tool, colour: BLACK as number, brush: 1, mirror: false, grid: true, scene: 0 };
@@ -345,17 +342,13 @@ export class Easel {
     return stem === this.id ? [this.id] : this.store.entries.map((e) => e.id).filter((id) => id.replace(/ \d+$/, '') === stem);
   }
 
-  /** How it looks in use. The egg and the big flyers are put together by the game's own code. */
+  /** How it looks in use. The big flyers are put together by the game's own code. */
   private preview(): void {
     const { category, name, pose } = parts(this.id);
     const t = this.frame * 0.09;
     let s = this.s;
     const { id } = this;
-    if (category === 'The egg' && name !== 'Broken shell') {
-      const eyes = name === 'Eyes' ? (pose.toLowerCase() as 'open' | 'shut' | 'wide' | 'dizzy') : 'open';
-      const legs = name !== 'Legs' ? 'stand' : pose.startsWith('Running') ? 'run' : pose.startsWith('Falling') ? 'fall' : pose === 'Jumping' ? 'rise' : pose === 'Holding on' ? 'grip' : pose === 'Splat' ? 'splat' : 'stand';
-      s = drawEgg({ ...restPose(), eyes, legs, stride: (this.frame % 4) * (Math.PI / 4), lean: legs === 'run' ? 1.5 : 0, cracks: name === 'Crack' ? CRACKED.indexOf(pose) + 1 : 0, ...(legs === 'splat' ? { sx: 1.5, sy: 0.58 } : {}) });
-    } else if (category === 'Birds in flight') s = name === 'Stork' ? drawStork(t * 6, pose === 'Sling') : drawGoose(t * 6);
+    if (category === 'Birds in flight') s = name === 'Stork' ? drawStork(t * 6, pose === 'Sling') : drawGoose(t * 6);
     else if (this.id in LEDGES) {
       // Somebody standing on it, at a few of the widths it might have to be.
       const [base, below] = LEDGES[id as LedgeId];
@@ -366,7 +359,7 @@ export class Easel {
       const y = tall - below;
       const front = new Surface(wide, tall);
       ledge(s, id as LedgeId, (wide - w) / 2, y, w, false, front, name === 'Cloud' ? 1 : 9);
-      s.blit(drawEgg(restPose()), wide / 2 - EGG_X - 1, y - EGG_Y - 1);
+      stand(s, 'The bird/Idle/Idle 1', wide / 2, y);
       if (['Branch', 'Cloud'].includes(name)) s.blit(front, 0, 0);
     } else if (id in SPANS) {
       const [base, below] = SPANS[id as SpanId];

@@ -3,7 +3,7 @@
 export const HZ = 120;
 export const DT = 1 / HZ;
 
-/** The egg's collision box. Its origin is the point between its feet. */
+/** The player's collision box. Its origin is the point between its feet. */
 export const BODY = { half: 4, height: 14 };
 
 export const RUN = {

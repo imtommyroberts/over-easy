@@ -35,12 +35,6 @@ export function smoothDamp(s: Spring, target: number, time: number, dt: number):
   s.pos = target + (change + temp) * decay;
 }
 
-/** Under-damped spring: overshoots and wobbles. Used by squash-and-stretch. */
-export function wobble(s: Spring, target: number, stiffness: number, damping: number, dt: number): void {
-  s.vel += ((target - s.pos) * stiffness - s.vel * damping) * dt;
-  s.pos += s.vel * dt;
-}
-
 /** Small seeded generator so the scenery is identical on every load. */
 export class Rng {
   private s: number;
