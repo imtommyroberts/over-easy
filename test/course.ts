@@ -1,7 +1,8 @@
 /**
  * The climbs as they were when the level editor was made. The tests of the rules use these, so that a
  * ledge moved in the editor cannot fail a test about something else. Leave it as it is, whatever happens
- * to the real climbs in `src/game/level/layout.ts`: `level.test.ts` looks after those.
+ * to the real climbs in `src/game/level/layout.ts`: `level.test.ts` looks after those. When a kind of piece goes
+ * from the game, its lines here become whatever behaves the same.
  */
 import { buildLevel, readLayout } from '../src/game/level/index.ts';
 import type { Level } from '../src/game/level/types.ts';
@@ -37,8 +38,8 @@ cap x=290 h=463 w=26 rise=92
 # The hollow: kick from wall to wall, or go round by the twigs.
 branch x=192 h=532 w=50 side=l
 shelf x=128 h=512 w=64 seed=20
-bark x=128 h=732 w=14 tall=220 side=l
-bark x=178 h=732 w=14 tall=172 side=r
+limb x=128 h=732 w=14 tall=220 side=l
+limb x=178 h=732 w=14 tall=172 side=r
 twig x=290 h=564 w=30 side=r
 twig x=192 h=596 w=34 side=l
 twig x=290 h=628 w=30 side=r
@@ -124,8 +125,8 @@ awning x=60 h=400 w=44 rise=100
 
 # The alley between two birdhouses. Pegs round the side are slower but surer.
 bridge x=112 h=474 w=142
-house x=66 h=716 w=62 tall=214 seed=80 side=l
-house x=172 h=746 w=64 tall=244 seed=81 side=r
+limb x=66 h=716 w=62 tall=214 side=l
+limb x=172 h=746 w=64 tall=244 side=r
 peg x=128 h=606 w=12
 sill x=296 h=506 w=24 side=r seed=83
 peg x=236 h=538 w=16
@@ -162,26 +163,26 @@ lamp x=252 h=1398 w=18
 
 # The clock tower, climbed from the inside. Third new thing: cuckoos. Stand clear of the little doors.
 bridge x=158 h=1430 w=74
-tower x=86 h=1880 w=14 tall=408 side=l
-tower x=220 h=1880 w=14 tall=370 side=r
-beam x=100 h=1462 w=34 side=l seed=114
-beam x=182 h=1494 w=38 side=r seed=115
+limb x=86 h=1880 w=14 tall=408 side=l
+limb x=220 h=1880 w=14 tall=370 side=r
+sill x=100 h=1462 w=34 side=l seed=114
+sill x=182 h=1494 w=38 side=r seed=115
 cuckoo x=220 h=1494 side=r period=2.8 phase=0
-pendulum x=148 h=1528 w=24 ax=26 ay=2 period=3.4 phase=0
-beam x=100 h=1560 w=20 side=l seed=117
-plank x=144 h=1592 w=26
-beam x=192 h=1624 w=28 side=r seed=119
+nest x=148 h=1528 w=24 ax=26 ay=2 period=3.4 phase=0
+sill x=100 h=1560 w=20 side=l seed=117
+tile x=144 h=1592 w=26
+sill x=192 h=1624 w=28 side=r seed=119
 cuckoo x=220 h=1624 side=r period=2.5 phase=0.4
-gear x=136 h=1656 w=26 ax=18 ay=4 period=3 phase=0.2
-beam x=100 h=1688 w=26 side=l seed=121
+nest x=136 h=1656 w=26 ax=18 ay=4 period=3 phase=0.2
+sill x=100 h=1688 w=26 side=l seed=121
 cuckoo x=100 h=1688 side=l period=2.5 phase=0.8
-plank x=148 h=1720 w=24
-beam x=200 h=1750 w=20 side=r seed=123
-pendulum x=148 h=1784 w=24 ax=24 ay=2 period=3 phase=0.5
-beam x=100 h=1816 w=30 side=l seed=125
+tile x=148 h=1720 w=24
+sill x=200 h=1750 w=20 side=r seed=123
+nest x=148 h=1784 w=24 ax=24 ay=2 period=3 phase=0.5
+sill x=100 h=1816 w=30 side=l seed=125
 cuckoo x=100 h=1816 side=l period=2.4 phase=0.2
-beam x=188 h=1846 w=32 side=r seed=126
-hen x=134 h=1868 w=38 rise=170
+sill x=188 h=1846 w=32 side=r seed=126
+awning x=134 h=1868 w=38 rise=170
 
 # Who lives here, and what they say.
 bird x=200 h=16 face=-1 hat=chef say="That awning is not a trampoline."
@@ -212,10 +213,10 @@ cloud x=6 h=190 w=30
 wisp x=62 h=222 w=30
 cloud x=123 h=252 w=30
 
-# Geese, heading east, then west.
-geese h=286 speed=46 gap=96 offset=0 climb=0
+# Big leaves on the wind, heading east, then west.
+leaves h=286 speed=46 gap=96 offset=0 climb=0
 cloud x=271 h=318 w=34
-geese h=352 speed=-48 gap=96 offset=40 climb=0
+leaves h=352 speed=-48 gap=96 offset=40 climb=0
 cloud x=13 h=384 w=32
 wisp x=74 h=416 w=28
 cloud x=132 h=446 w=28
@@ -243,15 +244,15 @@ cloud x=190 h=964 w=26
 storm x=126 h=994 w=36 period=3.4 phase=0.2
 
 # Rush hour.
-geese h=1026 speed=-44 gap=96 offset=0 climb=0
-geese h=1059 speed=48 gap=120 offset=70 climb=0
-geese h=1092 speed=-52 gap=120 offset=30 climb=0
+leaves h=1026 speed=-44 gap=96 offset=0 climb=0
+leaves h=1059 speed=48 gap=120 offset=70 climb=0
+leaves h=1092 speed=-52 gap=120 offset=30 climb=0
 cloud x=7 h=1124 w=32
 cloud x=60 h=1155 w=26
 storm x=92 h=1186 w=46 period=3.2 phase=0.7
 
-# One goose is going up. Get on.
-geese h=1131 speed=44 gap=160 offset=0 climb=324
+# One leaf is going up. Get on.
+leaves h=1131 speed=44 gap=160 offset=0 climb=324
 cloud x=276 h=1392 w=38
 cloud x=218 h=1424 w=36
 # Third new thing: feathers. They only go down, so hop off before they take you with them.
@@ -262,22 +263,22 @@ cloud x=86 h=1552 w=22
 
 # The last tree in the world, and the wind that lives there.
 gust h=1560 tall=400 force=-40 period=4.8 phase=0.3
-bough x=126 h=1586 w=32 side=r
-bough x=162 h=1620 w=40 side=l
+branch x=126 h=1586 w=32 side=r
+branch x=162 h=1620 w=40 side=l
 kite x=238 h=1652 w=24 ax=14 ay=3 period=4.2 phase=0
-bough x=162 h=1684 w=34 side=l
-bough x=128 h=1719 w=30 side=r
+branch x=162 h=1684 w=34 side=l
+branch x=128 h=1719 w=30 side=r
 feathers x=80 h=1800 drop=74 count=2 period=5.6
-bough x=132 h=1778 w=26 side=r
-geese h=1814 speed=52 gap=120 offset=20 climb=0
-bough x=162 h=1851 w=30 side=l
+branch x=132 h=1778 w=26 side=r
+leaves h=1814 speed=52 gap=120 offset=20 climb=0
+branch x=162 h=1851 w=30 side=l
 feathers x=208 h=1932 drop=74 count=2 period=5.6
-bough x=162 h=1908 w=28 side=l
-bough x=134 h=1945 w=24 side=r
+branch x=162 h=1908 w=28 side=l
+branch x=134 h=1945 w=24 side=r
 feathers x=86 h=2026 drop=74 count=2 period=5.6
-bough x=136 h=2004 w=22 side=r
-bough x=162 h=2038 w=26 side=l
-bough x=136 h=2068 w=22 side=r
+branch x=136 h=2004 w=22 side=r
+branch x=162 h=2038 w=26 side=l
+branch x=136 h=2068 w=22 side=r
 
 # Who lives here, and what they say.
 bird x=128 h=126 face=-1 hat=none say="Warm air, that. Jump in, then lean out at the top."

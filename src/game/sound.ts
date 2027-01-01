@@ -45,18 +45,6 @@ const SOUNDS: Record<SoundName, Maker> = {
     s.tone({ from: 170, to: 690, time: 0.28, vol: 0.3, wobble: [38, 24] }, at);
     s.tone({ wave: 'sine', from: 80, to: 210, time: 0.16, vol: 0.3 }, at);
   },
-  squawk: (s, _k, at) => {
-    // Buk, buk, bu-GAWK, and a great deal of flapping.
-    const say = (delay: number, from: number, to: number, time: number, vol: number): void => {
-      s.tone({ wave: 'sawtooth', from: jitter(from, 0.03), to, time, vol, delay, nose: 1300, wobble: [30, 40], attack: 0.008 }, at);
-      s.tone({ wave: 'square', from: from / 2, to: to / 2, time, vol: vol * 0.3, delay, nose: 800, attack: 0.008 }, at);
-    };
-    say(0, 430, 330, 0.06, 0.4);
-    say(0.11, 450, 340, 0.06, 0.4);
-    say(0.22, 480, 620, 0.08, 0.5);
-    say(0.3, 980, 540, 0.5, 0.6);
-    for (let i = 0; i < 7; i++) s.hiss({ from: 900, to: 260, time: 0.08, attack: 0.02, vol: 0.2 - i * 0.02, delay: 0.05 + i * 0.09 }, at);
-  },
   rope: (s, k, at) => s.tone({ from: jitter(190), to: 130, time: 0.16, vol: 0.12 + k * 0.18, wobble: [16, 30] }, at),
   shake: (s, _k, at) => {
     s.hiss({ kind: 'bandpass', from: 620, q: 3, time: 0.05, vol: 0.2 }, at);
@@ -102,10 +90,6 @@ const SOUNDS: Record<SoundName, Maker> = {
   },
   page: (s, _k, at) => s.tone({ from: 620, to: 900, time: 0.05, vol: 0.1 }, at),
   pop: (s, _k, at) => s.tone({ from: 280, to: 940, time: 0.07, vol: 0.24 }, at),
-  honk: (s, _k, at) => {
-    s.tone({ wave: 'sawtooth', from: 330, to: 262, time: 0.17, vol: 0.4, nose: 950, attack: 0.012 }, at);
-    s.tone({ wave: 'sawtooth', from: 300, to: 240, time: 0.13, vol: 0.32, nose: 950, attack: 0.012, delay: 0.2 }, at);
-  },
   ouch: (s, _k, at) => {
     s.tone({ wave: 'square', from: jitter(520), to: 190, time: 0.12, vol: 0.12 }, at);
     s.hiss({ kind: 'bandpass', from: 1500, time: 0.06, vol: 0.22 }, at);
@@ -149,9 +133,9 @@ const SOUNDS: Record<SoundName, Maker> = {
 
 /** The mixing desk: how loud each sound sits in the game. */
 const MIX: Record<SoundName | 'voice', number> = {
-  jump: 1.15, kick: 1, land: 0.9, splat: 1.05, step: 2.1, bounce: 0.8, squawk: 1.35, shake: 3.2, crumble: 3.3, mend: 0, scramble: 2.7,
+  jump: 1.15, kick: 1, land: 0.9, splat: 1.05, step: 2.1, bounce: 0.8, shake: 3.2, crumble: 3.3, mend: 0, scramble: 2.7,
   flutter: 1.7, knock: 1.2, goal: 1.35, swell: 1.25, crow: 1.3, timeout: 3.6, flap: 1.8, grab: 1.1, drop: 1.2, tick: 0.8, page: 1,
-  cheer: 1.7, home: 1.5, pop: 1.1, honk: 1.4, rope: 0.8, start: 1.4,
+  cheer: 1.7, home: 1.5, pop: 1.1, rope: 0.8, start: 1.4,
   ouch: 1.1, shutter: 1.3, acorn: 1, cuckoo: 0.9, crackle: 1.2, zap: 0.9, lift: 1.2, whirr: 1.1, breeze: 1.2, voice: 0.8,
 };
 

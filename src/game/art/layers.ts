@@ -30,7 +30,7 @@ const HOME: Record<Exclude<LayerKey, 'gameplay'>, readonly SpriteId[]> = {
     'The woods/Distant tree/Leafy', 'The woods/Undergrowth/Repeats sideways', 'The woods/Undergrowth/Deep', 'The woods/Toadstools/In the distance',
     'The town/Distant roof/Narrow', 'The town/Distant roof/Medium', 'The town/Distant roof/Wide',
     'The town/Distant house/Narrow', 'The town/Distant house/Medium', 'The town/Distant house/Wide',
-    'The town/Water tower/In the distance', 'The town/Dovecote/In the distance', 'The town/Bunting/In the distance',
+    'The town/Bunting/In the distance',
     'The sky/Distant cloud/Small', 'The sky/Distant cloud/Medium', 'The sky/Distant cloud/Large', 'The sky/Distant bird/Gliding',
     'The sky/Hot air balloon/In the distance',
   ],

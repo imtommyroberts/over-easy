@@ -16,9 +16,7 @@ export type Path =
   /** Rises by `rise`, waits, comes back, waits. */
   | { kind: 'lift'; rise: number; period: number; phase: number }
   /** Drifts down by `drop`, swaying `ax` either side, then starts again at the top. */
-  | { kind: 'fall'; drop: number; ax: number; period: number; phase: number }
-  /** Goes round a wheel, clockwise, staying level. The platform's own position is at the hub. */
-  | { kind: 'round'; r: number; period: number; phase: number };
+  | { kind: 'fall'; drop: number; ax: number; period: number; phase: number };
 
 export interface Plat {
   id: number;

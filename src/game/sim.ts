@@ -81,10 +81,6 @@ export function pathAt(p: Plat, path: Path, t: number, out: { x: number; y: numb
     const u = mod(t / path.period + path.phase, 1);
     out.x = p.x + Math.sin(TAU * u * 2) * path.ax;
     out.y = p.y + u * path.drop;
-  } else if (path.kind === 'round') {
-    const a = TAU * (t / path.period + path.phase);
-    out.x = p.x + Math.sin(a) * path.r;
-    out.y = p.y - Math.cos(a) * path.r;
   } else {
     const u = mod(t / path.period + path.phase, 1);
     const k = u < 0.12 ? 0 : u < 0.5 ? smoothstep((u - 0.12) / 0.38) : u < 0.62 ? 1 : 1 - smoothstep((u - 0.62) / 0.38);
@@ -175,7 +171,7 @@ export class Sim {
       let bottom = p.y + p.h;
       if (p.path) {
         this.moving.push(p);
-        const reach = p.path.kind === 'sway' ? p.path.ay : p.path.kind === 'loop' ? p.path.bob : p.path.kind === 'round' ? p.path.r : 0;
+        const reach = p.path.kind === 'sway' ? p.path.ay : p.path.kind === 'loop' ? p.path.bob : 0;
         top -= reach + (p.path.kind === 'lift' ? p.path.rise : p.path.kind === 'loop' ? p.path.climb : 0);
         bottom += reach + (p.path.kind === 'fall' ? p.path.drop : 0);
       }

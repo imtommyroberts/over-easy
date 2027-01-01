@@ -88,6 +88,12 @@ the birds. The level editor changes those as well.
 - `leaderboard/` is the service that keeps the shared scores, and the name filter. It has its own README.
 - `src/game/palettes.ts` is the colours: eight or so per section, swapped as you arrive.
 
+### One tree
+
+All three climbs go up the same tree. Its trunk starts on the forest floor, goes through the town, which is
+built on it, and leans over in the sky until it ends at the nest. `paint/tree.ts` draws it, and `trunkAt` there
+says where it is at any height.
+
 ### What is new where
 
 Each climb gets harder in three steps, with no extra checkpoints. Every step brings in one new thing, with a
@@ -96,8 +102,8 @@ sign, and keeps the ones before. The last 40% or so of each climb needs all thre
 | | From the start | From about 27% | From about 53% | Ends with |
 |---|---|---|---|---|
 | The woods | branches that bend under you | brambles | jays dropping acorns | the canopy |
-| The town | washing lines that run | shutters that open and close | cuckoos behind little doors | the clock tower, with its great wheel |
-| The sky | warm air to ride | storm clouds, and a wind that comes and goes | falling feathers | the last tree |
+| The town | washing lines that run | shutters that open and close | cuckoos behind little doors | the highest front door |
+| The sky | warm air to ride | storm clouds, and a wind that comes and goes | falling feathers | the nest |
 
 `level/things.ts` lists them, `level/builder.ts` builds them, `sim.ts` has their rules and `paint/hazards.ts` draws them.
 

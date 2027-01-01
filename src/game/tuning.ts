@@ -57,12 +57,12 @@ export const KICK = {
 export const FALL = {
   /** Drops longer than this knock the wind out of you... */
   splat: 150,
-  stun: 0.42,
+  stun: 0.6,
   /** ...and landing this far below where you last stood counts as a fall. */
   counts: 56,
 };
 
-export const CRUMBLE = { hold: 0.55, gone: 2.4 };
+export const CRUMBLE = { hold: 0.45, gone: 2.4 };
 
 export const BEND = {
   /** A sapling's tip gives way this fast under an egg, and springs back this fast without one. */
@@ -73,8 +73,8 @@ export const BEND = {
 };
 
 export const KNOCK = {
-  out: 125,
-  up: 135,
+  out: 145,
+  up: 145,
   /** Dazed for a moment, then safe for a little longer. */
   lock: 0.24,
   mercy: 0.8,

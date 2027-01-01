@@ -68,7 +68,7 @@ Would you like a biscuit before you go back up?
 Well done!
 Welcome to Upper Perching! I'm the mayor, which is why they let me have the hat.
 I'm sorry about the stairs. We did have some, but everybody who lives here can fly.
-You've got three minutes to get to the top of the clock tower. I'd come with you, but I have a meeting about a bin.
+You've got three minutes to get to the top of the town. I'd come with you, but I have a meeting about a bin.
 `,
   // One of these, when the stork drops you back in the town.
   'The mayor/Back at the bottom': `
@@ -82,17 +82,17 @@ Somebody rang to say a bird fell past their window. I said I'd look into it.
   // At the second checkpoint.
   'The rooster/Before crowing': `
 Well done!
-You've woken the hen up, and now she's woken everybody else up.
+All that falling over has woken everybody up.
 That's supposed to be my job. I'm going to do it anyway, if you don't mind.
 `,
   'The rooster/After crowing': `
-Right, I feel much better. It's all clouds from here, and the geese won't move out of your way.
+Right, I feel much better. It's all clouds from here, and the leaves won't stop for you.
 `,
   // One of these, when the stork drops you back at the start of the sky.
   'The rooster/Back at the bottom': `
 Good morning! I have to say that, even in the afternoon.
 Did you see my house from up there? I've just had the roof done.
-One of the geese says you trod on him.
+One of the sparrows says you trod on him.
 `,
 
   // ---- The stork
@@ -137,7 +137,6 @@ I'd have gone left there, but I didn't like to say.
 `,
   // As you pass the balloon in the sky.
   'Birds in passing/Sparrow in the balloon': `Excuse me, this is a private balloon!`,
-  'Birds in passing/Goose, landed on': `Honk.`,
 
   // ---- Pausing
 

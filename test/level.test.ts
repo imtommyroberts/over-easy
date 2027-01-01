@@ -12,8 +12,10 @@ import { SPRITES } from '../src/game/art/sprites.ts';
 import { buildLevel, CLIMBS, readLayout } from '../src/game/level/index.ts';
 import { COURSE, LAYOUT } from '../src/game/level/layout.ts';
 import { isThing, KINDS, LONGEST, layerOfThing, newThing, plain, readClimb, writeClimb, writeThing } from '../src/game/level/things.ts';
+import { FIELD } from '../src/game/level/types.ts';
 import { drawForeground, paintDecor } from '../src/game/paint/decor.ts';
 import { paintSection } from '../src/game/paint/scenery.ts';
+import { trunkAt } from '../src/game/paint/tree.ts';
 import { Sim } from '../src/game/sim.ts';
 
 const file = readFileSync(join(import.meta.dirname, '../src/game/level/layout.ts'), 'utf8');
@@ -136,8 +138,28 @@ test('every sprite is filed under a layer, or is not part of the picture', () =>
   for (const id of Object.keys(SPRITES)) assert.ok(/^(Interface|Lettering)\//.test(id) ? layerOf(id) === null : LAYERS.some((l) => l.key === layerOf(id)), id);
 });
 
-test('a climb being rearranged from before the hen moved in still opens', () => {
-  const [t] = readClimb('bell x=148 h=2264 w=38 rise=170', 1);
-  assert.ok(t && isThing(t));
-  assert.equal(writeThing(t), 'hen x=148 h=2264 w=38 rise=170');
+test('a climb being rearranged from before some pieces went still opens', () => {
+  const lines = readClimb('bell x=148 h=2264 w=38 rise=170\nhouse x=40 h=804 w=46 tall=82 seed=80 side=l\nwheel x=160 h=2140 w=24 count=4 period=9', 1);
+  assert.deepEqual(lines.map((t) => isThing(t) && writeThing(t).replace(/ ax=.*/, '')), ['awning x=148 h=2264 w=38 rise=170', 'limb x=40 h=804 w=46 tall=82 side=l', 'nest x=160 h=2140 w=24']);
+});
+
+test('one trunk goes from the forest floor to the nest, and is never off the screen', () => {
+  const level = buildLevel();
+  const nest = level.plats.find((p) => p.look === 'nest' && p.goal >= 0)!;
+  let last = trunkAt(level, 0);
+  for (let y = 0; y > nest.y; y--) {
+    const t = trunkAt(level, y);
+    assert.ok(Math.abs(t.x - last.x) < 1 && Math.abs(t.w - last.w) <= 2, `It jumps at ${y}`);
+    assert.ok(t.x - t.w / 2 > 0 && t.x + t.w / 2 < FIELD);
+    last = t;
+  }
+  assert.ok(Math.abs(last.x - nest.x - nest.w / 2) < 1, 'It does not reach the nest');
+});
+
+test('a fall from the last jump to the nest is a long one', () => {
+  const level = buildLevel();
+  const last = level.plats.filter((p) => p.section === 2 && p.look === 'cloud').reduce((a, b) => (b.y < a.y ? b : a));
+  const trunk = trunkAt(level, last.y).x;
+  const caught = level.plats.filter((p) => p !== last && p.y > last.y && p.y < last.y + 600 && p.x + p.w > last.x && p.x < trunk);
+  assert.deepEqual(caught.map((p) => p.look), []);
 });

@@ -4,6 +4,7 @@ import { art, fill, ledge, nearest, stand } from '../art/art.ts';
 import type { Level, Plat, Section } from '../level/types.ts';
 import { paintStorm } from './hazards.ts';
 import { COVER } from './kit.ts';
+import { paintTreePieces, paintTrunk } from './tree.ts';
 
 /** Sun, streaks and soft clouds, for the slow layers. */
 export function paintFarSky(far: Surface, near: Surface, f1: number, n1: number, spare: number): void {
@@ -55,9 +56,8 @@ export function paintCloudBanks(s: Surface, sec: Section, margin: number, field:
 /** The top of the weather: floor of the last section, ceiling of the town. */
 export function paintCloudDeck(s: Surface, front: Surface, sec: Section, margin: number, field: number): void {
   const y = sec.floor;
-  // The tip of the clock tower's weathervane. The rooster on it is real.
-  const vx = field / 2;
-  stand(s, 'The sky/Weathervane/Under the rooster', vx + 0.5, y + 2);
+  // The rooster found somewhere to stand. Whoever snapped it off is not known.
+  stand(s, 'The tree/Stub/Under the rooster', field / 2, y + 2);
   const id = 'The sky/Cloud floor/Repeats sideways';
   const a = art(id);
   // Whoever is standing here sinks in up to the waist.
@@ -74,38 +74,6 @@ export function paintCloud(front: Surface, p: Plat): void {
   ledge(front, nearest(p.w, ['The sky/Cloud/Tiny', 'The sky/Cloud/Small', 'The sky/Cloud/Medium', 'The sky/Cloud/Large']), p.x, p.y - COVER, p.w);
 }
 
-/** A birch that grew until it ran out of weather, right under the nest. It starts just below the lowest bough. */
-export function paintLastTree(s: Surface, sec: Section, boughs: readonly Plat[], middle: number): void {
-  if (!boughs.length) return;
-  const y1 = sec.top + 14;
-  const y0 = Math.max(...boughs.map((p) => p.y)) + 20;
-  // Its feet are lost in a big soft cloud.
-  const cloud = art('The sky/Big cloud/Under the birch');
-  stand(s, 'The sky/Big cloud/Under the birch', middle + 3, y0 + 20);
-  // Thinner towards the top. Any extra height is more of the middle.
-  let y = y0;
-  const part = (id: 'The sky/Birch/Bottom' | 'The sky/Birch/Middle' | 'The sky/Birch/Top'): void => {
-    const a = art(id);
-    const tall = Math.min(a.h, y - y1);
-    if (tall <= 0) return;
-    const piece = new Surface(a.w, tall);
-    piece.blit(a, 0, tall - a.h);
-    s.blit(piece, middle - a.w / 2, y - tall);
-    y -= tall;
-  };
-  part('The sky/Birch/Bottom');
-  while (y - y1 > art('The sky/Birch/Top').h + 8) part('The sky/Birch/Middle');
-  part('The sky/Birch/Top');
-  part('The sky/Birch/Top');
-  const low = new Surface(cloud.w, 16);
-  low.blit(cloud, 0, 16 - cloud.h);
-  s.blit(low, middle + 3 - cloud.w / 2, y0 + 4);
-}
-
-export function paintBough(s: Surface, p: Plat): void {
-  ledge(s, nearest(p.w, ['The sky/Branch/Short', 'The sky/Branch/Long']), p.x, p.y, p.w, p.side === 'r');
-}
-
 export function paintNest(s: Surface, front: Surface, p: Plat): void {
   const { y } = p;
   const cx = p.x + p.w / 2;
@@ -120,14 +88,13 @@ export function paintThinAir(s: Surface, front: Surface, level: Level, sec: Sect
   const all = level.plats.filter((p) => level.sections[p.section] === sec);
   if (backdrop) {
     paintCloudBanks(s, sec, margin, field);
-    const nest = all.find((p) => p.look === 'nest');
-    if (nest) paintLastTree(s, sec, all.filter((p) => p.look === 'bough'), nest.x + nest.w / 2);
+    paintTrunk(s, level, sec);
     paintCloudDeck(s, front, sec, margin, field);
   }
+  paintTreePieces(s, front, level, all);
   for (const p of all) {
     if (p.look === 'cloud') paintCloud(front, p);
     else if (p.look === 'storm') paintStorm(front, p);
-    else if (p.look === 'bough') paintBough(s, p);
     else if (p.look === 'nest') paintNest(s, front, p);
   }
 }

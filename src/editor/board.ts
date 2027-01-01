@@ -9,6 +9,7 @@ import { REPEATS } from '../game/art/art.ts';
 import { layerOf, LAYERS } from '../game/art/layers.ts';
 import type { LayerKey } from '../game/art/layers.ts';
 import { SPRITES } from '../game/art/sprites.ts';
+import { trunkAt } from '../game/paint/tree.ts';
 import { clamp } from '../engine/math.ts';
 import { el, paint } from './paper.ts';
 import { ABOVE, boxOf, drawClimb, drawThing, PAD } from './picture.ts';
@@ -19,8 +20,8 @@ const GROUPS: readonly Group[] = ['Ledges', 'Ledges that move', 'Dangers', 'Air'
 const MAGNET = 5;
 /** About the furthest a running jump goes, up and across. README.md says why it is not quite the most. */
 const REACH = { up: 40, across: 45 };
-/** The sides of the great trunk, nothing in the town, and the sides of the birch. */
-const TRUNKS = [[128, 192], [], [158, 162]];
+/** The climbs with nothing in them but the trunk. */
+const BARE = buildLevel(CLIMBS.map(() => []));
 /** Pictures that are pieces of the page around the game, not of the world. */
 const NOT_SCENERY = /^(Interface|Lettering|Effects)\//;
 const CATEGORIES = ['The woods', 'The town', 'The sky'];
@@ -310,7 +311,7 @@ export class Board {
     let best: Thing | null = null;
     let least = Infinity;
     for (const t of this.lines) {
-      if (!isThing(t) || KINDS.get(t.look)!.group === 'Fixed' || !shown.has(layerOfThing(t))) continue;
+      if (!isThing(t) || !shown.has(layerOfThing(t))) continue;
       const b = boxOf(t);
       const slack = 3;
       if (x < b.x - slack || x > b.x + b.w + slack || h > b.top + slack || h < b.top - b.tall - slack) continue;
@@ -397,8 +398,9 @@ export class Board {
   /** Pull the rooted end of a piece to a wall it could grow from. */
   private magnet(t: Thing, x: number): number {
     const w = t.n.w ?? 0;
-    const walls = [0, FIELD, ...TRUNKS[this.climb]!];
-    for (const q of this.lines) if (isThing(q) && q !== t && ['bark', 'tower', 'house'].includes(q.look)) walls.push(q.n.x!, q.n.x! + q.n.w!);
+    const trunk = trunkAt(BARE, BARE.sections[this.climb]!.floor - t.n.h!);
+    const walls = [0, FIELD, Math.round(trunk.x - trunk.w / 2), Math.round(trunk.x + trunk.w / 2)];
+    for (const q of this.lines) if (isThing(q) && q !== t && q.look === 'limb') walls.push(q.n.x!, q.n.x! + q.n.w!);
     const ends = t.look === 'cuckoo' ? [0] : t.s.side === 'r' ? [w] : t.s.side === 'l' ? [0] : [0, w];
     let best = x;
     let least = MAGNET + 1;
@@ -615,7 +617,7 @@ export class Board {
           'Arrow keys nudge by one pixel, or eight with Shift.', 'Drag a new piece in from the left, or click it.', 'The dashed box around a ledge is how far a jump from it goes.',
           'The buttons above the climb show and hide its layers. What is hidden cannot be picked.',
           'Things in the other layers slide past at their own speed. They are shown where they will be when that height is in the middle of the screen.',
-          ...['The walls of the hollow trunk stay where they are.', 'The walls of the clock tower stay where they are.'].slice(this.climb, this.climb + 1),
+          'The great trunk stays where it is. Thick limbs can be kicked off, and two that face each other can be climbed between.',
         ].map((x) => el('li', {}, x))));
       return;
     }

@@ -15,7 +15,6 @@ const { OWL, MAYOR, ROOSTER, SPARROW, WOODPECKER, STORK_STAND, HATS } = birds;
 rows.push([OWL.idle, OWL.blink, OWL.talk, MAYOR.idle, MAYOR.blink, MAYOR.talk, ROOSTER.idle, ROOSTER.blink, ROOSTER.talk, ROOSTER.crow, STORK_STAND.idle, STORK_STAND.blink, STORK_STAND.talk]);
 rows.push([SPARROW.stand, SPARROW.peck, SPARROW.flapUp, SPARROW.flapDown, ...WOODPECKER, ...Object.values(HATS)]);
 rows.push([0, 1, 2, 3, 4, 5].map((i) => birds.drawStork((i / 6) * 6.283)));
-rows.push([0, 1, 2, 3, 4, 5].map((i) => birds.drawGoose((i / 6) * 6.283)));
 const w = Math.max(...rows.map((r) => r.reduce((a, s) => a + s.w + 3, 0)));
 const h = rows.reduce((a, r) => a + Math.max(...r.map((s) => s.h)) + 4, 0);
 const sheet = new Surface(w, h, 0);
