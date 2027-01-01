@@ -2292,26 +2292,21 @@ LLLLL...LLLLL...LLLLL...LLLLL...LLLLL...LLLLL...LLLLL...LLLLL...LLLLL...LLLLL...
 `,
   // Shortened or lengthened in the middle to suit each ledge.
   'The woods/Bramble/Small': `
-......r...
-......r...
-..r...r...
-..r..rrr..
-..r..rrr..
-.rrr.rrr..
-.rrrrrrrr.
-rrrrrrrrr.
-rrrrrrrrr.
+..r....r..
+..r....r..
+.rrr..rrr.
+.rrr..rrr.
+.rrr..rrr.
+rrrrrrrrrr
+rrrrrrrrrr
 `,
   // Shortened or lengthened in the middle to suit each ledge.
   'The woods/Bramble/Large': `
-.......r.......
-.......r.......
-.......r....r..
 ..r....r....r..
-..r...rrr...r..
-..r...rrr..rrr.
+..r....r....r..
 .rrr..rrr..rrr.
-.rrr.rrrrr.rrr.
+.rrr..rrr..rrr.
+.rrr..rrr..rrr.
 rrrrrrrrrrrrrrr
 rrrrrrrrrrrrrrr
 `,
@@ -2347,16 +2342,16 @@ LLLLLLLLLLLLLLLLLLLLL
 LFFFFFFFFFFFFFFFFFFFL
 LFFFFFFFFFFFFFFFFFFFL
 LFFFFFFFFFFFFFFFFFFFL
-LFFFFFFFFFrFFFFFFFFFL
-LFFFFFFFFFrFFFFFFFFFL
-LFFFFFFFFFrFFFFrFFFFL
 LFFFFrFFFFrFFFFrFFFFL
-LFFFFrFFFrrrFFFrFFFFL
-LFFFFrFFFrrrFFrrrFFFL
+LFFFFrFFFFrFFFFrFFFFL
 LFFFrrrFFrrrFFrrrFFFL
-LFFFrrrFrrrrrFrrrFFFL
+LFFFrrrFFrrrFFrrrFFFL
+LFFFrrrFFrrrFFrrrFFFL
 LFFrrrrrrrrrrrrrrrFFL
 LFFrrrrrrrrrrrrrrrFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
+LFFFFFFFFFFFFFFFFFFFL
 LFFFFFFFFFFFFFFFFFFFL
 LLLLLLLLLLLLLLLLLLLLL
 ..........LL.........
