@@ -257,11 +257,11 @@ shutter x=100 h=2240 w=41 side=l open=2.2 period=3.6 phase=0.7
 hen x=148 h=2264 w=38 rise=170
 
 # Who lives here, and what they say.
-bird x=200 h=16 face=-1 hat=chef say="That awning is not a trampoline."
-bird x=308 h=290 face=-1 hat=cap say="Stairs? What are stairs?"
-bird x=52 h=804 face=-1 hat=cap say="Bucket goes up. Bucket comes down."
+bird x=200 h=16 face=-1 hat=chef say="Please don't bounce on my awning. I've only just ironed it."
+bird x=308 h=290 face=-1 hat=cap say="Some of that washing is mine, so please wipe your feet."
+bird x=52 h=804 face=-1 hat=cap say="I sent my lunch up in that bucket an hour ago and nobody's sent it back."
 bird x=156 h=980 face=1 hat=bonnet say="If they look up, tell them I'm the chimney."
-bird x=166 h=1920 face=-1 hat=bonnet say="Everybody is asleep. Do not wake the hen."
+bird x=166 h=1920 face=-1 hat=bonnet say="Could you keep your voice down? There's a hen asleep on top of the clock."
 
 # A sign where each step begins.
 decor x=14 h=24 art="The town/Signpost/Running lines" face=1 layer=back
@@ -387,7 +387,7 @@ cloud x=122 h=2243 w=14
 cloud x=160 h=2277 w=14
 
 # Who lives here, and what they say.
-bird x=92 h=2139 face=1 hat=none say="Nearly home. Nobody has ever fallen from up there."
+bird x=92 h=2139 face=1 hat=none say="Your nest is just up there. I think you left a light on."
 
 # A sign where each step begins.
 decor x=246 h=32 art="The sky/Signpost/Warm air" face=1 layer=back

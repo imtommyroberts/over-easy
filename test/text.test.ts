@@ -100,7 +100,8 @@ test('all the words are in the list, where the editor can find them', () => {
     assert.doesNotMatch(code, /(?:\bdrawText\(\w+, |\bnote\(|(?<!script)\.say\(|\b(?:label|text|line): )['"`][A-Za-z]/, why);
   }
   assert.match(read('index.html'), /<title>\{\{.+\}\}<\/title>/);
-  assert.match(worded(read('index.html')), new RegExp(`<title>${TEXT['Around the game/Browser tab']}</title>`));
+  assert.ok(worded('<title>{{Around the game/Browser tab}}</title>').length > '<title></title>'.length);
+  assert.doesNotMatch(worded(read('index.html')), /\{\{/);
 });
 
 test('every text is used by the game', () => {

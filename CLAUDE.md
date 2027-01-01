@@ -41,6 +41,8 @@ Everything else was the first agent's choice and is open to change: the title, t
 - The owner wants every word a player can read to be editable there, including anything added later. So every one is an entry in `text.ts` named `Place/What it is` or `Place/What it is/Which one`, fetched with `say` or `lines` from `script.ts`, or it is a bird's `say` in `layout.ts`. `test/text.test.ts` fails when code outside those has words of its own. `index.html` takes its words from there too, as `{{the name}}`.
 - A comment above an entry is shown in the editor, so write it for the owner. An entry that starts on a new line is a list, and the owner may add, remove and reorder its lines.
 - `src/editor/stage.ts` has the pictures. It draws each with the game's own functions on the narrowest screen (230) and notes which entries they ask for. A text shown somewhere new needs a picture there, and the test says so.
+- The voice: RuneScape's deadpan and British understatement. Birds talk in whole, ordinary sentences, each with a small concern of their own (the mayor's begonias, the stork's other deliveries). The owner reads a lot and dislikes anything that sounds like AI: strings of clipped fragments ("Three minutes. Same stork."), "not X but Y", sayings, neat threes, a knowing last line. The owl's first lines are the owner's own, and the best example to copy. Labels and prompts stay plain.
+- Tests must not expect particular words, because that stops the owner's edits from going live. Compare with `lines` or `say` from `script.ts`.
 - What fits is measured where it is drawn: pass `room` to `drawText`, or call `measure`, when text has to keep inside something narrower than the screen.
 
 ## Layers
