@@ -211,7 +211,7 @@ const _ = null;
 
 const TUNES: readonly (Tune | null)[] = [
   null,
-  // The Understory: a slow music box in A minor, mostly silence.
+  // The woods: a slow music box in A minor, mostly silence.
   {
     step: 0.34, per: 8,
     chords: [[45, 52, 57, 60], [41, 48, 57, 60], [48, 55, 60, 64], [43, 50, 59, 62]],
@@ -226,7 +226,7 @@ const TUNES: readonly (Tune | null)[] = [
       if (note) pluck(s, at, note, 0.15, 1.3, out);
     },
   },
-  // Upper Perching: an oom-pah waltz for a town that is trying to sleep.
+  // The town: an oom-pah waltz for a town that is trying to sleep.
   {
     step: 0.235, per: 6,
     chords: [
@@ -247,7 +247,7 @@ const TUNES: readonly (Tune | null)[] = [
       else if (note && step === 0) pluck(s, at, note + 12, 0.06, 0.9, out);
     },
   },
-  // Thin Air: quick, high and open, in D.
+  // The sky: quick, high and open, in D.
   {
     step: 0.15, per: 16,
     chords: [[38, 62, 66, 69, 74], [45, 61, 64, 69, 73], [47, 62, 66, 71, 74], [43, 62, 67, 71, 74]],

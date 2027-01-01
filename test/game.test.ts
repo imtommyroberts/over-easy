@@ -7,11 +7,12 @@ import { press, quiet as silent, run, still } from '../tools/shot.ts';
 import { emptySave, Game } from '../src/game/game.ts';
 import type { Save } from '../src/game/game.ts';
 import { cornerButtonAt } from '../src/game/hud.ts';
+import { introLines } from '../src/game/script.ts';
 import { MUTE_KEYS, savedMutes } from '../src/game/sound.ts';
 import type { Muted } from '../src/game/sound.ts';
 import type { Plat } from '../src/game/level/types.ts';
 import { SECTION_SECONDS } from '../src/game/tuning.ts';
-import { introLines, lines, turnPage } from '../src/game/script.ts';
+import { lines, turnPage } from '../src/game/script.ts';
 import { course } from './course.ts';
 
 const quiet = (save?: Save): Game => silent(save, course());
@@ -58,6 +59,7 @@ test('a bird introduces the game', () => {
   g.update(press);
   for (let i = 0; i < 120 * 10 && g.mode !== 'talk'; i++) g.update(still);
   assert.equal(g.mode, 'talk');
+  // Whatever the owner has the owl say these days.
   assert.equal(g.saying, introLines('keys')[0]);
 });
 
