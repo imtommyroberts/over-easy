@@ -3,6 +3,7 @@ import { CLEAR, Surface } from '../../engine/surface.ts';
 import { art, bend, column, faded, ledge, stand, strand, stretch, turn } from '../art/art.ts';
 import type { LedgeId, SpriteId } from '../art/art.ts';
 import { drawGoose, GOOSE_X, GOOSE_Y } from '../art/birds.ts';
+import { BEAT, flicker } from '../art/motion.ts';
 import type { Plat } from '../level/types.ts';
 import type { Sim } from '../sim.ts';
 import { CRUMBLE } from '../tuning.ts';
@@ -62,7 +63,7 @@ export class Props {
       case 'balloon': return balloon(s, x, y, p.w, this.give(p, t));
       case 'goose': {
         const right = p.path?.kind === 'loop' && p.path.speed > 0;
-        const g = drawGoose(t * 9 + p.x * 0.7);
+        const g = drawGoose(t + p.x * 0.01);
         s.blit(g, right ? x + p.w / 2 - GOOSE_X : x + p.w / 2 - (g.w - GOOSE_X), y - GOOSE_Y, { flip: !right });
         return;
       }
@@ -76,10 +77,10 @@ export class Props {
     const since = t - (this.struck.get(p.id) ?? -Infinity);
     if (since >= 0 && since < UP_FOR) {
       const give = this.give(p, t);
-      return stretch(s, 'The town/Hen/Awake', cx, y + 33, give * 6, -give * 7);
+      return stretch(s, `The town/Hen/Awake ${flicker(t / 2) ? 1 : 2}`, cx, y + 33, give * 6, -give * 7);
     }
-    // Breathing.
-    stretch(s, 'The town/Hen/Asleep', cx, y + 33, Math.sin(t * 1.8) > 0.3 ? 2 : 0, 0);
+    // Breathing, slowly.
+    stand(s, `The town/Hen/Asleep ${mod(t, BEAT * 8) < BEAT * 4 ? 1 : 2}`, cx, y + 33);
     for (const at of [0, 0.5]) {
       const u = mod(t / 3 + at, 1);
       if (u < 0.8) stand(s, 'The town/Hen/Snore', cx - 20 - u * 10 + Math.sin(u * 9) * 2, y + 2 - u * 22);

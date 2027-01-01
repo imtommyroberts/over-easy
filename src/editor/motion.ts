@@ -8,7 +8,9 @@
 import { CLEAR, Surface } from '../engine/surface.ts';
 import { art, bend, box, BOXES, fill, ledge, LEDGES, REPEATS, SPANS, stand, stretch, turn } from '../game/art/art.ts';
 import type { BoxId, LedgeId, RepeatId, SpanId, SpriteId } from '../game/art/art.ts';
-import { drawGoose, drawStork } from '../game/art/birds.ts';
+import { SPRITES } from '../game/art/sprites.ts';
+import { drawStork, STORK_H, STORK_W, STORK_X, STORK_Y } from '../game/art/birds.ts';
+import { BEAT } from '../game/art/motion.ts';
 import { BREEZE } from '../game/art/layers.ts';
 import { DANCE } from '../game/art/player.ts';
 import { BEAT as TWO_STEPS, danceStep } from '../game/dance.ts';
@@ -28,8 +30,10 @@ const stem = (pose: string): string => pose.replace(/ (\d+|up|down)$/i, '');
 /** Seconds to a frame for effects and weather. */
 const STEP = 0.1;
 /** Birds all keep the same beat, and do these in half the time. */
-const BEAT = 0.25;
 const QUICK = /\b(flying|running|wings|marching|falling|turn|diving|stuck|dazed)\b/i;
+
+/** Big wings take their time, and so does a hen. */
+const STATELY: readonly (readonly [RegExp, number])[] = [[/^Birds\/(Stork|Goose)\/Flying/, BEAT], [/^The town\/Hen\/Asleep/, BEAT * 4], [/^The town\/Hen\/Awake/, BEAT]];
 
 /** Things that are not characters but do change, with the seconds each pose or set of frames is held. One line alone is what to show instead of the first pose. */
 const SCENES: Record<string, readonly (readonly [string, number])[]> = {
@@ -85,6 +89,15 @@ function moved(id: string): Still[] | null {
   return null;
 }
 
+const all = (start: string): string[] => Object.keys(SPRITES).filter((id) => id.startsWith(start));
+/** The stork, with somebody in its sling. */
+const carrying = (): Still[] => [0, 1, 0, 1].map((n) => {
+  const s = new Surface(STORK_W, STORK_H);
+  stand(s, 'The bird/Carried/Sulking', STORK_X + 16, STORK_Y + 23);
+  s.blit(drawStork(n * Math.PI, true), 0, 0);
+  return { art: s, secs: BEAT };
+});
+
 /** Things the game puts together from several drawings. */
 const WHOLE: Record<string, () => Still[]> = {
   // The start of the game, in order.
@@ -98,8 +111,7 @@ const WHOLE: Record<string, () => Still[]> = {
     stand(s, DANCE[d.pose], Math.round(d.x), -Math.round(d.hop), { flip: d.flip });
     return { art: s, secs: TWO_STEPS / 12 };
   }),
-  'Birds in flight/Stork': () => Array.from({ length: 12 }, (_, i) => ({ art: drawStork((i / 12) * Math.PI * 2), secs: 1 / 12 })),
-  'Birds in flight/Goose': () => Array.from({ length: 12 }, (_, i) => ({ art: drawGoose((i / 12) * Math.PI * 2), secs: 0.06 })),
+  'Birds/Stork': () => [...acting(all('Birds/Stork/').filter((id) => id !== 'Birds/Stork/Sling')), ...carrying()],
   'The town/Clock': () => {
     const face = pic('The town/Clock/Face');
     return Array.from({ length: 48 }, (_, i) => {
@@ -148,7 +160,7 @@ function sets(ids: readonly string[]): Map<string, string[]> {
 /** Hold one drawing, or go round a set of frames, for about that long. */
 function hold(ids: readonly string[], secs: number): Still[] {
   if (ids.length === 1) return [{ art: pic(ids[0]!), secs }];
-  const each = !acts(thingOf(ids[0]!)) ? STEP : QUICK.test(ids[0]!) ? BEAT / 2 : BEAT;
+  const each = STATELY.find(([name]) => name.test(ids[0]!))?.[1] ?? (!acts(thingOf(ids[0]!)) ? STEP : QUICK.test(ids[0]!) ? BEAT / 2 : BEAT);
   const rounds = Math.max(1, Math.round(secs / (each * ids.length)));
   return Array.from({ length: rounds }, () => ids.map((id) => ({ art: pic(id), secs: each }))).flat();
 }
@@ -161,7 +173,7 @@ function acting(ids: readonly string[]): Still[] {
   for (const set of others) {
     const pose = poseOf(set[0]!);
     if (set.length === 1 && /^blink/i.test(pose)) out.push(...hold(set, 0.13));
-    else if (set.length === 1 && /^talk/i.test(pose)) for (let i = 0; i < 5; i++) out.push(...hold(set, 0.09), { art: pic(rest[0]!), secs: 0.09 });
+    else if (set.length === 1 && /^talk/i.test(pose)) for (let i = 0; i < 5; i++) out.push(...hold(set, BEAT / 2), { art: pic(rest[0]!), secs: BEAT / 2 });
     else out.push(...hold(set, set.length > 1 ? 1 : 0.6));
     out.push(...hold(rest, 0.7));
   }
@@ -257,7 +269,7 @@ export function inUse(id: string, ids: readonly string[]): Still[] {
   const pose = poseOf(id);
   const [category] = id.split('/');
   const sizes = [0, 6, 0, -6];
-  if (id === 'Birds in flight/Stork/Sling') return framed(Array.from({ length: 12 }, (_, i) => ({ art: drawStork((i / 12) * Math.PI * 2, true), secs: 1 / 12 })));
+  if (id === 'Birds/Stork/Sling') return carrying();
   if (id in LEDGES) {
     // Somebody standing on it, at a few of the widths it might have to be.
     const [base, below] = LEDGES[id as LedgeId];

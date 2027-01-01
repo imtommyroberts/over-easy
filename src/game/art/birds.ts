@@ -1,97 +1,46 @@
-import { CLEAR, Surface } from '../../engine/surface.ts';
+import { mod, TAU } from '../../engine/math.ts';
+import { Surface } from '../../engine/surface.ts';
 import { art, stand } from './art.ts';
-import type { SpriteId } from './art.ts';
-
-/** One pixel of margin all round: where birds stand was measured with it. */
-function bordered(id: SpriteId): Surface {
-  const a = art(id);
-  const out = new Surface(a.w + 2, a.h + 2);
-  out.blit(a, 1, 1);
-  return out;
-}
-
-/** The owl who explains things. */
-export const OWL = {
-  idle: bordered('Birds/Owl/Idle'),
-  blink: bordered('Birds/Owl/Blinking'),
-  talk: bordered('Birds/Owl/Talking'),
-};
-
-export const MAYOR = {
-  idle: bordered('Birds/Mayor/Idle'),
-  blink: bordered('Birds/Mayor/Blinking'),
-  talk: bordered('Birds/Mayor/Talking'),
-};
-
-/** The rooster on the weathervane. */
-export const ROOSTER = {
-  idle: bordered('Birds/Rooster/Idle'),
-  blink: bordered('Birds/Rooster/Blinking'),
-  talk: bordered('Birds/Rooster/Talking'),
-  crow: bordered('Birds/Rooster/Crowing'),
-};
-
-export const SPARROW = {
-  stand: bordered('Birds/Sparrow/Standing'),
-  peck: bordered('Birds/Sparrow/Pecking'),
-  flapUp: bordered('Birds/Sparrow/Wings up'),
-  flapDown: bordered('Birds/Sparrow/Wings down'),
-};
-
-/** The jay who drops acorns. */
-export const JAY = { watch: bordered('Birds/Jay/Watching'), drop: bordered('Birds/Jay/Letting go') };
+import { BEAT } from './motion.ts';
+import type { IdlePose } from './motion.ts';
 
 /** Hats for the townsfolk, placed on a sparrow's head. */
 export const HATS = {
-  bowler: art('Birds/Hats/Bowler'),
-  bonnet: art('Birds/Hats/Bonnet'),
-  chef: art('Birds/Hats/Chef'),
-  cap: art('Birds/Hats/Cap'),
-};
+  bowler: 'Birds/Hats/Bowler',
+  bonnet: 'Birds/Hats/Bonnet',
+  chef: 'Birds/Hats/Chef',
+  cap: 'Birds/Hats/Cap',
+} as const;
+export type Hat = keyof typeof HATS;
 
-export const WOODPECKER = [bordered('Birds/Woodpecker/Resting'), bordered('Birds/Woodpecker/Pecking')];
+/** Where the top of a sparrow's head is: to the right of its middle, and above its feet. */
+const CROWN: Record<IdlePose, readonly [number, number]> = { 'Idle 1': [1.5, 8], 'Idle 2': [1.5, 7], 'Fidget 1': [3.5, 5], 'Fidget 2': [3.5, 6] };
 
-/** The stork, off duty. */
-export const STORK_STAND = {
-  idle: bordered('Birds/Stork/Idle'),
-  blink: bordered('Birds/Stork/Blinking'),
-  talk: bordered('Birds/Stork/Talking'),
-};
+/** One of the townsfolk, standing at (x, y). */
+export function drawSparrow(s: Surface, x: number, y: number, face = 1, hat: Hat | null = null, pose: IdlePose = 'Idle 1'): void {
+  stand(s, `Birds/Sparrow/${pose}`, x, y, { flip: face < 0 });
+  const [dx, dy] = CROWN[pose];
+  if (hat) stand(s, HATS[hat], x + dx * (face < 0 ? -1 : 1), y - dy, { flip: face < 0 });
+}
 
-// ---------------------------------------------------------------- big flyers, a body and two wings
+// ---------------------------------------------------------------- big flyers
 
-const BEATS = ['up', 'half up', 'level', 'half down', 'down'] as const;
-/** The wing drawing for a `lift` from -1 (down) to 1 (up). */
-const beat = (lift: number): (typeof BEATS)[number] => BEATS[Math.round((1 - lift) * 2)]!;
+export const STORK_X = 20;
+export const STORK_Y = 26;
+export const STORK_W = 56;
+export const STORK_H = 52;
 
-export const STORK_X = 52;
-export const STORK_Y = 36;
-
-/** The stork, flying right. Origin is the tip of the beak's hook, where the bundle hangs. */
+/** The stork, flying right: the same bird, and the same size, as when it stands. Its wings go round once as `flap` does. */
 export function drawStork(flap: number, holding = false): Surface {
-  const s = new Surface(74, 72).at(STORK_X, STORK_Y);
-  const lift = Math.sin(flap);
-  const bob = Math.round(-Math.cos(flap) * 1.5);
-  stand(s, `Birds in flight/Stork/Far wing ${beat(lift)}`, -23.5, 19 + bob);
-  stand(s, 'Birds in flight/Stork/Body', -16.5, 7 + bob);
-  stand(s, `Birds in flight/Stork/Near wing ${beat(lift)}`, -26, 25 + bob);
-  if (holding) stand(s, 'Birds in flight/Stork/Sling', 16.5, 24);
+  const s = new Surface(STORK_W, STORK_H).at(STORK_X, STORK_Y);
+  stand(s, `Birds/Stork/Flying ${mod(flap, TAU) < Math.PI ? 1 : 2}`, 3, 8);
+  if (holding) stand(s, 'Birds/Stork/Sling', 17, 24);
   return s;
 }
 
-export const GOOSE_X = 26;
-export const GOOSE_Y = 24;
+/** The middle of the goose's back, which is where you stand. */
+export const GOOSE_X = 16;
+export const GOOSE_Y = 16;
 
-/** A goose, flying right. Origin is the middle of its back, which is where you stand. */
-export function drawGoose(flap: number): Surface {
-  const s = new Surface(56, 48).at(GOOSE_X, GOOSE_Y);
-  const lift = Math.sin(flap);
-  stand(s, `Birds in flight/Goose/Far wing ${beat(lift)}`, -0.5, 14);
-  stand(s, 'Birds in flight/Goose/Body', 4.5, 10);
-  if (lift >= 0.25) return s;
-  const back = [0, 1].map((y) => Array.from({ length: 26 }, (_, i) => s.get(i - 13, y)));
-  stand(s, `Birds in flight/Goose/Near wing ${beat(lift)}`, -4, 18);
-  // A flat back, whatever the wings are doing.
-  back.forEach((row, y) => row.forEach((c, i) => c !== CLEAR && s.set(i - 13, y, c)));
-  return s;
-}
+/** A goose, flying right. */
+export const drawGoose = (t: number): Surface => art(`Birds/Goose/Flying ${mod(t, BEAT * 2) < BEAT ? 1 : 2}`);

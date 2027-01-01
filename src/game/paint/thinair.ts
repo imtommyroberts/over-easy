@@ -113,7 +113,7 @@ export function paintNest(s: Surface, front: Surface, p: Plat): void {
   stand(s, 'The sky/Nest/Boughs underneath', cx + 0.5, y + 28);
   // Back rim, then the front of the bowl in the front layer: the egg sits inside.
   stand(s, 'The sky/Nest/Back rim', cx, y + 2);
-  stand(front, 'The sky/Nest/Home', cx, y + 15);
+  stand(front, 'The sky/Nest/Home', cx, y + 16);
 }
 
 export function paintThinAir(s: Surface, front: Surface, level: Level, sec: Section, margin: number, field: number, backdrop = true): void {

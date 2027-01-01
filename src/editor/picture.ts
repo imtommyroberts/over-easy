@@ -5,7 +5,7 @@ import { CLEAR, Surface } from '../engine/surface.ts';
 import { art } from '../game/art/art.ts';
 import type { SpriteId } from '../game/art/art.ts';
 import type { LayerKey } from '../game/art/layers.ts';
-import { HATS, SPARROW } from '../game/art/birds.ts';
+import { drawSparrow } from '../game/art/birds.ts';
 import { SPRITES } from '../game/art/sprites.ts';
 import { Cast } from '../game/cast.ts';
 import { buildLevel, CLIMBS } from '../game/level/index.ts';
@@ -106,8 +106,7 @@ function cutOut(t: Thing, climb: number): Surface {
   if (t.look === 'decor') return art(t.s.art as SpriteId);
   if (t.look === 'bird') {
     const s = new Surface(24, 30);
-    s.blit(SPARROW.stand, 12 - SPARROW.stand.w / 2, 26 - SPARROW.stand.h);
-    s.blit(HATS.cap, 12.8 - HATS.cap.w / 2, 18 - HATS.cap.h);
+    drawSparrow(s, 12, 26, 1, 'cap');
     return trimmed(s);
   }
   if (t.look === 'gust') {

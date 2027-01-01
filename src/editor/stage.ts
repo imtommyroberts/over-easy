@@ -6,9 +6,10 @@ import { checkName, NAME_LENGTH, tidyName } from '../../leaderboard/names.ts';
 import { MIN_W } from '../engine/display.ts';
 import { SKY } from '../engine/palette.ts';
 import { Surface } from '../engine/surface.ts';
-import { enlarged, row, stand } from '../game/art/art.ts';
+import { art, enlarged, row, stand } from '../game/art/art.ts';
 import type { SpriteId } from '../game/art/art.ts';
-import { drawGoose, drawStork, GOOSE_X, GOOSE_Y, HATS, MAYOR, OWL, ROOSTER, SPARROW, STORK_STAND, STORK_X, STORK_Y } from '../game/art/birds.ts';
+import { drawGoose, drawSparrow, drawStork, GOOSE_X, GOOSE_Y, HATS, STORK_X, STORK_Y } from '../game/art/birds.ts';
+import type { Hat } from '../game/art/birds.ts';
 import { critic, drawable } from '../game/art/font.ts';
 import type { Tight } from '../game/art/font.ts';
 import type { Refusal } from '../game/board.ts';
@@ -36,20 +37,16 @@ export interface Shot {
 
 /** Who is speaking, drawn standing on the ground at `x`. Gives back how far above it the beak is. */
 type Actor = (s: Surface, x: number, ground: number) => number;
-const standing = (a: Surface, beak = 24): Actor => (s, x, ground) => {
-  s.blit(a, x - a.w / 2, ground - a.h + 1);
+const standing = (id: SpriteId, beak = 24): Actor => (s, x, ground) => {
+  stand(s, id, x, ground);
   return beak;
 };
 const sparrow = (hat = 'none'): Actor => (s, x, ground) => {
-  standing(SPARROW.stand)(s, x, ground);
-  if (hat in HATS) {
-    const h = HATS[hat as keyof typeof HATS];
-    s.blit(h, x + 0.8 - h.w / 2, ground - 8 - h.h);
-  }
+  drawSparrow(s, x, ground, 1, hat in HATS ? hat as Hat : null);
   return 12;
 };
 const goose: Actor = (s, x, ground) => {
-  s.blit(drawGoose(1), x - GOOSE_X, ground - 14 - GOOSE_Y);
+  s.blit(drawGoose(0), x - GOOSE_X, ground - 14 - GOOSE_Y);
   return 20;
 };
 const flyingStork: Actor = (s, x, ground) => {
@@ -110,32 +107,33 @@ const start = (device: Device | 'click', climb: number | null, best = 0): Shot =
 const DEVICES = ['keys', 'touch', 'pad'] as const;
 const inPassing = (s: Surface, n: number): void => {
   scenery(s, 0, s.h - 10);
-  enlarged(s, SPARROW.stand, 12, s.h - 6 - SPARROW.stand.h * 2, 2);
+  const bird = art('Birds/Sparrow/Idle 1');
+  enlarged(s, bird, 24 - bird.w, s.h - 6 - bird.h * 2, 2);
   bubble(s, lines('Birds in passing/Sparrow, after a long fall')[n] ?? '', 999, 34, s.h - 28, s.w, s.h, 1, false, BUBBLE.heckle);
 };
 
 /** Each text is shown in the first of these that it turns up in, and has to fit in all of them. */
 const SHOTS: readonly Shot[] = [
-  talk('The owl/First meeting', 0, standing(OWL.talk), () => introLines('keys')),
-  ...(['The owl/How to play/On a keyboard', 'The owl/How to play/On a phone', 'The owl/How to play/With a gamepad'] as const).map((id) => talk(id, 0, standing(OWL.talk), () => [say(id)])),
+  talk('The owl/First meeting', 0, standing('Birds/Owl/Talking'), () => introLines('keys')),
+  ...(['The owl/How to play/On a keyboard', 'The owl/How to play/On a phone', 'The owl/How to play/With a gamepad'] as const).map((id) => talk(id, 0, standing('Birds/Owl/Talking'), () => [say(id)])),
   ...([...DEVICES, 'click'] as const).map((d): Shot => ({
     climb: 0, tall: 156,
     draw: (s) => {
-      speech(s, 0, standing(OWL.talk), introLines('keys')[0] ?? '', BUBBLE.talk, 108);
+      speech(s, 0, standing('Birds/Owl/Talking'), introLines('keys')[0] ?? '', BUBBLE.talk, 108);
       drawPrompt(s, s.w, s.h, turnPage(d), false);
     },
   })),
-  talk('The owl/Meeting again', 0, standing(OWL.talk), () => lines('The owl/Meeting again')),
-  talk('The owl/Back at the bottom', 0, standing(OWL.talk), () => lines('The owl/Back at the bottom'), BUBBLE.bark),
-  talk('The mayor/Welcome', 1, standing(MAYOR.talk), () => lines('The mayor/Welcome')),
-  talk('The mayor/Back at the bottom', 1, standing(MAYOR.talk), () => lines('The mayor/Back at the bottom'), BUBBLE.bark),
-  talk('The rooster/Before crowing', 1, standing(ROOSTER.talk), () => lines('The rooster/Before crowing')),
-  talk('The rooster/After crowing', 2, standing(ROOSTER.talk), () => lines('The rooster/After crowing')),
-  talk('The rooster/Back at the bottom', 2, standing(ROOSTER.talk), () => lines('The rooster/Back at the bottom'), BUBBLE.bark),
+  talk('The owl/Meeting again', 0, standing('Birds/Owl/Talking'), () => lines('The owl/Meeting again')),
+  talk('The owl/Back at the bottom', 0, standing('Birds/Owl/Talking'), () => lines('The owl/Back at the bottom'), BUBBLE.bark),
+  talk('The mayor/Welcome', 1, standing('Birds/Mayor/Talking'), () => lines('The mayor/Welcome')),
+  talk('The mayor/Back at the bottom', 1, standing('Birds/Mayor/Talking'), () => lines('The mayor/Back at the bottom'), BUBBLE.bark),
+  talk('The rooster/Before crowing', 1, standing('Birds/Rooster/Talking'), () => lines('The rooster/Before crowing')),
+  talk('The rooster/After crowing', 2, standing('Birds/Rooster/Talking'), () => lines('The rooster/After crowing')),
+  talk('The rooster/Back at the bottom', 2, standing('Birds/Rooster/Talking'), () => lines('The rooster/Back at the bottom'), BUBBLE.bark),
   talk('The stork/Out of time', 0, flyingStork, () => lines('The stork/Out of time'), BUBBLE.bark),
   talk('The stork/Out of time, but higher', 1, flyingStork, () => [say('The stork/Out of time, but higher')], BUBBLE.bark),
-  talk('The stork/Welcome home', 2, standing(STORK_STAND.talk, 30), () => storkLines(0)),
-  ...([['None', 0], ['One', 1], ['More', 12]] as const).map(([which, rides]) => talk(`The stork/How many rides/${which}`, 2, standing(STORK_STAND.talk, 30), () => [say(`The stork/How many rides/${which}`, { rides })])),
+  talk('The stork/Welcome home', 2, standing('Birds/Stork/Talking', 30), () => storkLines(0)),
+  ...([['None', 0], ['One', 1], ['More', 12]] as const).map(([which, rides]) => talk(`The stork/How many rides/${which}`, 2, standing('Birds/Stork/Talking', 30), () => [say(`The stork/How many rides/${which}`, { rides })])),
   { climb: 0, tall: SPEECH_TALL, of: 'Birds in passing/Sparrow, after a long fall', draw: inPassing },
   talk('Birds in passing/Sparrow in the balloon', 2, sparrow('cap'), () => [say('Birds in passing/Sparrow in the balloon')], BUBBLE.bark),
   talk('Birds in passing/Goose, landed on', 2, goose, () => [say('Birds in passing/Goose, landed on')], BUBBLE.bark),

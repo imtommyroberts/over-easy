@@ -2,7 +2,7 @@ import { clamp, easeOut, mod, Rng, TAU } from '../../engine/math.ts';
 import { CLEAR, Surface } from '../../engine/surface.ts';
 import { art, faded, fill, heightened, ledge, LEDGES, lengthened, nearest, row, stand } from '../art/art.ts';
 import type { SpriteId } from '../art/art.ts';
-import { JAY } from '../art/birds.ts';
+import { breathe } from '../art/motion.ts';
 import { FIELD } from '../level/types.ts';
 import type { Hazard, Plat, Updraft } from '../level/types.ts';
 import { beatAt, threat } from '../sim.ts';
@@ -35,8 +35,7 @@ function acorn(s: Surface, h: Hazard, t: number): void {
   const tip = right ? cx - 7 : cx + 7;
   ledge(s, 'The woods/Jay branch/Not for standing on', right ? tip : 0, h.y - 5, right ? FIELD - tip : tip, right);
   const ducking = wait > 0 && wait < 0.55;
-  const jay = ducking && (t * 14) % 2 < 1 ? JAY.drop : JAY.watch;
-  s.blit(jay, cx - jay.w / 2 + (right ? 5 : -5), h.y - 5 - jay.h + 1, { flip: right });
+  stand(s, `Birds/Jay/${ducking ? 'Letting go' : breathe(t)}`, cx + (right ? 5 : -5), h.y - 5, { flip: right });
   // Old shells, so it is clear where not to stand before the first one lands.
   stand(s, 'The woods/Acorn/Where they land', cx + 0.5, h.y + h.drop + 8);
   if (ducking) return nut(s, cx, h.y - 3);
@@ -72,7 +71,7 @@ function cuckoo(s: Surface, h: Hazard, t: number): void {
   if (long > 0) row(s, 'The town/Cuckoo/Spring', d > 0 ? wall - 6 : wall + 6 - long, d > 0 ? wall - 6 + long : wall + 6, h.y + 9);
   const cy = h.y + 5;
   const cx = wall + d * (out - 2);
-  stand(s, 'Birds/Cuckoo/Out of its door', cx + d * 1.5, cy + 6, { flip: d < 0 });
+  stand(s, 'Birds/Cuckoo/Out of its door', cx + d * 2, cy + 6, { flip: d < 0 });
 }
 
 const STRIKES: readonly SpriteId[] = ['The sky/Lightning/Striking 1', 'The sky/Lightning/Striking 2', 'The sky/Lightning/Striking 3', 'The sky/Lightning/Striking 4'];

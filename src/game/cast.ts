@@ -2,7 +2,11 @@ import { Rng } from '../engine/math.ts';
 import { CLEAR } from '../engine/surface.ts';
 import type { Surface } from '../engine/surface.ts';
 import { stand } from './art/art.ts';
-import { HATS, MAYOR, OWL, ROOSTER, SPARROW, WOODPECKER } from './art/birds.ts';
+import type { SpriteId } from './art/art.ts';
+import { drawSparrow, HATS } from './art/birds.ts';
+import type { Hat } from './art/birds.ts';
+import { BEAT, breathe, flicker, idle } from './art/motion.ts';
+import type { IdlePose } from './art/motion.ts';
 import type { Level } from './level/types.ts';
 import { cloudy, COVER } from './paint/kit.ts';
 import { drawNeighbours } from './paint/town.ts';
@@ -25,7 +29,7 @@ interface Townsbird {
   /** Rides on this platform, if set; x/y are then relative to it. */
   on: number;
   face: number;
-  hat: keyof typeof HATS | null;
+  hat: Hat | null;
   line: string;
   /** Seconds until it may speak again. */
   quiet: number;
@@ -90,7 +94,7 @@ export class Cast {
 
     // Birds are light, and do not sink into a cloud as far as an egg does.
     const above = (x: number, y: number): number => (level.plats.some((p) => cloudy(p) && p.y === y && x >= p.x && x <= p.x + p.w) ? COVER - 2 : 0);
-    for (const b of level.birds) this.town.push({ x: b.x, y: b.y - above(b.x, b.y), on: -1, face: b.face, hat: b.hat in HATS ? b.hat as keyof typeof HATS : null, line: b.line, quiet: 0 });
+    for (const b of level.birds) this.town.push({ x: b.x, y: b.y - above(b.x, b.y), on: -1, face: b.face, hat: b.hat in HATS ? b.hat as Hat : null, line: b.line, quiet: 0 });
     const basket = level.plats.find((p) => p.look === 'basket');
     if (basket) this.town.push({ x: 24, y: 0, on: basket.id, face: -1, hat: 'cap', line: say('Birds in passing/Sparrow in the balloon'), quiet: 0 });
 
@@ -177,10 +181,9 @@ export class Cast {
     }
 
     if (Math.abs(this.pecker.y - eggY) < 170) {
-      const beat = t % 3.4;
-      const now = beat < 0.7 ? Math.floor(beat / 0.1) : -1;
-      if (now !== this.knock && now >= 0) this.onKnock(this.pecker.x, this.pecker.y);
-      this.knock = now;
+      const now = idle(t).startsWith('Fidget') ? Math.floor(t / BEAT / 2) : -1;
+      if (now !== this.knock && now >= 0 && idle(t) === 'Fidget 2') this.onKnock(this.pecker.x, this.pecker.y);
+      if (now < 0 || idle(t) === 'Fidget 2') this.knock = now;
     }
   }
 
@@ -196,40 +199,28 @@ export class Cast {
       for (const d of [0, e.gap]) stand(s, look, e.x + d + 1, e.y + 2);
     }
 
-    const beak = (who: Speaker): boolean => speaking === who && talking && (t * 11) % 2 < 1;
-    const blink = (seed: number): boolean => (t + seed) % 3.7 < 0.13;
-    const put = (a: Surface, x: number, y: number, face: number): void => s.blit(a, x - a.w / 2, y - a.h + 1, { flip: face < 0 });
-    if (seen(this.owl.y)) put(beak(this.owl) ? OWL.talk : blink(0) ? OWL.blink : OWL.idle, this.owl.x, this.owl.y, 1);
-    if (seen(this.mayor.y)) put(beak(this.mayor) ? MAYOR.talk : blink(1) ? MAYOR.blink : MAYOR.idle, this.mayor.x, this.mayor.y, this.mayor.face);
-    if (seen(this.rooster.y)) put(this.crowing > 0 ? ROOSTER.crow : beak(this.rooster) ? ROOSTER.talk : blink(2) ? ROOSTER.blink : ROOSTER.idle, this.rooster.x, this.rooster.y, this.rooster.face);
+    // Everybody keeps the same time, but not all in step.
+    const speaker = (drawn: (pose: IdlePose | 'Talking') => SpriteId, who: Speaker, face: number): void => {
+      if (!seen(who.y)) return;
+      const pose = speaking === who && talking ? (flicker(t) ? 'Talking' : 'Idle 1') : speaking === who ? breathe(t) : idle(t);
+      stand(s, drawn(pose), who.x, who.y, { flip: face < 0 });
+    };
+    speaker((pose) => `Birds/Owl/${pose}`, this.owl, 1);
+    speaker((pose) => `Birds/Mayor/${pose}`, this.mayor, this.mayor.face);
+    if (this.crowing > 0) stand(s, 'Birds/Rooster/Crowing', this.rooster.x, this.rooster.y, { flip: this.rooster.face < 0 });
+    else speaker((pose) => `Birds/Rooster/${pose}`, this.rooster, this.rooster.face);
 
-    if (seen(this.pecker.y)) {
-      const beat = t % 3.4;
-      const hit = beat < 0.7 && (beat / 0.1) % 1 < 0.5;
-      const a = WOODPECKER[hit ? 1 : 0]!;
-      s.blit(a, this.pecker.x + (hit ? 7 : 6) - a.w / 2, this.pecker.y - a.h, { flip: true });
-    }
+    if (seen(this.pecker.y)) stand(s, `Birds/Woodpecker/${idle(t).replace('Fidget', 'Pecking') as 'Idle 1' | 'Idle 2' | 'Pecking 1' | 'Pecking 2'}`, this.pecker.x + 4, this.pecker.y, { flip: true });
 
     for (const b of this.town) {
       const p = this.spot(b);
-      if (!seen(p.y)) continue;
-      const hop = Math.max(0, Math.sin(t * 2.3 + b.x)) > 0.96 ? 1 : 0;
-      const a = SPARROW.stand;
-      put(a, p.x, p.y - hop, b.face);
-      if (b.hat) {
-        const h = HATS[b.hat];
-        const hx = p.x + b.face * 0.8;
-        s.blit(h, hx - h.w / 2 + (b.face > 0 ? 0 : 0), p.y - 9 - h.h - hop + 1, { flip: b.face < 0 });
-      }
+      if (seen(p.y)) drawSparrow(s, p.x, p.y, b.face, b.hat, idle(t, b.x));
     }
 
     for (const f of this.flock) {
       if (!seen(f.y)) continue;
-      if (f.away > 0) put(Math.sin(t * 34 + f.seed) > 0 ? SPARROW.flapUp : SPARROW.flapDown, f.x, f.y, f.face);
-      else {
-        const c = (t + f.seed) % 4.2;
-        put(c < 0.9 && (c * 5) % 2 < 1 ? SPARROW.peck : SPARROW.stand, f.x, f.y, f.face);
-      }
+      if (f.away > 0) stand(s, `Birds/Sparrow/Flying ${flicker(t + f.seed) ? 1 : 2}`, f.x, f.y, { flip: f.face < 0 });
+      else drawSparrow(s, f.x, f.y, f.face, null, idle(t, f.seed * 4));
     }
   }
 

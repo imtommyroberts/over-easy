@@ -1,19 +1,17 @@
 import { Surface } from '../../engine/surface.ts';
 import { art } from './art.ts';
 import type { SpriteId } from './art.ts';
+import { BEAT, idle } from './motion.ts';
 
 /** Every drawing of the player: a small white bird with a bad temper. Each is a whole picture, feet on the bottom row. */
 export type PlayerPose = Extract<SpriteId, `The bird/${string}`>;
-
-/** How long one drawing lasts when nobody is in a hurry, in seconds. Anything quick takes half as long. */
-export const BEAT = 0.25;
 
 const loop = <T>(all: readonly T[], t: number, each: number): T => all[Math.floor(Math.max(0, t) / each + 1e-6) % all.length]!;
 const PAIR = [1, 2] as const;
 const FOUR = [1, 2, 3, 4] as const;
 
 /** Breathing for two seconds, then a second of tapping its foot. */
-export const idling = (t: number): PlayerPose => (Math.floor(t / BEAT) % 12 < 8 ? `The bird/Idle/Idle ${loop(PAIR, t, BEAT)}` : `The bird/Idle/Fidget ${loop(PAIR, t, BEAT)}`);
+export const idling = (t: number): PlayerPose => `The bird/Idle/${idle(t)}`;
 /** `far` is how many pixels it has run, so that its feet keep up with it. */
 export const running = (far: number): PlayerPose => `The bird/Running/Step ${loop(FOUR, far, 9)}`;
 export const falling = (t: number): PlayerPose => `The bird/Jumping/Falling ${loop(PAIR, t, BEAT / 2)}`;

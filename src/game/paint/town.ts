@@ -2,6 +2,7 @@ import { Rng } from '../../engine/math.ts';
 import type { Surface } from '../../engine/surface.ts';
 import { art, column, fill, heightened, ledge, lengthened, nearest, row, SPANS, stand, strand, stretch } from '../art/art.ts';
 import type { RepeatId, SpriteId } from '../art/art.ts';
+import { idle } from '../art/motion.ts';
 import type { Level, Plat, Section } from '../level/types.ts';
 import { looksOf } from './kit.ts';
 
@@ -123,14 +124,11 @@ export function paintHouse(s: Surface, p: Plat): void {
   ledge(s, 'The town/Birdhouse/Roof', x, y, w);
 }
 
-const IDLE = ['The town/Birdhouse neighbour/Idle 1', 'The town/Birdhouse neighbour/Idle 2'] as const;
-const FIDGET = ['The town/Birdhouse neighbour/Fidget 1', 'The town/Birdhouse neighbour/Fidget 2'] as const;
 /** Whoever lives there, looking out. Every so often they feel watched, and duck. */
 export function drawNeighbours(s: Surface, p: Plat, t: number): void {
   holesOf(p).forEach((hole, i) => {
     // Neighbours are never at the same point, so they do not all duck together.
-    const beat = Math.floor(t / 0.25) + p.seed * 5 + i * 7;
-    stand(s, (beat % 12 < 8 ? IDLE : FIDGET)[beat % 2]!, hole.x, hole.y, { flip: (p.seed + i) % 2 > 0 });
+    stand(s, `The town/Birdhouse neighbour/${idle(t, p.seed * 5 + i * 7)}`, hole.x, hole.y, { flip: (p.seed + i) % 2 > 0 });
   });
 }
 
