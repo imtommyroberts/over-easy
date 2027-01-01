@@ -152,8 +152,9 @@ add(2, 'Ledges that move', 'geese', 'Line of geese', [H, number('speed', 'Speed,
 add(2, 'Ledges that move', 'feathers', 'Falling feathers', [X, H, number('drop', 'Falls by', 74, 30, 400), number('count', 'How many', 2, 1, 6), PERIOD(5.6, 'Seconds to fall')],
   (b, n) => b.feathers(n.x!, n.h!, n.h! - n.drop!, n.count!, n.period!), (n) => ({ x: n.x!, top: n.h! + 4, w: 26, tall: n.drop! + 12 }));
 add(2, 'Air', 'updraft', 'Warm air', [X, H, W(40, 16, 160), number('tall', 'Tall', 90, 30, 500)], (b, n) => b.updraft(n.x!, n.w!, n.h!, n.h! + n.tall!), (n) => ({ x: n.x!, top: n.h! + n.tall!, w: n.w!, tall: n.tall! }));
-add(2, 'Air', 'gust', 'Gusts of wind', [H, number('tall', 'Tall', 200, 30, 1000), number('force', 'Strength, minus for left', 40, -90, 90), PERIOD(5, 'Seconds between gusts'), PHASE],
+add(2, 'Air', 'gust', 'Gusts of wind', [H, number('tall', 'Tall', 200, 30, 2400), number('force', 'Strength, minus for left', 40, -90, 90), PERIOD(5, 'Seconds between gusts'), PHASE],
   (b, n) => b.gust(n.h!, n.h! + n.tall!, n.force!, n.period!, n.phase!), (n) => ({ x: 0, top: n.h! + n.tall!, w: 320, tall: n.tall! }));
+add(2, 'Air', 'sock', 'Sock that shows the wind', [X, H], (b, n) => b.sock(n.x!, n.h!), (n) => ({ x: n.x! - 10, top: n.h! + 30, w: 20, tall: 30 }), { foot: (n) => n.h! });
 
 // ---------------------------------------------------------------- anywhere
 

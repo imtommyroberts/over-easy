@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Hazard, Plat } from '../src/game/level/types.ts';
-import { beatAt, Sim, threat } from '../src/game/sim.ts';
+import { beatAt, brewing, gale, Sim, threat, windAt } from '../src/game/sim.ts';
 import type { Controls, SimEvent } from '../src/game/sim.ts';
-import { DT } from '../src/game/tuning.ts';
+import { DT, WIND } from '../src/game/tuning.ts';
 import { course } from './course.ts';
 
 const idle: Controls = { x: 0, jump: false, pressed: false };
@@ -121,6 +121,26 @@ test('warm air lifts a jumping egg further than any jump', () => {
       top = Math.min(top, e.y);
     }
     assert.ok(top < u.y0 + 2 && top > u.y0 - 12, 'to the top of the shaft and no higher');
+  }
+});
+
+test('the wind keeps time: calm, then a warning, then a gust, wherever the egg is', () => {
+  const { winds } = course();
+  for (const w of winds) {
+    const middle = (w.y0 + w.y1) / 2;
+    let [calm, warned, longest] = [0, 0, 0];
+    for (let t = 0; t < w.period * 4; t += DT) {
+      const now = gale(w, t);
+      // The same everywhere in it, apart from the very top and bottom.
+      for (const y of [w.y0 + WIND.edge, middle, w.y1 - WIND.edge]) assert.equal(windAt(winds, y, t), w.force * now);
+      assert.equal(windAt(winds, w.y1 + 1, t), 0);
+      assert.ok(!(now > 0 && brewing(w, t) > 0), 'never both at once');
+      warned = brewing(w, t) > 0 ? warned + DT : 0;
+      longest = Math.max(longest, warned);
+      if (now === 0 && !warned) calm += DT;
+    }
+    assert.ok(longest > WIND.warn - 0.05, `only ${longest.toFixed(2)}s of warning`);
+    assert.ok(calm / 4 > 1, 'time to go without a worry');
   }
 });
 

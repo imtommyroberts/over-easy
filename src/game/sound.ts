@@ -122,6 +122,18 @@ const SOUNDS: Record<SoundName, Maker> = {
     s.tone({ wave: 'triangle', from: hz(79), time: 0.14, vol: 0.16 }, at);
     s.tone({ wave: 'triangle', from: hz(75), time: 0.2, vol: 0.16, delay: 0.17 }, at);
   },
+  whirr: (s, _k, at) => {
+    // Clockwork being let go, quicker and quicker until the door flies open.
+    for (let i = 0; i < 9; i++) {
+      const delay = 1.02 * (1 - (1 - i / 9) ** 1.7);
+      s.tone({ wave: 'square', from: 700 + i * 70, to: 520 + i * 60, time: 0.022, vol: 0.07 + i * 0.012, delay }, at);
+      s.hiss({ kind: 'bandpass', from: 2300, q: 2, time: 0.018, vol: 0.12, delay }, at);
+    }
+  },
+  breeze: (s, _k, at) => {
+    s.hiss({ kind: 'bandpass', from: 300, to: 1500, q: 3, time: 1.5, attack: 1.2, vol: 0.2 }, at);
+    s.tone({ wave: 'sine', from: 520, to: 880, time: 1.4, attack: 1, vol: 0.05, wobble: [5, 30] }, at);
+  },
   crackle: (s, _k, at) => {
     for (let i = 0; i < 6; i++) s.hiss({ kind: 'highpass', from: jitter(3000, 0.3), time: 0.016, vol: 0.1 + i * 0.02, delay: i * 0.13 }, at);
   },
@@ -143,7 +155,7 @@ const MIX: Record<SoundName | 'voice', number> = {
   jump: 1.15, kick: 1, land: 0.9, splat: 1.05, step: 2.1, bounce: 0.8, squawk: 1.35, shake: 3.2, crumble: 3.3, mend: 0, scramble: 2.7,
   flutter: 1.7, knock: 1.2, goal: 1.35, swell: 1.25, crow: 1.3, timeout: 3.6, flap: 1.8, grab: 1.1, drop: 1.2, tick: 0.8, page: 1,
   crack: 1.4, hatch: 1.7, home: 1.5, pop: 1.1, honk: 1.4, rope: 0.8, start: 1.4,
-  ouch: 1.1, shutter: 1.3, acorn: 1, cuckoo: 0.9, crackle: 1.2, zap: 0.9, lift: 1.2, voice: 0.8,
+  ouch: 1.1, shutter: 1.3, acorn: 1, cuckoo: 0.9, crackle: 1.2, zap: 0.9, lift: 1.2, whirr: 1.1, breeze: 1.2, voice: 0.8,
 };
 
 export function playSound(s: Synth, name: SoundName, strength = 1, at: number = s.ctx.currentTime): void {

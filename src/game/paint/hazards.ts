@@ -6,6 +6,7 @@ import { JAY } from '../art/birds.ts';
 import { FIELD } from '../level/types.ts';
 import type { Hazard, Plat, Updraft } from '../level/types.ts';
 import { beatAt, threat } from '../sim.ts';
+import { CUCKOO_WARN } from '../tuning.ts';
 import { COVER, looksOf } from './kit.ts';
 
 /** Seconds until a beat next comes on, or 0 while it is on. */
@@ -54,13 +55,15 @@ function cuckoo(s: Surface, h: Hazard, t: number): void {
   const wall = h.dir > 0 ? h.x : h.x + h.w;
   const d = h.dir;
   const wait = until(h, t);
-  // The door is part of the wall behind, so it always shows where to be careful.
-  const door = wait > 0.5 ? 'The town/Cuckoo door/Shut' : 'The town/Cuckoo door/Open';
-  stand(s, door, wall - d * 5.5, h.y + 12, { flip: d < 0 });
-  if (wait > 0.5) return;
+  const warned = CUCKOO_WARN - wait;
+  // The door is part of the wall behind, so it always shows where to be careful. The whole house shakes before anybody comes out.
+  const shaking = wait > 0 && warned > 0 ? Math.round(Math.sin(t * 55)) : 0;
+  stand(s, warned > 0 ? 'The town/Cuckoo door/Open' : 'The town/Cuckoo door/Shut', wall - d * 5.5, h.y + 12 + shaking, { flip: d < 0 });
+  if (warned <= 0) return;
   if (wait > 0) {
-    // Somebody is about to come out.
-    if ((t * 12) % 2 < 1) stand(s, 'The town/Cuckoo/Peeping', wall - d * 4.5, h.y + 6);
+    // Head out of the door, looking, a little further each moment, and a box round everything within reach.
+    stand(s, 'The town/Cuckoo/Peeping', wall + d * Math.round(-4 + 3 * clamp(warned / 0.5, 0, 1)), h.y + 9 + shaking, { flip: d < 0 });
+    if (wait < 0.45 || (t * 7) % 1 < 0.6) stand(s, 'The town/Cuckoo/How far it will come', wall + (d * h.w) / 2, h.y + h.h, { flip: d < 0 });
     return;
   }
   const u = beatAt(h.beat!, t) / h.beat!.on;

@@ -1,7 +1,7 @@
 import { approach, clamp, mod, smoothstep, TAU } from '../engine/math.ts';
 import type { Beat, Hazard, Level, Path, Plat, Wind } from './level/types.ts';
 import { FIELD } from './level/types.ts';
-import { BEND, BODY, CRUMBLE, DT, FALL, JUMP, KICK, KNOCK, RUN, SECTION_SECONDS, UPDRAFT } from './tuning.ts';
+import { BEND, BODY, CRUMBLE, DT, FALL, JUMP, KICK, KNOCK, RUN, SECTION_SECONDS, UPDRAFT, WIND } from './tuning.ts';
 
 export interface Controls {
   /** -1, 0 or 1. */
@@ -103,12 +103,23 @@ export function threat(h: Hazard, t: number): number {
   return u >= 1 ? -1 : h.drop * u * u;
 }
 
-/** Wind speed felt at height `y` at time `t`. Gusts swell and die; there is always a lull to jump in. */
+/** Seconds since the last gust began. */
+const gustAge = (w: Wind, t: number): number => mod(t / w.period + w.phase, 1) * w.period;
+
+/** How hard it is blowing at time `t`, 0 to 1. Only the clock decides. */
+export function gale(w: Wind, t: number): number {
+  const age = gustAge(w, t);
+  return smoothstep(age / WIND.swell) * (1 - smoothstep((age - WIND.blow * w.period + WIND.fade) / WIND.fade));
+}
+
+/** How near the next gust is: 0 while it blows and in the calm after, then rising to 1 as the next one starts. */
+export const brewing = (w: Wind, t: number): number => clamp(1 - (w.period - gustAge(w, t)) / WIND.warn, 0, 1);
+
+/** Wind speed felt at height `y` at time `t`. */
 export function windAt(winds: readonly Wind[], y: number, t: number): number {
   for (const w of winds) {
     if (y < w.y0 || y > w.y1) continue;
-    const u = mod(t / w.period + w.phase, 1);
-    return w.force * smoothstep(u / 0.18) * (1 - smoothstep((u - 0.5) / 0.18));
+    return w.force * gale(w, t) * smoothstep(Math.min(y - w.y0, w.y1 - y) / WIND.edge);
   }
   return 0;
 }
@@ -219,7 +230,7 @@ export class Sim {
     const y = this.py[p.id]!;
     if (p.kind !== 'rope' && p.kind !== 'bend') return y;
     const u = clamp((x - p.x) / p.w, 0, 1);
-    if (p.kind === 'bend') return y + this.dip[p.id]! * (p.side === 'l' ? u : 1 - u) ** 1.4;
+    if (p.kind === 'bend') return y + this.dip[p.id]! * (p.side === 'l' ? u : 1 - u) ** BEND.curve;
     return y + (p.sag + this.dip[p.id]!) * 4 * u * (1 - u);
   }
 

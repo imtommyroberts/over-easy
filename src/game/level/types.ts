@@ -119,9 +119,16 @@ export interface Decor {
   layer: DecorLayer;
 }
 
+/** A sock on a stick, to show what the wind is up to. `x` is the stick. */
+export interface Sock {
+  x: number;
+  y: number;
+}
+
 export interface Level {
   plats: Plat[];
   winds: Wind[];
+  socks: Sock[];
   hazards: Hazard[];
   updrafts: Updraft[];
   sections: Section[];
