@@ -11,6 +11,7 @@ import { MUTE_KEYS, savedMutes } from '../src/game/sound.ts';
 import type { Muted } from '../src/game/sound.ts';
 import type { Plat } from '../src/game/level/types.ts';
 import { SECTION_SECONDS } from '../src/game/tuning.ts';
+import { introLines, lines, turnPage } from '../src/game/script.ts';
 import { course } from './course.ts';
 
 const quiet = (save?: Save): Game => silent(save, course());
@@ -57,7 +58,7 @@ test('a bird introduces the game', () => {
   g.update(press);
   for (let i = 0; i < 120 * 10 && g.mode !== 'talk'; i++) g.update(still);
   assert.equal(g.mode, 'talk');
-  assert.match(g.saying!, /Hoo/);
+  assert.equal(g.saying, introLines('keys')[0]);
 });
 
 test('the owl is the one bird who comes with instructions for turning the page', () => {
@@ -66,13 +67,13 @@ test('the owl is the one bird who comes with instructions for turning the page',
   assert.equal(g.prompt, null);
   g.update(press);
   for (let i = 0; i < 120 * 10 && g.mode !== 'talk'; i++) g.update(still);
-  assert.match(g.prompt!, /space/);
+  assert.equal(g.prompt, turnPage('keys'));
   g.focused = false;
-  assert.match(g.prompt!, /Click/);
+  assert.equal(g.prompt, turnPage('click'));
   g.device = 'touch';
-  assert.match(g.prompt!, /Tap/);
+  assert.equal(g.prompt, turnPage('touch'));
   g.device = 'pad';
-  assert.match(g.prompt!, /Press A/);
+  assert.equal(g.prompt, turnPage('pad'));
   for (let i = 0; i < 120 * 30 && g.mode === 'talk'; i++) {
     assert.ok(g.prompt, 'on every page');
     g.update(i % 40 === 0 ? press : still);
@@ -82,7 +83,7 @@ test('the owl is the one bird who comes with instructions for turning the page',
 
   finish(g);
   for (let i = 0; i < 120 * 10 && g.mode !== 'talk'; i++) g.update(still);
-  assert.match(g.saying!, /Well done/);
+  assert.equal(g.saying, lines('The mayor/Welcome')[0]);
   assert.equal(g.prompt, null);
 });
 
@@ -302,8 +303,9 @@ test('the whole game can be finished, in time, by something with no idea what a 
   assert.equal(r.game.mode, 'ending');
   assert.equal(r.spare.length, 3);
   for (const s of r.spare) assert.ok(s > 0, `finished with ${s}s to spare`);
-  assert.equal(r.heard.filter((h) => /^Well done/.test(h)).length, 3, 'a bird says well done at every checkpoint');
-  assert.match(r.heard[r.heard.length - 1]!, /hatching/);
+  // Compared with the list of texts, because the owner rewrites them in the text editor.
+  for (const id of ['The mayor/Welcome', 'The rooster/Before crowing', 'The stork/Welcome home'] as const) assert.ok(r.heard.includes(lines(id)[0]!), `heard ${id}`);
+  assert.equal(r.heard.at(-1), lines('The stork/Welcome home').at(-1));
 });
 
 test('the corner buttons are where they are drawn, and pause is only there mid-climb', () => {
