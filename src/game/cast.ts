@@ -9,6 +9,7 @@ import { BEAT, breathe, flicker, idle } from './art/motion.ts';
 import type { IdlePose } from './art/motion.ts';
 import type { Level } from './level/types.ts';
 import { cloudy, COVER } from './paint/kit.ts';
+import { drawNeighbours } from './paint/town.ts';
 import { say } from './script.ts';
 import type { Sim } from './sim.ts';
 import type { Speaker, Voice } from './talk.ts';
@@ -69,6 +70,7 @@ export class Cast {
   crowing = 0;
   barks: Bark[] = [];
   private town: Townsbird[] = [];
+  private houses: Level['plats'];
   private flock: Flitter[] = [];
   private eyes: Eyes[] = [];
   private pecker: { x: number; y: number };
@@ -79,6 +81,7 @@ export class Cast {
   private knock = 0;
 
   constructor(level: Level, sim: Sim) {
+    this.houses = level.plats.filter((p) => p.look === 'house');
     this.sim = sim;
     const [s1, s2, s3] = level.sections;
     const y1 = s1!.floor;
@@ -185,6 +188,7 @@ export class Cast {
   }
 
   draw(s: Surface, t: number, top: number, bottom: number, speaking: Speaker | null, talking: boolean): void {
+    for (const p of this.houses) if (p.y < bottom && p.y + p.h > top) drawNeighbours(s, p, t);
     const seen = (y: number): boolean => y > top - 20 && y < bottom + 50;
     for (const e of this.eyes) {
       if (!seen(e.y)) continue;
