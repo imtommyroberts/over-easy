@@ -34,12 +34,12 @@ export const TEXT = {
 
   // After falling out of the nest for the first time.
   'The owl/First meeting': `
-Hoo. That was a long way down.
-Your nest is right at the top. Past the woods, past the town, past the weather.
-So that is three climbs. You get three minutes for each.
+Why did you do that?
+You'll have to climb back up to your nest now...
+You'll have to climb through the forest, the undercity, and the clouds to reach it.
 Too slow, and the stork carries you back down. He is very punctual.
 {how to play}
-Jump off walls, too. Birds hate that.
+You can jump off walls, too. I don't know why.
 The clock starts when you leave the ground. Off you pop.
 `,
   'The owl/How to play/On a keyboard': `Arrow keys to run. Space to jump. Hold it to go higher.`,
