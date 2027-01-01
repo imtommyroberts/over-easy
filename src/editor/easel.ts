@@ -4,7 +4,7 @@ import { CLEAR, Surface } from '../engine/surface.ts';
 import { box, BOXES, fill, ledge, LEDGES, REPEATS, repaint, SPANS } from '../game/art/art.ts';
 import type { BoxId, LedgeId, RepeatId, SpanId, SpriteId } from '../game/art/art.ts';
 import { layerOf, LAYERS } from '../game/art/layers.ts';
-import { drawGoose, drawStork } from '../game/art/birds.ts';
+import { drawStork } from '../game/art/birds.ts';
 import { drawEgg, EGG_X, EGG_Y, restPose } from '../game/art/egg.ts';
 import { written } from './format.ts';
 import { css, el, paint, SCENES } from './paper.ts';
@@ -355,7 +355,7 @@ export class Easel {
       const eyes = name === 'Eyes' ? (pose.toLowerCase() as 'open' | 'shut' | 'wide' | 'dizzy') : 'open';
       const legs = name !== 'Legs' ? 'stand' : pose.startsWith('Running') ? 'run' : pose.startsWith('Falling') ? 'fall' : pose === 'Jumping' ? 'rise' : pose === 'Holding on' ? 'grip' : pose === 'Splat' ? 'splat' : 'stand';
       s = drawEgg({ ...restPose(), eyes, legs, stride: (this.frame % 4) * (Math.PI / 4), lean: legs === 'run' ? 1.5 : 0, cracks: name === 'Crack' ? CRACKED.indexOf(pose) + 1 : 0, ...(legs === 'splat' ? { sx: 1.5, sy: 0.58 } : {}) });
-    } else if (category === 'Birds in flight') s = name === 'Stork' ? drawStork(t * 6, pose === 'Sling') : drawGoose(t * 6);
+    } else if (id.startsWith('Birds/Stork/Flying') || id === 'Birds/Stork/Sling') s = drawStork(t * 6, pose === 'Sling');
     else if (this.id in LEDGES) {
       // Somebody standing on it, at a few of the widths it might have to be.
       const [base, below] = LEDGES[id as LedgeId];

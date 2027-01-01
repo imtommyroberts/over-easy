@@ -6,9 +6,10 @@ import type { Palette } from '../engine/palette.ts';
 import { Particles } from '../engine/particles.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
 import { art, bend, enlarged, stand, turn } from './art/art.ts';
-import { CHICK, drawStork, SPARROW, STORK_STAND, STORK_X, STORK_Y } from './art/birds.ts';
+import { CHICK, drawStork, STORK_H, STORK_W, STORK_X, STORK_Y } from './art/birds.ts';
 import { EGG_BOX, SHELL_BOTTOM, SHELL_TOP } from './art/egg.ts';
 import { RATES } from './art/layers.ts';
+import { breathe, flicker, idle } from './art/motion.ts';
 import type { Board } from './board.ts';
 import { Cast, VOICES } from './cast.ts';
 import { BEAT, danceStep } from './dance.ts';
@@ -138,7 +139,7 @@ export class Game {
   private view = { w: 384, h: 240 };
   private layers!: { backdrop: Surface; midground: Surface; world: Surface; front: Surface; foreground: Surface; hud: Surface };
   private eggArt = new Surface(EGG_BOX + 2, EGG_BOX + 2);
-  private storkArt = new Surface(74, 72);
+  private storkArt = new Surface(STORK_W, STORK_H);
 
   private camY: Spring = { pos: 0, vel: 0 };
   private camX: Spring = { pos: 0, vel: 0 };
@@ -1011,7 +1012,7 @@ export class Game {
     const bird = drawStork(st.flap, st.holding);
     this.storkArt.clear();
     this.storkArt.blit(bird, 0, 0, { flip: st.dir < 0 });
-    const ox = st.dir > 0 ? STORK_X : 74 - STORK_X;
+    const ox = st.dir > 0 ? STORK_X : STORK_W - STORK_X;
     return { s: this.storkArt, x: st.x - ox - cx, y: st.y - STORK_Y - cy };
   }
 
@@ -1044,9 +1045,8 @@ export class Game {
     const y = this.nestY;
     const p = this.puppet!;
     if (!this.stork.on) {
-      const talking = this.talk?.talking && (this.t * 9) % 2 < 1;
-      const a = talking ? STORK_STAND.talk : this.t % 3.3 < 0.13 ? STORK_STAND.blink : STORK_STAND.idle;
-      s.blit(a, this.nestX + 26 - a.w / 2, y - a.h + 3, { flip: true });
+      const pose = this.talk?.talking ? (flicker(this.t) ? 'Talking' : 'Idle 1') : this.talk ? breathe(this.t) : idle(this.t);
+      stand(s, `Birds/Stork/${pose}`, this.nestX + 26, y + 2, { flip: true });
     }
     if (!this.chick) return;
     const h = this.hatch.t - 1.95;
@@ -1084,9 +1084,9 @@ export class Game {
     if (this.heckler && this.heckler.age > 0) {
       const a = this.heckler.age;
       const inn = easeOut(clamp(a / 0.25, 0, 1)) * (1 - clamp((a - 2.7) / 0.3, 0, 1));
-      const bird = (a * 9) % 2 < 1 && a < 0.8 ? SPARROW.peck : SPARROW.stand;
+      const bird = art(`Birds/Sparrow/${idle(a, 8)}`);
       const by = h - 6 + (1 - inn) * 26;
-      enlarged(s, bird, 12, Math.round(by) - bird.h * 2, 2);
+      enlarged(s, bird, 24 - bird.w, Math.round(by) - bird.h * 2, 2);
       if (a > 0.3 && a < 2.75) bubble(s, this.heckler.text, 999, 34, by - 22, w, h, clamp((a - 0.3) / 0.12, 0, 1), false, Math.min(BUBBLE.heckle, w - 34));
     }
     if (this.talk) {

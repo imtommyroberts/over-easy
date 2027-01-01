@@ -27,7 +27,7 @@ test('the editor can read every sprite, and writes back what it read', () => {
 });
 
 test('changing one sprite leaves the rest of the file alone', () => {
-  const id = 'Birds/Owl/Idle';
+  const id = 'Birds/Owl/Idle 1';
   const changed = replaceSprite(text, id, '.y.\n###\n');
   const before = readSprites(text);
   const after = readSprites(changed);
