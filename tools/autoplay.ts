@@ -1,5 +1,5 @@
 /**
- * A robot plays the real game, dialogue and all, from the title screen to the hatching.
+ * A robot plays the real game, dialogue and all, from the title screen to the dance.
  *   node tools/autoplay.ts [expert|decent|novice] [seed] [tape.json]
  * The tape is one number per tick (1 left, 2 right, 4 jump held, 8 jump pressed) and replays exactly.
  */

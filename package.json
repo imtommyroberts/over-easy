@@ -1,7 +1,7 @@
 {
   "name": "over-easy",
   "version": "1.0.0",
-  "description": "An egg climbs home through a world of birds. Zero dependencies: Node 22.18+ runs the TypeScript directly.",
+  "description": "A small bird climbs home through a world of birds. Zero dependencies: Node 22.18+ runs the TypeScript directly.",
   "private": true,
   "type": "module",
   "scripts": {

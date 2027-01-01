@@ -9,9 +9,9 @@ import { CLEAR, Surface } from '../engine/surface.ts';
 import { art, bend, box, BOXES, fill, ledge, LEDGES, REPEATS, SPANS, stand, stretch, turn } from '../game/art/art.ts';
 import type { BoxId, LedgeId, RepeatId, SpanId, SpriteId } from '../game/art/art.ts';
 import { drawGoose, drawStork } from '../game/art/birds.ts';
-import { drawEgg, EGG_X, EGG_Y, restPose } from '../game/art/egg.ts';
-import type { EggPose } from '../game/art/egg.ts';
 import { BREEZE } from '../game/art/layers.ts';
+import { DANCE } from '../game/art/player.ts';
+import { BEAT as TWO_STEPS, danceStep } from '../game/dance.ts';
 
 /** One picture, and how many seconds it stays. */
 export interface Still {
@@ -29,7 +29,7 @@ const stem = (pose: string): string => pose.replace(/ (\d+|up|down)$/i, '');
 const STEP = 0.1;
 /** Birds all keep the same beat, and do these in half the time. */
 const BEAT = 0.25;
-const QUICK = /\b(flying|running|wings)\b/i;
+const QUICK = /\b(flying|running|wings|marching|falling|turn|diving|stuck|dazed)\b/i;
 
 /** Things that are not characters but do change, with the seconds each pose or set of frames is held. One line alone is what to show instead of the first pose. */
 const SCENES: Record<string, readonly (readonly [string, number])[]> = {
@@ -49,8 +49,8 @@ const SCENES: Record<string, readonly (readonly [string, number])[]> = {
 };
 
 /** Characters' belongings, which are not poses. */
-const NOT_POSES = ['Birds/Hats', 'The egg/Broken shell'];
-const acts = (thing: string): boolean => /^(birds|the egg|the bird)\b/i.test(thing) && !NOT_POSES.includes(thing);
+const NOT_POSES = ['Birds/Hats'];
+const acts = (thing: string): boolean => /^(birds|the bird)\b/i.test(thing) && !NOT_POSES.includes(thing);
 
 const pic = (id: string): Surface => art(id as SpriteId);
 
@@ -85,17 +85,19 @@ function moved(id: string): Still[] | null {
   return null;
 }
 
-const egg = (p: Partial<EggPose>, secs: number): Still => ({ art: drawEgg({ ...restPose(), ...p }), secs });
-const strides = (legs: 'run' | 'fall', times: number): Still[] =>
-  Array.from({ length: times * 4 }, (_, i) => egg({ legs, stride: (i % 4) * (Math.PI / 4), lean: legs === 'run' ? 1.5 : 0 }, STEP));
-const splat: Partial<EggPose> = { legs: 'splat', sx: 1.5, sy: 0.58 };
-
 /** Things the game puts together from several drawings. */
 const WHOLE: Record<string, () => Still[]> = {
-  'The egg/Egg': () => [egg({}, 1.6), egg({ eyes: 'shut' }, 0.13)],
-  'The egg/Eyes': () => [egg({}, 1.2), egg({ eyes: 'shut' }, 0.13), egg({}, 0.6), egg({ eyes: 'wide' }, 0.8), egg({ eyes: 'dizzy' }, 0.8)],
-  'The egg/Legs': () => [egg({}, 0.8), ...strides('run', 3), egg({ legs: 'rise' }, 0.5), ...strides('fall', 1), egg(splat, 0.5), egg({ legs: 'grip' }, 0.6)],
-  'The egg/Crack': () => [0, 1, 2, 3, 4, 5].map((cracks) => egg({ cracks }, cracks === 5 ? 1.2 : 0.4)),
+  // The start of the game, in order.
+  'The bird/Diving': () => [
+    ...hold(['The bird/Diving/Turning round'], 0.5), ...hold(['The bird/Diving/Ready'], 0.5), ...hold(['The bird/Diving/Leaping'], 0.35),
+    ...hold(['The bird/Diving/Diving 1', 'The bird/Diving/Diving 2'], 1), ...hold(['The bird/Diving/Stuck 1', 'The bird/Diving/Stuck 2'], 1),
+  ],
+  'The bird/Dancing': () => Array.from({ length: 96 }, (_, i) => {
+    const d = danceStep(i / 12);
+    const s = new Surface(64, 48).at(32, 47);
+    stand(s, DANCE[d.pose], Math.round(d.x), -Math.round(d.hop), { flip: d.flip });
+    return { art: s, secs: TWO_STEPS / 12 };
+  }),
   'Birds in flight/Stork': () => Array.from({ length: 12 }, (_, i) => ({ art: drawStork((i / 12) * Math.PI * 2), secs: 1 / 12 })),
   'Birds in flight/Goose': () => Array.from({ length: 12 }, (_, i) => ({ art: drawGoose((i / 12) * Math.PI * 2), secs: 0.06 })),
   'The town/Clock': () => {
@@ -255,12 +257,6 @@ export function inUse(id: string, ids: readonly string[]): Still[] {
   const pose = poseOf(id);
   const [category] = id.split('/');
   const sizes = [0, 6, 0, -6];
-  if (thing === 'The egg/Legs') {
-    return framed(pose.startsWith('Running') ? strides('run', 1) : pose.startsWith('Falling') ? strides('fall', 1)
-      : [egg(pose === 'Splat' ? splat : { legs: pose === 'Jumping' ? 'rise' : pose === 'Holding on' ? 'grip' : 'stand' }, 1)]);
-  }
-  if (thing === 'The egg/Eyes') return framed([egg({ eyes: pose.toLowerCase() as EggPose['eyes'] }, 1)]);
-  if (thing === 'The egg/Crack') return framed([egg({ cracks: ids.indexOf(id) + 1 }, 1)]);
   if (id === 'Birds in flight/Stork/Sling') return framed(Array.from({ length: 12 }, (_, i) => ({ art: drawStork((i / 12) * Math.PI * 2, true), secs: 1 / 12 })));
   if (id in LEDGES) {
     // Somebody standing on it, at a few of the widths it might have to be.
@@ -271,7 +267,7 @@ export function inUse(id: string, ids: readonly string[]): Still[] {
       const y = s.h - below;
       const cloud = id.startsWith('The sky/Cloud/');
       ledge(s, id as LedgeId, (s.w - base - more) / 2, y, base + more, false, front, cloud ? 1 : 9);
-      s.blit(drawEgg(restPose()), s.w / 2 - EGG_X - 1, y - EGG_Y - 1);
+      stand(s, 'The bird/Idle/Idle 1', s.w / 2, y);
       if (cloud || /\/Branch\//.test(id)) s.blit(front, 0, 0);
       return { art: s, secs: 1 };
     });

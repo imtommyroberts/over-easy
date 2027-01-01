@@ -1,6 +1,6 @@
 # Over Easy
 
-A climbing game about an egg. You fell out of the nest. The nest is a very long way up, everybody
+A climbing game about a small, defiant bird. You dived out of the nest. The nest is a very long way up, everybody
 who lives in between can fly, and you cannot.
 
 Three climbs, three minutes each: the woods, the town, the sky. Run out of time and the stork carries
@@ -73,14 +73,15 @@ the birds. The level editor changes those as well.
 
 ### Where things are
 
-- `src/engine/` knows nothing about eggs: indexed-colour drawing, layers, input, sound synthesis.
+- `src/engine/` knows nothing about birds: indexed-colour drawing, layers, input, sound synthesis.
 - `src/game/tuning.ts` is every number that decides how it feels. Start here.
 - `src/game/level/layout.ts` is the three climbs, as text. Heights are measured up from the section floor.
 - `src/game/art/sprites.ts` is every sprite, as text. `art.ts` beside it draws them.
 - `src/editor/` is the three editors: `easel.ts` is where sprites are drawn, `motion.ts` is how the overview plays them, `board.ts` where levels are arranged, `text.ts` where words are written, `github.ts` does the pushing.
 - `src/game/sim.ts` is the physics: a fixed 120 steps a second, no drawing, fully deterministic.
-- `src/game/game.ts` is the running order: title, fall, owl, climb, checkpoint, stork, home.
+- `src/game/game.ts` is the running order: title, dive, owl, climb, checkpoint, stork, home.
 - `src/game/text.ts` is every word on the screen. `script.ts` beside it picks who says which, and when.
+- `src/game/actor.ts` picks the player's drawing from what it is doing. `art/player.ts` has the animations.
 - `src/game/finale.ts` is the card at the end: stats, adding your name, the leaderboard.
 - `src/game/dance.ts` is the dance behind it.
 - `leaderboard/` is the service that keeps the shared scores, and the name filter. It has its own README.

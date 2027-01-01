@@ -6,7 +6,7 @@ Browser climbing game. `README.md` covers controls, commands and where files liv
 
 > Browser based game. Typescript engine. Vertical parkour (think Getting Over It with Bennett Foddy). It should have a timer, with three sections. You have 3 minutes for each section. At the end of each section, there's a checkpoint. If the time runs out, a bird carries you back down. You can also fall easily. 2D, pixel art (style inspiration is 'Minit' but with a minimal approach to colours). Jumping should feel satisfying and 'smooth' (not 'slidy'). The theme is that it's a world populated by birds. The second level is their town. At the checkpoint, a bird should tell you 'well done'. A bird should also introduce you to the game.
 
-Everything else was the first agent's choice and is open to change: the title, the egg, the owl, mayor, rooster and stork, hatching at the end, the jokes, and the one accent colour ("yolk") that spreads as you climb. Running out of time returns you to the last checkpoint, not the bottom.
+Everything else was the first agent's choice and is open to change: the title, the owl, mayor, rooster and stork, the dance at the end, the jokes, and the one accent colour ("yolk") that spreads as you climb. Running out of time returns you to the last checkpoint, not the bottom.
 
 ## Shipping
 
@@ -28,6 +28,7 @@ Everything else was the first agent's choice and is open to change: the title, t
 - Ledges are cut or lengthened near the middle to suit the platform. Repeating pieces need matching edges.
 - The editor shows one card for each `Category/Name`, playing its animation, and opens it on its first pose with the rest in a numbered sheet. So put the pose that stands for a sprite first, and end the names of an animation's frames in a number (`Running 1`, `Running 2`): those play as a loop by themselves. `src/editor/motion.ts` has the few sprites whose movement the names cannot tell.
 - Letters are sprites (`font.ts` finds them). Particles take their shape from a sprite and their colour from the game. Fading, squashing, spinning and colour changes are done by code.
+- The player is a bird that cannot fly. It used to be an egg, and the owner asked for the egg to go, so never call it one or draw it as one. `sim.egg` and the `Egg` type in the code are left over from then. Its drawings are `The bird/...`, each a whole 32x32 picture with the feet on the bottom row; `actor.ts` only chooses between them and never stretches or turns them.
 - Random looks in `paint/` go through `looksOf` in `kit.ts`. Painters place everything from the platforms, and must cope with any of them missing.
 - The Codixel skill in `.claude/skills/codixel/` helps with making pixel art. It is a working tool, not part of the game, and the rules here win over it: what it makes is a draft until it is a sprite in `sprites.ts`, in the palette's slots, and movement is sprites or code in `art.ts`, not its PNG or GIF files. It is a copy of https://github.com/mankidev/codixel at 604a9dc without the example images. Only `package.json` is ours: without it Node reads `pixel.js` as a module and it will not load.
 - GitHub will not send the editor a file over 1 MB, and `sprites.ts` is about 0.55 MB.
@@ -45,11 +46,11 @@ Everything else was the first agent's choice and is open to change: the title, t
 ## Layers
 
 - Four, from the back: backdrop, mid ground, gameplay, foreground. `src/game/art/layers.ts` has their speeds and files each sprite under the layer it was made for. List a new sprite there unless it is for gameplay.
-- Anything the egg can touch, or that is fixed to something it can touch, has to be in gameplay: the great trunk, the house walls, the hill houses.
+- Anything the player can touch, or that is fixed to something it can touch, has to be in gameplay: the great trunk, the house walls, the hill houses.
 - Trees, houses, stars and clouds that repeat in the slow layers are placed by `paint/`. Everything else outside gameplay is a `decor` line in `layout.ts`, so the owner can move it.
 - A slow or fast piece is where its line says when that height is halfway up the screen. `inSlow` in `scenery.ts` does the sum.
 - Only LINE edges can be stood on, so nothing outside gameplay may use LINE. Keep the foreground to the sides, where it hides no more than about a third of a ledge, on a phone (230 wide) too.
-- Clouds that can be stood on are drawn in front of the egg and hide it up to the beak, because the owner wants the sky to feel harder without being harder. `COVER` in `paint/kit.ts` is how far. It is only for show: `sim.ts` knows nothing of it. Sparks come out of the top of the cloud that is drawn, and nothing may cover the egg's eyes.
+- Clouds that can be stood on are drawn in front of the player and hide it up to the beak, because the owner wants the sky to feel harder without being harder. `COVER` in `paint/kit.ts` is how far. It is only for show: `sim.ts` knows nothing of it. Sparks come out of the top of the cloud that is drawn, and nothing may cover the player's eyes.
 - Things in the slow layers whose foot could show need to fade out at the bottom, because the ground in front moves away from them.
 
 ## Levels
