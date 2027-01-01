@@ -1,7 +1,6 @@
 import { Rng } from '../../engine/math.ts';
 import type { Surface } from '../../engine/surface.ts';
 import { art, column, fill, ledge, nearest, row, stand, stretch } from '../art/art.ts';
-import type { RepeatId } from '../art/art.ts';
 import type { Plat, Section } from '../level/types.ts';
 
 /** The middle of the great trunk. */
@@ -12,48 +11,32 @@ export function paintForestBackdrop(s: Surface, sec: Section): void {
   const rng = new Rng(11);
   const top = sec.top + 6;
   // Two spindly trees that hold up the nest boxes.
-  column(s, 'The woods/Thin tree/Repeats upwards', 64, top, sec.floor);
-  column(s, 'The woods/Thin tree/Repeats upwards', 264, top, sec.floor, true);
+  for (const x of [64, 264]) column(s, 'The woods/Thin tree/Repeats upwards', x, top, sec.floor);
   column(s, 'The woods/Great tree/Trunk', TRUNK, top, sec.floor);
   stand(s, 'The woods/Great tree/Roots', TRUNK, sec.floor);
   for (let y = sec.floor - 110; y > top; y -= rng.int(90, 170)) stand(s, 'The woods/Great tree/Knot', TRUNK + rng.int(-18, 18), y + 9);
 }
 
-/** The neighbouring trees that wall the forest in. Kickable, so they get a hard bright edge. */
+/** The neighbouring trees that wall the forest in. Kickable, so they get a hard edge. */
 export function paintForestEdges(s: Surface, sec: Section, margin: number, field: number): void {
-  const rng = new Rng(23);
   const wide = art('The woods/Edge tree/Bark').w;
   for (const right of [false, true]) {
     fill(s, 'The woods/Edge tree/Deep bark', right ? field : -margin, sec.top, margin, sec.floor - sec.top);
     column(s, 'The woods/Edge tree/Bark', right ? field + wide / 2 : -wide / 2, sec.top, sec.floor, !right);
-    for (let y = sec.top + 80; y < sec.floor - 90; y += rng.int(120, 210)) {
-      const deep = rng.int(13, 18);
-      stand(s, 'The woods/Edge tree/Knot', right ? field + deep : -1 - deep, y + 10);
-    }
   }
 }
 
 export function paintForestFloor(s: Surface, front: Surface, sec: Section, margin: number, field: number): void {
   const y = sec.floor;
   row(s, 'The woods/Forest floor/Repeats sideways', -margin, field + margin, y + 120);
-  // Roots breaking the surface, stones, one fossil nobody will notice.
-  for (const x of [92, 108, 214, 232]) stand(s, 'The woods/Forest floor/Root', x + (x < TRUNK ? -6.5 : 7.5), y + 11, { flip: x < TRUNK });
-  stand(s, 'The woods/Forest floor/Big stone', 48, y + 39);
-  stand(s, 'The woods/Forest floor/Small stone', 262, y + 25);
-  // Grass: mostly in front, so feet sink into it a little.
-  row(s, 'The woods/Grass/Behind', -margin, field + margin, y);
+  // In front, so feet sink into it a little.
   row(front, 'The woods/Grass/In front', -margin, field + margin, y);
-  // The owl's stump.
   stand(s, 'The woods/Stump/Owl perch', 112, y + 1);
-  for (const [x, tall] of [[18, 9], [30, 7], [134, 8], [246, 10], [256, 7], [302, 9]] as const) {
-    column(s, 'The woods/Flower/Stem', x + 0.5, y - tall, y);
-    stand(s, 'The woods/Flower/Head', x + 0.5, y - tall + 1);
-  }
 }
 
 /** A bough growing out of a trunk (`side` says which end is attached). */
 export function paintBranch(s: Surface, front: Surface, p: Plat): void {
-  ledge(s, nearest(p.w, ['The woods/Branch/Short', 'The woods/Branch/Medium', 'The woods/Branch/Long']), p.x, p.y, p.w, p.side === 'r', front);
+  ledge(s, nearest(p.w, ['The woods/Branch/Short', 'The woods/Branch/Long']), p.x, p.y, p.w, p.side === 'r', front);
 }
 
 /** Bracket fungus on the face of the trunk, or the floor of the hollow. */
@@ -81,17 +64,16 @@ export function paintHollow(s: Surface, walls: readonly Plat[], floor: Plat | un
 }
 
 export function paintLog(s: Surface, p: Plat): void {
-  stretch(s, 'The woods/Log/Fallen', p.x + p.w / 2, p.y + p.h, p.w - 42, 0);
+  stretch(s, 'The woods/Log/Fallen', p.x + p.w / 2, p.y + p.h, p.w - 42, p.h - 14);
 }
 
 export function paintStump(s: Surface, p: Plat): void {
-  stretch(s, 'The woods/Stump/Big', p.x + p.w / 2 - 3.5, p.y + p.h, p.w - 42, 0);
+  stretch(s, 'The woods/Stump/Big', p.x + p.w / 2, p.y + p.h, p.w - 42, p.h - 34);
 }
 
 /** A bird box nailed to a spindly tree. You stand on its lid. */
 export function paintNestbox(s: Surface, p: Plat): void {
-  const small = p.w < 23;
-  stretch(s, small ? 'The woods/Nest box/Small' : 'The woods/Nest box/Large', p.x + p.w / 2, p.y + 24, p.w - (small ? 22 : 24), 0);
+  stretch(s, 'The woods/Nest box/Nailed up', p.x + p.w / 2, p.y + 24, p.w - 24, 0);
 }
 
 /** The leafy ceiling that is also the floor of the town. */
@@ -99,18 +81,12 @@ export function paintCanopy(s: Surface, sec: Section, margin: number, field: num
   row(s, 'The woods/Canopy/Repeats sideways', -margin, field + margin, sec.top + 46);
 }
 
-/** Distant trunks, drawn into the slow parallax layers. */
-export function paintFarForest(far: Surface, near: Surface, y0f: number, y1f: number, y0n: number, y1n: number, ground: number): void {
+/** A few trees a long way off. */
+export function paintFarForest(near: Surface, y0: number, y1: number): void {
   const rng = new Rng(3);
-  const tree = (s: Surface, id: RepeatId, x: number, y0: number, y1: number): void => {
-    // Each starts somewhere else, so that neighbours do not match.
-    const tall = art(id).h;
-    column(s, id, x, y0, y1 + rng.int(0, tall - 1), rng.chance(0.5));
-  };
-  for (let x = 0; x < far.w; x += rng.int(28, 56)) tree(far, rng.chance(0.55) ? 'The woods/Distant tree/Slim' : 'The woods/Distant tree/Stout', x, y0f, y1f);
-  for (let x = 14; x < near.w; x += rng.int(90, 150)) tree(near, 'The woods/Distant tree/Leafy', x, y0n, y1n);
-  row(near, 'The woods/Undergrowth/Repeats sideways', 0, near.w, ground + 24);
-  fill(near, 'The woods/Undergrowth/Deep', 0, ground + 24, near.w, y1n - ground - 24);
+  const tall = art('The woods/Distant tree/Broken lines').h;
+  // Each starts somewhere else, so that neighbours do not match.
+  for (let x = 30; x < near.w; x += rng.int(70, 110)) column(near, 'The woods/Distant tree/Broken lines', x, y0, y1 + rng.int(0, tall - 1));
 }
 
 /** What is there only because the level says so. */

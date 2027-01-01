@@ -117,7 +117,7 @@ test('a decoration is drawn in its own layer and no other', () => {
       return s.data.some((c) => c !== CLEAR);
     };
     for (const other of layers) {
-      const got = drawn((s) => (other === 'foreground' ? void drawForeground(s, level, down, 0, true, null) : paintDecor(level, 0, other, s, down)));
+      const got = drawn((s) => (other === 'foreground' ? void drawForeground(s, level, down, null) : paintDecor(level, 0, other, s, down)));
       assert.equal(got, other === layer, `${layer} on ${other}`);
     }
   }

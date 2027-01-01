@@ -1,6 +1,6 @@
 /** Draws a climb the way the game does, but holding still, with everything in its own place. */
 import { drawText } from '../game/art/font.ts';
-import { DIM, LINE } from '../engine/palette.ts';
+import { LINE } from '../engine/palette.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
 import { art } from '../game/art/art.ts';
 import type { SpriteId } from '../game/art/art.ts';
@@ -111,7 +111,7 @@ function cutOut(t: Thing, climb: number): Surface {
   }
   if (t.look === 'gust') {
     const s = new Surface(60, 40);
-    [[4, 6, 40], [16, 14, 36], [2, 22, 44], [20, 30, 24]].forEach(([x, y, w]) => s.rect(x!, y!, w!, 2, DIM));
+    [[4, 6, 40], [16, 14, 36], [2, 22, 44], [20, 30, 24]].forEach(([x, y, w]) => s.rect(x!, y!, w!, 2, LINE));
     drawText(s, '\u2192', 48, 11, LINE);
     return trimmed(s);
   }
@@ -119,7 +119,7 @@ function cutOut(t: Thing, climb: number): Surface {
   const level = buildLevel(CLIMBS.map((_, i) => (i === climb ? [t] : [])));
   const sec = level.sections[climb]!;
   const box = KINDS.get(t.look)!.box(t);
-  const mid = t.look === 'geese' ? 100 : box.x + box.w / 2;
+  const mid = t.look === 'leaves' ? 100 : box.x + box.w / 2;
   const s = new Surface(200, 110).at(100 - mid, 30 - (sec.floor - box.top));
   const front = new Surface(200, 110).at(s.ox, s.oy);
   paintSection(level, climb, s, front, false);

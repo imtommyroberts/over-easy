@@ -6,12 +6,11 @@
  * told from the names. Names that are no longer in the sprite list are passed over, so old lines do no harm.
  */
 import { CLEAR, Surface } from '../engine/surface.ts';
-import { art, bend, box, BOXES, fill, ledge, LEDGES, REPEATS, SPANS, stand, stretch, turn } from '../game/art/art.ts';
+import { art, box, BOXES, fill, ledge, LEDGES, REPEATS, SPANS, stand, stretch, turn } from '../game/art/art.ts';
 import type { BoxId, LedgeId, RepeatId, SpanId, SpriteId } from '../game/art/art.ts';
 import { SPRITES } from '../game/art/sprites.ts';
 import { drawStork, STORK_H, STORK_W, STORK_X, STORK_Y } from '../game/art/birds.ts';
 import { BEAT } from '../game/art/motion.ts';
-import { BREEZE } from '../game/art/layers.ts';
 import { DANCE } from '../game/art/player.ts';
 import { BEAT as TWO_STEPS, danceStep } from '../game/dance.ts';
 
@@ -29,21 +28,20 @@ const stem = (pose: string): string => pose.replace(/ (\d+|up|down)$/i, '');
 
 /** Seconds to a frame for effects and weather. */
 const STEP = 0.1;
-/** Birds all keep the same beat, and do these in half the time. */
-const QUICK = /\b(flying|running|wings|marching|falling|turn|diving|stuck|dazed)\b/i;
+/** Birds all keep the same beat, and do these in a quarter of the time. */
+const QUICK = /\b(flying|running|marching|falling|turn|stuck)\b/i;
 
 /** Big wings take their time, and so does a hen. */
-const STATELY: readonly (readonly [RegExp, number])[] = [[/^Birds\/(Stork|Goose)\/Flying/, BEAT], [/^The town\/Hen\/Asleep/, BEAT * 4], [/^The town\/Hen\/Awake/, BEAT]];
+const STATELY: readonly (readonly [RegExp, number])[] = [[/^Birds\/Stork\/Flying/, BEAT / 2], [/^The town\/Hen\/Asleep/, BEAT * 4], [/^The town\/Hen\/Awake/, BEAT]];
 
 /** Things that are not characters but do change, with the seconds each pose or set of frames is held. One line alone is what to show instead of the first pose. */
 const SCENES: Record<string, readonly (readonly [string, number])[]> = {
-  'The woods/Eyes in the dark': [['Looking left', 1], ['Looking right', 1]],
   'The town/Hen': [['Asleep', 1.8], ['Awake', 0.9]],
   'The town/Cuckoo door': [['Shut', 1.2], ['Open', 0.8]],
   'The town/Shutter': [['Open', 1.4], ['About to shut', 0.6], ['Shut', 0.9]],
   'The town/Cuckoo': [['Peeping', 1]],
   'The town/Wire': [['Post', 1]],
-  'The town/Star': [['Faint', 0.5], ['Bright', 0.4], ['Twinkling', 0.3]],
+  'The town/Star': [['Faint', 0.5], ['Twinkling', 0.5]],
   'Effects/Dust': [['Large', 0.15], ['Medium', 0.15], ['Small', 0.15], ['Tiny', 0.15]],
   'Effects/Loose leaf': [['Left', 0.3], ['Right', 0.3]],
   'Effects/Loose feather': [['Rising', 0.3], ['Level', 0.2], ['Dipping', 0.3], ['Level', 0.2]],
@@ -67,25 +65,19 @@ const filmed = (n: number, secs: number, w: number, h: number, paint: (s: Surfac
     paint(s, i / n);
     return { art: s, secs: secs / n };
   });
-const wave = (u: number): number => Math.sin(u * Math.PI * 2);
 
 const TURNS = ['The town/Gear/Wheel', 'The town/Great wheel/Rim', 'The town/Washing line/Wheel'];
 const SPRINGS = ['The woods/Mushroom', 'The town/Awning'];
-const SWINGS = ['The town/Washing'];
 
-/** A single drawing that the game turns, squashes or sways. */
+/** A single drawing that the game turns or squashes. */
 function moved(id: string): Still[] | null {
   const a = pic(id);
   const of = id as SpriteId;
   const film = (n: number, secs: number, paint: (s: Surface, u: number) => void): Still[] => filmed(n, secs, a.w + 16, a.h + 20, paint);
   if (TURNS.includes(id)) return film(36, 5.7, (s, u) => turn(s, of, 0, -a.h / 2, u * Math.PI * 2));
   if (SPRINGS.includes(thingOf(id)) && a.w > 8) {
-    const give = (t: number): number => Math.exp(-t * 6) * Math.cos(t * 26);
-    return [...film(14, 0.8, (s, u) => stretch(s, of, 0, 0, give(u * 0.8) * 4, -give(u * 0.8) * 3)), ...film(1, 0.9, (s) => stand(s, of, 0, 0))];
+    return [...film(1, 0.1, (s) => stretch(s, of, 0, 0, 0, -3)), ...film(1, 1.2, (s) => stand(s, of, 0, 0))];
   }
-  if (SWINGS.includes(thingOf(id))) return film(12, 3.7, (s, u) => bend(s, of, 0, 0, (_u, v) => ({ x: v > 0.5 ? wave(u) * 1.2 : 0, y: 0 })));
-  const loose = BREEZE[of];
-  if (loose) return film(16, 4, (s, u) => bend(s, of, 0, 0, (x, y) => (loose === 'tip' ? { x: 0, y: wave(u) * 2 * x } : { x: wave(u) * 2 * (loose === 'top' ? 1 - y : y), y: 0 })));
   return null;
 }
 
@@ -95,15 +87,15 @@ const carrying = (): Still[] => [0, 1, 0, 1].map((n) => {
   const s = new Surface(STORK_W, STORK_H);
   stand(s, 'The bird/Carried/Sulking', STORK_X + 16, STORK_Y + 23);
   s.blit(drawStork(n * Math.PI, true), 0, 0);
-  return { art: s, secs: BEAT };
+  return { art: s, secs: BEAT / 2 };
 });
 
 /** Things the game puts together from several drawings. */
 const WHOLE: Record<string, () => Still[]> = {
   // The start of the game, in order.
   'The bird/Diving': () => [
-    ...hold(['The bird/Diving/Turning round'], 0.5), ...hold(['The bird/Diving/Ready'], 0.5), ...hold(['The bird/Diving/Leaping'], 0.35),
-    ...hold(['The bird/Diving/Diving 1', 'The bird/Diving/Diving 2'], 1), ...hold(['The bird/Diving/Stuck 1', 'The bird/Diving/Stuck 2'], 1),
+    ...hold(['The bird/Dancing/Waiting'], 0.5), ...hold(['The bird/Landing/Crouched'], 0.5), ...hold(['The bird/Jumping/Up'], 0.35),
+    ...hold(['The bird/Diving/Head first'], 0.8), ...hold(['The bird/Diving/Stuck 1', 'The bird/Diving/Stuck 2'], 1),
   ],
   'The bird/Dancing': () => Array.from({ length: 96 }, (_, i) => {
     const d = danceStep(i / 12);
@@ -126,9 +118,9 @@ const WHOLE: Record<string, () => Still[]> = {
   'The town/Flag': () => {
     const pole = pic('The town/Flag/Pole');
     const cloth = pic('The town/Flag/Cloth');
-    return filmed(10, 1, cloth.w * 2 + 12, pole.h + 12, (s, u) => {
+    return filmed(1, 1, cloth.w * 2 + 12, pole.h + 12, (s) => {
       stand(s, 'The town/Flag/Pole', 1, 0);
-      bend(s, 'The town/Flag/Cloth', 2 + cloth.w / 2, cloth.h + 2 - pole.h, (x) => ({ x: 0, y: Math.sin(u * Math.PI * 2 - x * 7.6) * 1.3 * x }));
+      stand(s, 'The town/Flag/Cloth', 2 + cloth.w / 2, cloth.h + 2 - pole.h);
     });
   },
   'The sky/Odd sock': () => {
@@ -160,7 +152,7 @@ function sets(ids: readonly string[]): Map<string, string[]> {
 /** Hold one drawing, or go round a set of frames, for about that long. */
 function hold(ids: readonly string[], secs: number): Still[] {
   if (ids.length === 1) return [{ art: pic(ids[0]!), secs }];
-  const each = STATELY.find(([name]) => name.test(ids[0]!))?.[1] ?? (!acts(thingOf(ids[0]!)) ? STEP : QUICK.test(ids[0]!) ? BEAT / 2 : BEAT);
+  const each = STATELY.find(([name]) => name.test(ids[0]!))?.[1] ?? (!acts(thingOf(ids[0]!)) ? STEP : QUICK.test(ids[0]!) ? BEAT / 4 : BEAT);
   const rounds = Math.max(1, Math.round(secs / (each * ids.length)));
   return Array.from({ length: rounds }, () => ids.map((id) => ({ art: pic(id), secs: each }))).flat();
 }
@@ -171,10 +163,7 @@ function acting(ids: readonly string[]): Still[] {
   if (!others.length) return hold(rest, 1);
   const out = hold(rest, 2);
   for (const set of others) {
-    const pose = poseOf(set[0]!);
-    if (set.length === 1 && /^blink/i.test(pose)) out.push(...hold(set, 0.13));
-    else if (set.length === 1 && /^talk/i.test(pose)) for (let i = 0; i < 5; i++) out.push(...hold(set, BEAT / 2), { art: pic(rest[0]!), secs: BEAT / 2 });
-    else out.push(...hold(set, set.length > 1 ? 1 : 0.6));
+    out.push(...hold(set, set.length > 1 ? 1 : 0.6));
     out.push(...hold(rest, 0.7));
   }
   return out;

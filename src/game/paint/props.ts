@@ -1,9 +1,8 @@
 import { clamp, mod, TAU } from '../../engine/math.ts';
 import { CLEAR, Surface } from '../../engine/surface.ts';
-import { art, bend, column, faded, ledge, stand, strand, stretch, turn } from '../art/art.ts';
+import { art, column, faded, ledge, stand, strand, stretch, turn } from '../art/art.ts';
 import type { LedgeId, SpriteId } from '../art/art.ts';
-import { drawGoose, GOOSE_X, GOOSE_Y } from '../art/birds.ts';
-import { BEAT, flicker } from '../art/motion.ts';
+import { beat, hurry } from '../art/motion.ts';
 import type { Plat } from '../level/types.ts';
 import type { Sim } from '../sim.ts';
 import { CRUMBLE } from '../tuning.ts';
@@ -31,13 +30,12 @@ export class Props {
     return hit;
   }
 
-  /** Squash of a springy thing: 1 at the moment of impact, ringing down to 0. */
+  /** Squash of a springy thing: down for a moment, and then back. */
   private give(p: Plat, t: number): number {
     const at = this.struck.get(p.id);
     if (at === undefined) return 0;
     const dt = t - at;
-    if (dt < 0 || dt > 0.9) return 0;
-    return Math.exp(-dt * 6) * Math.cos(dt * 26);
+    return dt >= 0 && dt < 0.1 ? 1 : 0;
   }
 
   draw(s: Surface, p: Plat, t: number): void {
@@ -51,7 +49,7 @@ export class Props {
       case 'cap': return cap(s, x, y, p.w, this.give(p, t));
       case 'awning': return awning(s, x, y, p.w, this.give(p, t));
       case 'hen': return this.hen(s, p, x, y, t);
-      case 'washing': return this.washing(s, p, t);
+      case 'washing': return this.washing(s, p);
       case 'wire': return this.wire(s, p);
       case 'nest': if (p.path) hangingNest(s, p, x, y); return;
       case 'bucket': return bucket(s, p, x, y);
@@ -61,11 +59,9 @@ export class Props {
       case 'kite': return kite(s, p, x, y, t);
       case 'basket': return basket(s, x, y, p.w);
       case 'balloon': return balloon(s, x, y, p.w, this.give(p, t));
-      case 'goose': {
+      case 'leaf': {
         const right = p.path?.kind === 'loop' && p.path.speed > 0;
-        const g = drawGoose(t + p.x * 0.01);
-        s.blit(g, right ? x + p.w / 2 - GOOSE_X : x + p.w / 2 - (g.w - GOOSE_X), y - GOOSE_Y, { flip: !right });
-        return;
+        return stand(s, `The sky/Leaf/Blown ${beat(t, p.x) ? 2 : 1}`, x + p.w / 2, y + 12, { flip: !right });
       }
     }
   }
@@ -77,10 +73,10 @@ export class Props {
     const since = t - (this.struck.get(p.id) ?? -Infinity);
     if (since >= 0 && since < UP_FOR) {
       const give = this.give(p, t);
-      return stretch(s, `The town/Hen/Awake ${flicker(t / 2) ? 1 : 2}`, cx, y + 33, give * 6, -give * 7);
+      return stretch(s, `The town/Hen/Awake ${hurry(t)}`, cx, y + 33, give * 6, -give * 7);
     }
     // Breathing, slowly.
-    stand(s, `The town/Hen/Asleep ${mod(t, BEAT * 8) < BEAT * 4 ? 1 : 2}`, cx, y + 33);
+    stand(s, `The town/Hen/Asleep ${beat(t / 4) ? 2 : 1}`, cx, y + 33);
     for (const at of [0, 0.5]) {
       const u = mod(t / 3 + at, 1);
       if (u < 0.8) stand(s, 'The town/Hen/Snore', cx - 20 - u * 10 + Math.sin(u * 9) * 2, y + 2 - u * 22);
@@ -108,14 +104,13 @@ export class Props {
     faded(s, m.art, p.x - 16 + shake, p.y - 32 + drop - (p.look === 'wisp' ? COVER : 0), present);
   }
 
-  private washing(s: Surface, p: Plat, t: number): void {
+  private washing(s: Surface, p: Plat): void {
     const rng = looksOf(p, 53);
     const span = p.w - 26;
     for (let i = 14; i < p.w - 12; i += rng.int(15, 24)) {
       const x = p.x + 14 + mod(i - 14 + p.run * this.sim.t, span);
       const y = Math.round(this.sim.topAt(p, x)) + 2;
-      const swing = Math.sin(t * 1.7 + i * 0.4) * 1.2;
-      garment(s, rng.int(0, 4), x, y, swing);
+      garment(s, rng.int(0, 4), x, y);
     }
     this.strung(s, p, 'The town/Washing line/Rope');
     if (p.run) this.pulleys(s, p);
@@ -162,26 +157,22 @@ function sized(w: number, sizes: readonly (readonly [number, SpriteId])[]): { id
   return { id, wider: w - own };
 }
 
-const CAPS = [[24, 'The woods/Mushroom/Small'], [26, 'The woods/Mushroom/Medium'], [30, 'The woods/Mushroom/Large']] as const;
-
 function cap(s: Surface, x: number, y: number, w: number, give: number): void {
-  const { id, wider } = sized(w, CAPS);
-  stretch(s, id, x + w / 2, y + 11, wider + give * 4, -give * 3);
+  stretch(s, 'The woods/Mushroom/Bouncy', x + w / 2, y + 11, w - 26, -give * 3);
 }
 
 const AWNINGS = [[34, 'The town/Awning/Small'], [44, 'The town/Awning/Medium'], [56, 'The town/Awning/Large']] as const;
 
 function awning(s: Surface, x: number, y: number, w: number, give: number): void {
   const { id, wider } = sized(w, AWNINGS);
-  if (wider) return stretch(s, id, x + w / 2, y + 12, wider, -give * 5);
-  bend(s, id, x + w / 2, y + 12, (u) => ({ x: 0, y: Math.sin(u * Math.PI) * give * 5 }));
+  stretch(s, id, x + w / 2, y + 12, wider, -give * 4);
 }
 
-const GARMENTS = [['The town/Washing/Shirt', 0, 10], ['The town/Washing/Socks', 0.5, 7], ['The town/Washing/Scarf', 0, 13], ['The town/Washing/Sheet', 0, 11]] as const;
+const GARMENTS = [['The town/Washing/Shirt', 0, 10], ['The town/Washing/Socks', 0.5, 7], ['The town/Washing/Sheet', 0, 11]] as const;
 
-function garment(s: Surface, kind: number, x: number, y: number, swing: number): void {
-  const [id, dx, drop] = GARMENTS[Math.min(kind, 3)]!;
-  bend(s, id, x + dx, y + drop, (_u, v) => ({ x: v > 0.5 ? swing : 0, y: 0 }));
+function garment(s: Surface, kind: number, x: number, y: number): void {
+  const [id, dx, drop] = GARMENTS[kind % GARMENTS.length]!;
+  stand(s, id, x + dx, y + drop);
 }
 
 function hangingNest(s: Surface, p: Plat, x: number, y: number): void {

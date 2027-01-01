@@ -1,7 +1,6 @@
 import { mod, TAU } from '../../engine/math.ts';
 import { Surface } from '../../engine/surface.ts';
-import { art, stand } from './art.ts';
-import { BEAT } from './motion.ts';
+import { stand } from './art.ts';
 import type { IdlePose } from './motion.ts';
 
 /** Hats for the townsfolk, placed on a sparrow's head. */
@@ -14,7 +13,7 @@ export const HATS = {
 export type Hat = keyof typeof HATS;
 
 /** Where the top of a sparrow's head is: to the right of its middle, and above its feet. */
-const CROWN: Record<IdlePose, readonly [number, number]> = { 'Idle 1': [1.5, 8], 'Idle 2': [1.5, 7], 'Fidget 1': [3.5, 5], 'Fidget 2': [3.5, 6] };
+const CROWN: Record<IdlePose, readonly [number, number]> = { 'Idle 1': [1.5, 10], 'Idle 2': [1.5, 9] };
 
 /** One of the townsfolk, standing at (x, y). */
 export function drawSparrow(s: Surface, x: number, y: number, face = 1, hat: Hat | null = null, pose: IdlePose = 'Idle 1'): void {
@@ -37,10 +36,3 @@ export function drawStork(flap: number, holding = false): Surface {
   if (holding) stand(s, 'Birds/Stork/Sling', 17, 24);
   return s;
 }
-
-/** The middle of the goose's back, which is where you stand. */
-export const GOOSE_X = 16;
-export const GOOSE_Y = 16;
-
-/** A goose, flying right. */
-export const drawGoose = (t: number): Surface => art(`Birds/Goose/Flying ${mod(t, BEAT * 2) < BEAT ? 1 : 2}`);

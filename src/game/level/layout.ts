@@ -131,25 +131,6 @@ cap x=70 h=2062 w=30 rise=100
 decor x=294 h=98 art="The woods/Signpost/Bending branches" face=1 layer=back
 decor x=14 h=584 art="The woods/Signpost/Brambles" face=1 layer=back
 decor x=300 h=1100 art="The woods/Signpost/Falling acorns" face=1 layer=back
-# Scenery in the other layers: the backdrop and mid ground behind, the foreground in front.
-decor x=44 h=4 art="The woods/Toadstools/In the distance" face=1 layer=midground
-decor x=262 h=14 art="The woods/Toadstools/In the distance" face=-1 layer=midground
-decor x=-10 h=-22 art="The woods/Fern/Large" face=1 layer=foreground
-decor x=332 h=-22 art="The woods/Fern/Large" face=-1 layer=foreground
-decor x=28 h=-16 art="The woods/Fern/Small" face=1 layer=foreground
-decor x=351 h=238 art="The woods/Leafy bough/Overhanging" face=-1 layer=foreground
-decor x=-31 h=488 art="The woods/Leafy bough/Overhanging" face=1 layer=foreground
-decor x=351 h=776 art="The woods/Leafy bough/Overhanging" face=-1 layer=foreground
-decor x=-31 h=1001 art="The woods/Leafy bough/Overhanging" face=1 layer=foreground
-decor x=351 h=1264 art="The woods/Leafy bough/Overhanging" face=-1 layer=foreground
-decor x=-31 h=1539 art="The woods/Leafy bough/Overhanging" face=1 layer=foreground
-decor x=351 h=1777 art="The woods/Leafy bough/Overhanging" face=-1 layer=foreground
-decor x=-4 h=338 art="The woods/Ivy/Hanging" face=1 layer=foreground
-decor x=324 h=626 art="The woods/Ivy/Hanging" face=-1 layer=foreground
-decor x=-4 h=1126 art="The woods/Ivy/Hanging" face=1 layer=foreground
-decor x=324 h=1402 art="The woods/Ivy/Hanging" face=-1 layer=foreground
-decor x=-4 h=1664 art="The woods/Ivy/Hanging" face=1 layer=foreground
-decor x=324 h=1902 art="The woods/Ivy/Hanging" face=-1 layer=foreground
 `,
 
   /**
@@ -268,30 +249,6 @@ decor x=14 h=24 art="The town/Signpost/Running lines" face=1 layer=back
 decor x=106 h=602 art="The town/Signpost/Shutters" face=1 layer=back
 decor x=74 h=1230 art="The town/Signpost/Cuckoos" face=1 layer=back
 
-# Scenery in the other layers: the backdrop and mid ground behind, the foreground in front.
-decor x=104 h=840 art="The town/Distant hill/With a mill" face=1 layer=backdrop
-decor x=82 h=180 art="The town/Bunting/In the distance" face=1 layer=midground
-decor x=236 h=624 art="The town/Bunting/In the distance" face=1 layer=midground
-decor x=110 h=1032 art="The town/Bunting/In the distance" face=1 layer=midground
-decor x=226 h=1416 art="The town/Bunting/In the distance" face=1 layer=midground
-decor x=264 h=396 art="The town/Dovecote/In the distance" face=1 layer=midground
-decor x=58 h=540 art="The town/Water tower/In the distance" face=1 layer=midground
-decor x=270 h=1152 art="The town/Water tower/In the distance" face=1 layer=midground
-decor x=66 h=1632 art="The town/Dovecote/In the distance" face=1 layer=midground
-decor x=258 h=1968 art="The town/Water tower/In the distance" face=1 layer=midground
-decor x=-24 h=-14 art="The town/Potted tree/By the rail" face=1 layer=foreground
-decor x=342 h=-14 art="The town/Potted tree/By the rail" face=-1 layer=foreground
-decor x=344 h=288 art="The town/Window box/Overflowing" face=-1 layer=foreground
-decor x=-24 h=672 art="The town/Window box/Overflowing" face=1 layer=foreground
-decor x=344 h=1008 art="The town/Window box/Overflowing" face=-1 layer=foreground
-decor x=-24 h=1356 art="The town/Window box/Overflowing" face=1 layer=foreground
-decor x=344 h=1716 art="The town/Window box/Overflowing" face=-1 layer=foreground
-decor x=-24 h=2064 art="The town/Window box/Overflowing" face=1 layer=foreground
-decor x=-6 h=456 art="The town/Ivy/Climbing" face=1 layer=foreground
-decor x=326 h=828 art="The town/Ivy/Climbing" face=-1 layer=foreground
-decor x=-6 h=1176 art="The town/Ivy/Climbing" face=1 layer=foreground
-decor x=326 h=1548 art="The town/Ivy/Climbing" face=-1 layer=foreground
-decor x=-6 h=1896 art="The town/Ivy/Climbing" face=1 layer=foreground
 `,
 
   /**
@@ -309,10 +266,10 @@ updraft x=46 h=124 w=42 tall=88
 cloud x=7 h=202 w=24
 wisp x=63 h=230 w=26
 cloud x=124 h=256 w=25
-# Geese, heading east, then west.
-geese h=286 speed=46 gap=96 offset=0 climb=0
+# Big leaves on the wind, heading east, then west.
+leaves h=286 speed=46 gap=96 offset=0 climb=0
 cloud x=274 h=318 w=26
-geese h=352 speed=-48 gap=96 offset=40 climb=0
+leaves h=352 speed=-48 gap=96 offset=40 climb=0
 cloud x=14 h=384 w=26
 updraft x=62 h=370 w=38 tall=92
 cloud x=123 h=454 w=22
@@ -343,17 +300,17 @@ cloud x=73 h=1037 w=24
 updraft x=20 h=1024 w=36 tall=90
 cloud x=72 h=1106 w=24
 # Rush hour.
-geese h=1142 speed=-44 gap=96 offset=0 climb=0
-geese h=1175 speed=48 gap=120 offset=70 climb=0
-geese h=1208 speed=-52 gap=120 offset=30 climb=0
+leaves h=1142 speed=-44 gap=96 offset=0 climb=0
+leaves h=1175 speed=48 gap=120 offset=70 climb=0
+leaves h=1208 speed=-52 gap=120 offset=30 climb=0
 # STEP THREE, from about 1240: feathers. They only go down, so hop off before they take you with them.
 cloud x=6 h=1240 w=32
 feathers x=70 h=1320 drop=74 count=2 period=5.6
 cloud x=118 h=1291 w=32
 cloud x=62 h=1323 w=38
 
-# One goose is going up. Get on.
-geese h=1257 speed=44 gap=160 offset=0 climb=320
+# One leaf is going up. Get on.
+leaves h=1257 speed=44 gap=160 offset=0 climb=320
 cloud x=278 h=1508 w=30
 # All three at once, from here to the nest.
 cloud x=219 h=1540 w=28
@@ -406,19 +363,5 @@ sock x=207 h=1787
 sock x=98 h=1882
 sock x=88 h=2016
 sock x=82 h=2139
-# Scenery in the other layers: the backdrop and mid ground behind, the foreground in front.
-decor x=210 h=363 art="The sky/Distant peak/Snowy" face=1 layer=backdrop
-decor x=74 h=616 art="The sky/Hot air balloon/In the distance" face=1 layer=midground
-decor x=262 h=1298 art="The sky/Hot air balloon/In the distance" face=1 layer=midground
-decor x=48 h=1870 art="The sky/Hot air balloon/In the distance" face=1 layer=midground
-decor x=376 h=165 art="The sky/Near cloud/Soft" face=-1 layer=foreground
-decor x=-56 h=462 art="The sky/Near cloud/Soft" face=1 layer=foreground
-decor x=376 h=770 art="The sky/Near cloud/Soft" face=-1 layer=foreground
-decor x=-56 h=1078 art="The sky/Near cloud/Soft" face=1 layer=foreground
-decor x=376 h=1364 art="The sky/Near cloud/Soft" face=-1 layer=foreground
-decor x=-56 h=1650 art="The sky/Near cloud/Soft" face=1 layer=foreground
-decor x=-31 h=1804 art="The sky/Birch spray/Overhanging" face=1 layer=foreground
-decor x=351 h=1969 art="The sky/Birch spray/Overhanging" face=-1 layer=foreground
-decor x=-31 h=2123 art="The sky/Birch spray/Overhanging" face=1 layer=foreground
 `,
 };

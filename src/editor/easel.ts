@@ -1,5 +1,5 @@
 /** Where one sprite is drawn. */
-import { BLACK, DIM, FAR, FILL, GLOW, LINE, MID, SKY, WHITE, YOLK } from '../engine/palette.ts';
+import { BLACK, GREEN, LINE, PAPER, RED, WHITE, YELLOW } from '../engine/palette.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
 import { LEDGES, repaint } from '../game/art/art.ts';
 import type { LedgeId, SpriteId } from '../game/art/art.ts';
@@ -12,10 +12,9 @@ import { parts, title } from './store.ts';
 import type { Store } from './store.ts';
 
 const COLOURS = [
-  [BLACK, 'Black', 'Always dark'], [WHITE, 'White', 'Always pale'], [YOLK, 'Yolk', 'The one accent colour'],
-  [LINE, 'Line', 'Pale at night, dark by day'], [FILL, 'Fill', 'Inside solid things: dark at night, pale by day'],
-  [MID, 'Mid', 'Quiet detail'], [DIM, 'Dim', 'Louder detail'], [FAR, 'Far', 'Things in the distance, barely there'],
-  [GLOW, 'Glow', 'The sun, the moon and warm air'], [SKY, 'Sky', 'The same colour as the sky behind'],
+  [LINE, 'Ink', 'White at night, black by day'], [PAPER, 'Paper', 'The colour behind everything: black at night, white by day'],
+  [BLACK, 'Black', 'Always black'], [WHITE, 'White', 'Always white'],
+  [RED, 'Red', 'It hurts'], [YELLOW, 'Yellow', 'It is about to hurt, shut or break'], [GREEN, 'Green', 'It lifts or bounces you'],
 ] as const;
 
 const TOOLS = [

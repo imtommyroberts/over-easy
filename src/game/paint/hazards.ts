@@ -1,8 +1,7 @@
 import { clamp, easeOut, mod, Rng, TAU } from '../../engine/math.ts';
 import { CLEAR, Surface } from '../../engine/surface.ts';
 import { art, faded, fill, heightened, ledge, LEDGES, lengthened, nearest, row, stand } from '../art/art.ts';
-import type { SpriteId } from '../art/art.ts';
-import { breathe } from '../art/motion.ts';
+import { idle } from '../art/motion.ts';
 import { FIELD } from '../level/types.ts';
 import type { Hazard, Plat, Updraft } from '../level/types.ts';
 import { beatAt, threat } from '../sim.ts';
@@ -35,10 +34,10 @@ function acorn(s: Surface, h: Hazard, t: number): void {
   const tip = right ? cx - 7 : cx + 7;
   ledge(s, 'The woods/Jay branch/Not for standing on', right ? tip : 0, h.y - 5, right ? FIELD - tip : tip, right);
   const ducking = wait > 0 && wait < 0.55;
-  stand(s, `Birds/Jay/${ducking ? 'Letting go' : breathe(t)}`, cx + (right ? 5 : -5), h.y - 5, { flip: right });
+  stand(s, `Birds/Jay/${ducking ? 'Letting go' : idle(t)}`, cx + (right ? 5 : -5), h.y - 5, { flip: right });
   // Old shells, so it is clear where not to stand before the first one lands.
   stand(s, 'The woods/Acorn/Where they land', cx + 0.5, h.y + h.drop + 8);
-  if (ducking) return nut(s, cx, h.y - 3);
+  if (ducking) return stand(s, 'The woods/Acorn/About to fall', cx + 0.5, h.y + 2);
   const fallen = threat(h, t);
   if (fallen >= 0) return nut(s, cx, h.y + fallen + 4);
   // Bits, for a moment, where it landed.
@@ -74,22 +73,18 @@ function cuckoo(s: Surface, h: Hazard, t: number): void {
   stand(s, 'Birds/Cuckoo/Out of its door', cx + d * 2, cy + 6, { flip: d < 0 });
 }
 
-const STRIKES: readonly SpriteId[] = ['The sky/Lightning/Striking 1', 'The sky/Lightning/Striking 2', 'The sky/Lightning/Striking 3', 'The sky/Lightning/Striking 4'];
-const CRACKLES: readonly SpriteId[] = ['The sky/Lightning/Crackling 1', 'The sky/Lightning/Crackling 2', 'The sky/Lightning/Crackling 3'];
-
 function spark(s: Surface, h: Hazard, t: number): void {
   const base = h.y + h.h - COVER;
   const wait = until(h, t);
   if (wait > 0.9) return;
   const live = wait === 0;
-  const rng = new Rng(h.id * 31 + Math.floor(t * (live ? 30 : 16)));
-  for (let k = 0; k < (live ? 6 : 2); k++) {
-    const id = rng.pick(live ? STRIKES : CRACKLES);
+  const rng = new Rng(h.id * 31 + Math.floor(t * 12));
+  for (let k = 0; k < (live ? 4 : 1); k++) {
+    const id = live ? 'The sky/Lightning/Striking' : 'The sky/Lightning/Crackling';
     const half = art(id).w / 2;
     stand(s, id, clamp(h.x + rng.range(2, h.w - 3), h.x + half, h.x + h.w - half), base, { flip: rng.chance(0.5) });
   }
-  // Its eyes light up as well.
-  stand(s, 'The sky/Storm cloud/Eyes lit up', h.x + h.w / 2 + 0.5, base + 7);
+  stand(s, live ? 'The sky/Storm cloud/Eyes striking' : 'The sky/Storm cloud/Eyes warning', h.x + h.w / 2 + 0.5, base + 7);
 }
 
 /** A cloud in a mood. Dark right through, so it is never mistaken for the other kind. */
@@ -97,31 +92,14 @@ export function paintStorm(s: Surface, p: Plat): void {
   ledge(s, nearest(p.w, ['The sky/Storm cloud/Small', 'The sky/Storm cloud/Large']), p.x, p.y - COVER, p.w);
 }
 
-/** Warm air: wavering strokes going up, thinning out at the top. */
+/** Warm air: arrows going up, and a dotted line down either side to mark where it stops. */
 export function drawUpdraft(s: Surface, u: Updraft, t: number): void {
   const tall = u.y1 - u.y0;
   const wide = u.x1 - u.x0;
-  // A paler shaft, drifting up in dots and fading towards the top.
-  const shaft = new Surface(wide, tall);
-  fill(shaft, 'The sky/Warm air/Shimmer', 0, 0, wide, tall, 0, Math.floor(t * 40));
-  faded(s, shaft, u.x0, u.y0, (y) => Math.min(1, (y + 14) / 60));
-  const stroke = art('The sky/Warm air/Rising streak');
-  for (let i = 0; i < tall / 14; i++) {
-    const up = mod(t * (62 + (i % 3) * 14) + i * tall * 0.618, tall);
-    const x = u.x0 + 4 + mod(i * 0.7549, 1) * (wide - 6) - stroke.w / 2;
-    const len = Math.min(stroke.h, Math.ceil(tall - up));
-    for (let j = 0; j < len; j++) {
-      const y = u.y1 - up + j;
-      if (y >= u.y1) break;
-      const sway = Math.round(x + Math.sin(y * 0.16 + t * 2) * 2);
-      for (let k = 0; k < stroke.w; k++) {
-        const c = stroke.data[j * stroke.w + k]!;
-        if (c !== CLEAR) s.set(sway + k, y, c);
-      }
-    }
-  }
-  // Loose dots down either side mark where it stops.
-  for (const x of [u.x0, u.x1 - 1]) fill(s, 'The sky/Warm air/Edge', x, u.y0, 1, tall, 0, t * 40);
+  const arrows = art('The sky/Warm air/Arrows').w;
+  const n = Math.max(1, Math.floor((wide - 4) / arrows));
+  for (let i = 0; i < n; i++) fill(s, 'The sky/Warm air/Arrows', Math.round(u.x0 + wide / 2 + (i - n / 2) * arrows), u.y0, arrows, tall, 0, t * 48 + i * 11);
+  for (const x of [u.x0, u.x1 - 1]) fill(s, 'The sky/Warm air/Edge', x, u.y0, 1, tall, 0, t * 48);
 }
 
 /** A young branch. `at` gives the height of its top under each x. */

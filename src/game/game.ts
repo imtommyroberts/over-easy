@@ -1,15 +1,15 @@
 import type { Layer, Tint } from '../engine/frame.ts';
 import { approach, clamp, easeOut, lerp, smoothDamp, smoothstep, TAU } from '../engine/math.ts';
 import type { Spring } from '../engine/math.ts';
-import { DIM, FILL, LINE, WHITE, YOLK } from '../engine/palette.ts';
+import { GREEN, LINE, RED, WHITE, YELLOW } from '../engine/palette.ts';
 import type { Palette } from '../engine/palette.ts';
 import { Particles } from '../engine/particles.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
-import { art, bend, enlarged, stand, turn } from './art/art.ts';
+import { art, enlarged, stand, turn } from './art/art.ts';
 import { drawStork, STORK_H, STORK_W, STORK_X, STORK_Y } from './art/birds.ts';
 import { RATES } from './art/layers.ts';
-import { BEAT as DRAWING, breathe, flicker, idle } from './art/motion.ts';
-import { DANCE, diving, marching, PLAYER_BOX, stuck } from './art/player.ts';
+import { BEAT as DRAWING, hurry, idle } from './art/motion.ts';
+import { DANCE, marching, PLAYER_BOX, stuck } from './art/player.ts';
 import { Actor } from './actor.ts';
 import type { Board } from './board.ts';
 import { Cast, VOICES } from './cast.ts';
@@ -42,7 +42,7 @@ import { CUCKOO_WARN, DT, SECTION_SECONDS } from './tuning.ts';
 export type SoundName =
   | 'jump' | 'kick' | 'land' | 'splat' | 'step' | 'bounce' | 'squawk' | 'shake' | 'crumble' | 'mend' | 'scramble'
   | 'flutter' | 'knock' | 'goal' | 'swell' | 'crow' | 'timeout' | 'flap' | 'grab' | 'drop' | 'tick' | 'page'
-  | 'cheer' | 'home' | 'pop' | 'honk' | 'rope' | 'start'
+  | 'cheer' | 'home' | 'pop' | 'rope' | 'start'
   | 'ouch' | 'shutter' | 'acorn' | 'cuckoo' | 'crackle' | 'zap' | 'lift' | 'whirr' | 'breeze';
 
 /** What the game needs from the outside world. The tests pass in a silent one. */
@@ -284,7 +284,7 @@ export class Game {
     this.flag = [this.save.section > 0 ? 1 : 0, this.save.section > 1 ? 1 : 0];
     this.enter('plunge');
     this.puppet!.vx = 0;
-    this.actor.act = { pose: 'The bird/Diving/Turning round', face: 1 };
+    this.actor.act = { pose: 'The bird/Dancing/Waiting', face: 1 };
     this.out.play('start');
     this.out.tune(0);
   }
@@ -300,7 +300,7 @@ export class Game {
     const along = Math.min((t % lap) / across, 1);
     p.x = this.nestX + way * reach * (along * 2 - 1);
     p.face = way;
-    this.actor.act = { pose: along < 1 ? marching(t) : 'The bird/Diving/Turning round', face: way };
+    this.actor.act = { pose: along < 1 ? marching(t) : 'The bird/Dancing/Waiting', face: way };
   }
 
   private plunge(): void {
@@ -308,7 +308,7 @@ export class Game {
     const target = this.level.sections[this.save.section]!;
     const { act } = this.actor;
     if (this.modeT < WINDUP) {
-      if (this.modeT >= STARE) this.actor.act = { pose: 'The bird/Diving/Ready', face: -1 };
+      if (this.modeT >= STARE) this.actor.act = { pose: 'The bird/Landing/Crouched', face: -1 };
       return;
     }
     if (p.ground >= 0) {
@@ -320,7 +320,7 @@ export class Game {
       this.out.play('jump');
       this.puff(p.x, p.y - 4, 6);
     }
-    act!.pose = p.vy < 0 ? 'The bird/Diving/Leaping' : diving(this.modeT);
+    act!.pose = p.vy < 0 ? 'The bird/Jumping/Up' : 'The bird/Diving/Head first';
     p.vy = Math.min(p.vy + 780 * DT, 1500);
     p.y += p.vy * DT;
     const settle = smoothstep((this.modeT - WINDUP - 0.5) / 1.4);
@@ -328,7 +328,7 @@ export class Game {
     p.peak = Math.min(p.peak, p.y);
     this.out.wind(clamp(p.vy / 1500, 0, 1));
     if (p.vy > 500 && Math.random() < 0.5) {
-      this.dust.add({ x: p.x + Math.random() * 240 - 120, y: p.y + 160, vx: 0, vy: -200, life: 0.5, size: 3, kind: 'streak', colour: DIM, front: true });
+      this.dust.add({ x: p.x + Math.random() * 240 - 120, y: p.y + 160, vx: 0, vy: -200, life: 0.5, size: 3, kind: 'streak', colour: LINE, front: true });
     }
     if (p.y < target.floor) return;
     this.puppet = null;
@@ -437,7 +437,7 @@ export class Game {
     this.enter('cheer');
     for (let i = 0; i < 26; i++) {
       const a = (i / 26) * TAU;
-      this.dust.add({ x: e.x, y: e.y - 8, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95 - 30, gravity: 130, drag: 1.4, life: 0.9 + Math.random() * 0.4, size: 3, colour: i % 2 ? YOLK : WHITE, front: true });
+      this.dust.add({ x: e.x, y: e.y - 8, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95 - 30, gravity: 130, drag: 1.4, life: 0.9 + Math.random() * 0.4, size: 3, colour: i % 2 ? LINE : WHITE, front: true });
     }
     if (section === 0) this.bloom(e.x, e.y - 8, 1);
     if (section === 2) return this.startEnding();
@@ -574,7 +574,7 @@ export class Game {
     const passed = (s: number): boolean => was < s && h.t >= s;
     const joy = h.t - CHEER_AT;
     // It holds itself together for as long as it can.
-    if (joy < 0) this.actor.act = { pose: joy < -0.5 ? 'The bird/Diving/Turning round' : DANCE.duck, face: 1, x: joy < -0.5 || this.calm ? 0 : Math.sign(Math.sin(h.t * 50)) * 0.5 };
+    if (joy < 0) this.actor.act = { pose: joy < -0.5 ? 'The bird/Dancing/Waiting' : DANCE.duck, face: 1, x: joy < -0.5 || this.calm ? 0 : Math.sign(Math.sin(h.t * 50)) * 0.5 };
     if (passed(CHEER_AT)) {
       h.step = 3;
       this.out.play('cheer');
@@ -583,7 +583,7 @@ export class Game {
       for (let i = 0; i < 40; i++) {
         const a = Math.random() * TAU;
         const v = 40 + Math.random() * 130;
-        this.dust.add({ x: p.x, y: p.y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, gravity: 60, drag: 1.2, life: 1.4 + Math.random(), kind: i % 3 ? 'feather' : 'square', size: 3, colour: i % 4 ? WHITE : YOLK, front: true });
+        this.dust.add({ x: p.x, y: p.y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, gravity: 60, drag: 1.2, life: 1.4 + Math.random(), kind: i % 3 ? 'feather' : 'square', size: 3, colour: i % 4 ? WHITE : LINE, front: true });
       }
     }
     if (joy >= 0) {
@@ -726,12 +726,8 @@ export class Game {
         if (k > 0.12) this.out.play(p.kind === 'rope' ? 'rope' : 'land', k);
         this.puff(ev.x, ev.y, Math.round(2 + k * 7));
         // A cloud gives a little of itself away.
-        if (cloudy(p)) for (let i = 0; i < 6; i++) this.dust.add({ x: ev.x + i * 3 - 7.5, y: ev.y - COVER, vx: (i - 2.5) * 13, vy: -14 - Math.random() * 22, gravity: 50, drag: 3, life: 0.35 + Math.random() * 0.3, size: 4, colour: FILL, front: true });
+        if (cloudy(p)) for (let i = 0; i < 6; i++) this.dust.add({ x: ev.x + i * 3 - 7.5, y: ev.y - COVER, vx: (i - 2.5) * 13, vy: -14 - Math.random() * 22, gravity: 50, drag: 3, life: 0.35 + Math.random() * 0.3, size: 3, colour: LINE, front: true });
         if (k > 0.9) this.kickCamera(0.22);
-        if (p.look === 'goose' && Math.random() < 0.5) {
-          this.out.play('honk');
-          this.cast.say(script.say('Birds in passing/Goose, landed on'), VOICES.goose, () => ({ x: this.sim.px[p.id]! + (p.path?.kind === 'loop' && p.path.speed > 0 ? 34 : -6), y: this.sim.py[p.id]! - 6 }), 1.1);
-        }
         break;
       }
       case 'splat':
@@ -755,7 +751,7 @@ export class Game {
         this.props.struck.set(ev.plat, this.t);
         const hen = p.look === 'hen';
         this.out.play(hen ? 'squawk' : 'bounce');
-        this.dust.add({ x: ev.x, y: ev.y, life: 0.35, size: 22, kind: 'ring', colour: LINE });
+        this.dust.add({ x: ev.x, y: ev.y, life: 0.35, size: 22, kind: 'ring', colour: GREEN });
         this.kickCamera(hen ? 0.6 : 0.18);
         if (hen) {
           if (!this.calm) this.freeze = 0.07;
@@ -768,7 +764,7 @@ export class Game {
         this.kickCamera(0.35);
         for (let i = 0; i < 9; i++) {
           const a = (i / 9) * TAU;
-          this.dust.add({ x: ev.x, y: ev.y, vx: Math.cos(a) * 85, vy: Math.sin(a) * 85, drag: 4, life: 0.35, size: 3, colour: i % 2 ? YOLK : LINE, front: true });
+          this.dust.add({ x: ev.x, y: ev.y, vx: Math.cos(a) * 85, vy: Math.sin(a) * 85, drag: 4, life: 0.35, size: 3, colour: i % 2 ? RED : LINE, front: true });
         }
         break;
       case 'open': case 'shut':
@@ -781,7 +777,7 @@ export class Game {
         for (let x = 3; x < p.w; x += 5) {
           this.dust.add({
             x: p.x + x, y: p.y + 2, vx: Math.random() * 40 - 20, vy: Math.random() * 20, gravity: p.look === 'wisp' ? -20 : 420,
-            life: 0.7, size: 4, colour: p.look === 'wisp' ? FILL : LINE, kind: p.look === 'twig' ? 'leaf' : 'square', drag: 0.5,
+            life: 0.7, size: 4, colour: YELLOW, kind: p.look === 'twig' ? 'leaf' : 'square', drag: 0.5,
           });
         }
         break;
@@ -817,7 +813,7 @@ export class Game {
     if (!this.calm) this.shake = Math.max(this.shake, k);
   }
 
-  /** Fireflies, falling leaves, gusts you can see. */
+  /** Falling leaves, gusts you can see. */
   private ambience(): void {
     const { w, h } = this.view;
     const top = this.camY.pos;
@@ -825,8 +821,7 @@ export class Game {
     const zone = this.zone(top + h / 2);
     if (this.mode === 'plunge') return;
     if (zone === 0) {
-      if (Math.random() < 0.022) this.dust.add({ x: left + Math.random() * w, y: top + Math.random() * h, vx: Math.random() * 16 - 8, vy: Math.random() * 12 - 9, life: 3.5, size: 2.4, colour: YOLK });
-      if (Math.random() < 0.01) this.dust.add({ x: left + Math.random() * w, y: top - 4, vx: 6, vy: 26, life: 9, kind: 'leaf', colour: DIM });
+      if (Math.random() < 0.01) this.dust.add({ x: left + Math.random() * w, y: top - 4, vx: 6, vy: 26, life: 9, kind: 'leaf', colour: LINE });
     }
     const gust = windAt(this.level.winds, this.egg.y, this.t0());
     if (this.mode !== 'title') this.out.wind(Math.min(1, Math.abs(gust) / 46) * 0.6);
@@ -1021,7 +1016,7 @@ export class Game {
     // Sideways it goes with the climb: sliding in from the edge would cover ledges.
     const ny = middle * rate - h / 2;
     const [kx, ky] = [ix, Math.floor(ny)];
-    const seen = drawForeground(fore, this.level, (d) => ({ x: d.x - kx, y: Math.round(d.y * rate) - ky }), this.t, this.calm, { x: ex - cx, y: ey - cy - 8 });
+    const seen = drawForeground(fore, this.level, (d) => ({ x: d.x - kx, y: Math.round(d.y * rate) - ky }), { x: ex - cx, y: ey - cy - 8 });
     if (seen) layers.push({ s: fore, x: fx, y: ky - ny });
 
     L.hud.clear();
@@ -1071,16 +1066,14 @@ export class Game {
       const up = easeOut(this.flag[i]!);
       stand(s, 'The town/Flag/Pole', x + 1, y);
       const fy = y - 12 - up * 27;
-      // Tied to the pole on one side, so it ripples more the further out it is.
-      const cloth = art('The town/Flag/Cloth');
-      bend(s, 'The town/Flag/Cloth', x + 2 + cloth.w / 2, fy + 11, (u) => ({ x: 0, y: Math.sin(this.t * 6 - u * 7.6) * 1.3 * u * up }));
+      stand(s, 'The town/Flag/Cloth', x + 2 + art('The town/Flag/Cloth').w / 2, fy + 11);
     });
   }
 
   /** The stork, seeing the player in. */
   private drawHome(s: Surface): void {
     if (this.stork.on) return;
-    const pose = this.talk?.talking ? (flicker(this.t) ? 'Talking' : 'Idle 1') : this.talk ? breathe(this.t) : idle(this.t);
+    const pose = this.talk?.talking ? `Idle ${hurry(this.t)}` as const : idle(this.t);
     stand(s, `Birds/Stork/${pose}`, this.nestX + 26, this.nestY + 2, { flip: true });
   }
 
@@ -1121,10 +1114,9 @@ export class Game {
   private drawTitle(s: Surface): void {
     const { w, h } = this.view;
     const logo = art('Interface/Title/Logo');
-    const bob = Math.round(Math.sin(this.t * 1.6) * 1.5);
     // In a small square window the corner buttons would be on top of it.
     const least = w < logo.w + 110 ? 32 : 8;
-    const y = Math.max(least, Math.round(h * 0.2 - logo.h / 2 + 10)) + bob;
+    const y = Math.max(least, Math.round(h * 0.2 - logo.h / 2 + 10));
     s.blit(logo, w / 2 - logo.w / 2, y);
     drawStart(s, w, h, this.pressing, this.underway ? this.save.section : null, this.save.best, this.t);
     this.drawToast(s);

@@ -86,13 +86,13 @@ You've woken the hen up, and now she's woken everybody else up.
 That's supposed to be my job. I'm going to do it anyway, if you don't mind.
 `,
   'The rooster/After crowing': `
-Right, I feel much better. It's all clouds from here, and the geese won't move out of your way.
+Right, I feel much better. It's all clouds from here, and the leaves won't stop for you.
 `,
   // One of these, when the stork drops you back at the start of the sky.
   'The rooster/Back at the bottom': `
 Good morning! I have to say that, even in the afternoon.
 Did you see my house from up there? I've just had the roof done.
-One of the geese says you trod on him.
+One of the sparrows says you trod on him.
 `,
 
   // ---- The stork
@@ -137,7 +137,6 @@ I'd have gone left there, but I didn't like to say.
 `,
   // As you pass the balloon in the sky.
   'Birds in passing/Sparrow in the balloon': `Excuse me, this is a private balloon!`,
-  'Birds in passing/Goose, landed on': `Honk.`,
 
   // ---- Pausing
 

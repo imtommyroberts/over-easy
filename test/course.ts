@@ -212,10 +212,10 @@ cloud x=6 h=190 w=30
 wisp x=62 h=222 w=30
 cloud x=123 h=252 w=30
 
-# Geese, heading east, then west.
-geese h=286 speed=46 gap=96 offset=0 climb=0
+# Big leaves on the wind, heading east, then west.
+leaves h=286 speed=46 gap=96 offset=0 climb=0
 cloud x=271 h=318 w=34
-geese h=352 speed=-48 gap=96 offset=40 climb=0
+leaves h=352 speed=-48 gap=96 offset=40 climb=0
 cloud x=13 h=384 w=32
 wisp x=74 h=416 w=28
 cloud x=132 h=446 w=28
@@ -243,15 +243,15 @@ cloud x=190 h=964 w=26
 storm x=126 h=994 w=36 period=3.4 phase=0.2
 
 # Rush hour.
-geese h=1026 speed=-44 gap=96 offset=0 climb=0
-geese h=1059 speed=48 gap=120 offset=70 climb=0
-geese h=1092 speed=-52 gap=120 offset=30 climb=0
+leaves h=1026 speed=-44 gap=96 offset=0 climb=0
+leaves h=1059 speed=48 gap=120 offset=70 climb=0
+leaves h=1092 speed=-52 gap=120 offset=30 climb=0
 cloud x=7 h=1124 w=32
 cloud x=60 h=1155 w=26
 storm x=92 h=1186 w=46 period=3.2 phase=0.7
 
-# One goose is going up. Get on.
-geese h=1131 speed=44 gap=160 offset=0 climb=324
+# One leaf is going up. Get on.
+leaves h=1131 speed=44 gap=160 offset=0 climb=324
 cloud x=276 h=1392 w=38
 cloud x=218 h=1424 w=36
 # Third new thing: feathers. They only go down, so hop off before they take you with them.
@@ -269,7 +269,7 @@ bough x=162 h=1684 w=34 side=l
 bough x=128 h=1719 w=30 side=r
 feathers x=80 h=1800 drop=74 count=2 period=5.6
 bough x=132 h=1778 w=26 side=r
-geese h=1814 speed=52 gap=120 offset=20 climb=0
+leaves h=1814 speed=52 gap=120 offset=20 climb=0
 bough x=162 h=1851 w=30 side=l
 feathers x=208 h=1932 drop=74 count=2 period=5.6
 bough x=162 h=1908 w=28 side=l

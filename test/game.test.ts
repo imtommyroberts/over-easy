@@ -64,17 +64,17 @@ test('the bird marches up and down the nest, and looks at you before it dives', 
     faces.add(act!.face);
   }
   assert.deepEqual([...faces].sort(), [-1, 1]);
-  assert.equal([...seen].filter((p) => p.includes('/Marching/')).length, 4);
+  assert.equal([...seen].filter((p) => p.includes('/Marching/')).length, 2);
   g.update(press);
   g.update(still);
-  assert.match(g.actor.act!.pose, /Turning round/);
+  assert.match(g.actor.act!.pose, /Waiting/);
   const after: string[] = [];
   for (let i = 0; i < 120 * 10 && g.mode !== 'talk'; i++) {
     g.update(still);
     const pose = g.actor.act?.pose.replace(/ \d$/, '');
     if (pose && pose !== after.at(-1)) after.push(pose);
   }
-  assert.deepEqual(after.map((p) => p.split('/')[2]), ['Turning round', 'Ready', 'Leaping', 'Diving', 'Stuck']);
+  assert.deepEqual(after.map((p) => p.split('/')[2]), ['Waiting', 'Crouched', 'Up', 'Head first', 'Stuck']);
 });
 
 test('a bird introduces the game', () => {
@@ -243,7 +243,7 @@ const PERCHES: [string, (p: Plat) => boolean][] = [
   ['a crumbling ledge', (p) => p.kind === 'crumble'],
   ['a running washing line', (p) => p.run !== 0],
   ['a shutter', (p) => p.kind === 'timed'],
-  ['a goose', (p) => p.path?.kind === 'loop'],
+  ['a leaf', (p) => p.path?.kind === 'loop'],
   ['a sinking feather', (p) => p.path?.kind === 'fall'],
 ];
 for (const [name, find] of PERCHES) {

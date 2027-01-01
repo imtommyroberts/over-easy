@@ -8,7 +8,7 @@ import { SKY } from '../engine/palette.ts';
 import { Surface } from '../engine/surface.ts';
 import { art, enlarged, row, stand } from '../game/art/art.ts';
 import type { SpriteId } from '../game/art/art.ts';
-import { drawGoose, drawSparrow, drawStork, GOOSE_X, GOOSE_Y, HATS, STORK_X, STORK_Y } from '../game/art/birds.ts';
+import { drawSparrow, drawStork, HATS, STORK_X, STORK_Y } from '../game/art/birds.ts';
 import type { Hat } from '../game/art/birds.ts';
 import { critic, drawable } from '../game/art/font.ts';
 import type { Tight } from '../game/art/font.ts';
@@ -45,23 +45,19 @@ const sparrow = (hat = 'none'): Actor => (s, x, ground) => {
   drawSparrow(s, x, ground, 1, hat in HATS ? hat as Hat : null);
   return 12;
 };
-const goose: Actor = (s, x, ground) => {
-  s.blit(drawGoose(0), x - GOOSE_X, ground - 14 - GOOSE_Y);
-  return 20;
-};
 const flyingStork: Actor = (s, x, ground) => {
   s.blit(drawStork(1.2, true), x - STORK_X, ground - 20 - STORK_Y);
   return 30;
 };
 
 const BEHIND: readonly (readonly [SpriteId, number, number])[][] = [
-  [['The woods/Distant tree/Leafy', 196, 8], ['The woods/Distant tree/Slim', 120, 4], ['The woods/Distant tree/Stout', 20, 10]],
-  [['The town/Moon/Full', 176, -40], ['The town/Distant house/Narrow', 92, 10], ['The town/Distant house/Medium', 128, 24], ['The town/Distant house/Wide', 212, 14]],
-  [['The sky/Distant cloud/Large', 178, -34], ['The sky/Distant cloud/Small', 64, -62], ['The sky/Distant cloud/Medium', 40, -8]],
+  [['The woods/Distant tree/Broken lines', 196, 0], ['The woods/Distant tree/Broken lines', 20, 0]],
+  [['The town/Moon/Full', 176, -40], ['The town/Distant house/Lit windows', 110, -20]],
+  [['The sky/Distant cloud/Broken line', 178, -34]],
 ];
 /** What there is to stand on, and how far down it goes. */
 const GROUND: readonly (readonly [Parameters<typeof row>[1], number])[][] = [
-  [['The woods/Forest floor/Repeats sideways', 120], ['The woods/Grass/Behind', 0]], [['The town/Boardwalk/Repeats sideways', 18]], [['The sky/Cloud floor/Repeats sideways', 44]],
+  [['The woods/Forest floor/Repeats sideways', 120]], [['The town/Boardwalk/Repeats sideways', 18]], [['The sky/Cloud floor/Repeats sideways', 44]],
 ];
 
 function scenery(s: Surface, climb: number, ground: number): void {
@@ -114,29 +110,28 @@ const inPassing = (s: Surface, n: number): void => {
 
 /** Each text is shown in the first of these that it turns up in, and has to fit in all of them. */
 const SHOTS: readonly Shot[] = [
-  talk('The owl/First meeting', 0, standing('Birds/Owl/Talking'), () => introLines('keys')),
-  ...(['The owl/How to play/On a keyboard', 'The owl/How to play/On a phone', 'The owl/How to play/With a gamepad'] as const).map((id) => talk(id, 0, standing('Birds/Owl/Talking'), () => [say(id)])),
+  talk('The owl/First meeting', 0, standing('Birds/Owl/Idle 1'), () => introLines('keys')),
+  ...(['The owl/How to play/On a keyboard', 'The owl/How to play/On a phone', 'The owl/How to play/With a gamepad'] as const).map((id) => talk(id, 0, standing('Birds/Owl/Idle 1'), () => [say(id)])),
   ...([...DEVICES, 'click'] as const).map((d): Shot => ({
     climb: 0, tall: 156,
     draw: (s) => {
-      speech(s, 0, standing('Birds/Owl/Talking'), introLines('keys')[0] ?? '', BUBBLE.talk, 108);
+      speech(s, 0, standing('Birds/Owl/Idle 1'), introLines('keys')[0] ?? '', BUBBLE.talk, 108);
       drawPrompt(s, s.w, s.h, turnPage(d), false);
     },
   })),
-  talk('The owl/Meeting again', 0, standing('Birds/Owl/Talking'), () => lines('The owl/Meeting again')),
-  talk('The owl/Back at the bottom', 0, standing('Birds/Owl/Talking'), () => lines('The owl/Back at the bottom'), BUBBLE.bark),
-  talk('The mayor/Welcome', 1, standing('Birds/Mayor/Talking'), () => lines('The mayor/Welcome')),
-  talk('The mayor/Back at the bottom', 1, standing('Birds/Mayor/Talking'), () => lines('The mayor/Back at the bottom'), BUBBLE.bark),
-  talk('The rooster/Before crowing', 1, standing('Birds/Rooster/Talking'), () => lines('The rooster/Before crowing')),
-  talk('The rooster/After crowing', 2, standing('Birds/Rooster/Talking'), () => lines('The rooster/After crowing')),
-  talk('The rooster/Back at the bottom', 2, standing('Birds/Rooster/Talking'), () => lines('The rooster/Back at the bottom'), BUBBLE.bark),
+  talk('The owl/Meeting again', 0, standing('Birds/Owl/Idle 1'), () => lines('The owl/Meeting again')),
+  talk('The owl/Back at the bottom', 0, standing('Birds/Owl/Idle 1'), () => lines('The owl/Back at the bottom'), BUBBLE.bark),
+  talk('The mayor/Welcome', 1, standing('Birds/Mayor/Idle 1'), () => lines('The mayor/Welcome')),
+  talk('The mayor/Back at the bottom', 1, standing('Birds/Mayor/Idle 1'), () => lines('The mayor/Back at the bottom'), BUBBLE.bark),
+  talk('The rooster/Before crowing', 1, standing('Birds/Rooster/Idle 1'), () => lines('The rooster/Before crowing')),
+  talk('The rooster/After crowing', 2, standing('Birds/Rooster/Idle 1'), () => lines('The rooster/After crowing')),
+  talk('The rooster/Back at the bottom', 2, standing('Birds/Rooster/Idle 1'), () => lines('The rooster/Back at the bottom'), BUBBLE.bark),
   talk('The stork/Out of time', 0, flyingStork, () => lines('The stork/Out of time'), BUBBLE.bark),
   talk('The stork/Out of time, but higher', 1, flyingStork, () => [say('The stork/Out of time, but higher')], BUBBLE.bark),
-  talk('The stork/Welcome home', 2, standing('Birds/Stork/Talking', 30), () => storkLines(0)),
-  ...([['None', 0], ['One', 1], ['More', 12]] as const).map(([which, rides]) => talk(`The stork/How many rides/${which}`, 2, standing('Birds/Stork/Talking', 30), () => [say(`The stork/How many rides/${which}`, { rides })])),
+  talk('The stork/Welcome home', 2, standing('Birds/Stork/Idle 1', 30), () => storkLines(0)),
+  ...([['None', 0], ['One', 1], ['More', 12]] as const).map(([which, rides]) => talk(`The stork/How many rides/${which}`, 2, standing('Birds/Stork/Idle 1', 30), () => [say(`The stork/How many rides/${which}`, { rides })])),
   { climb: 0, tall: SPEECH_TALL, of: 'Birds in passing/Sparrow, after a long fall', draw: inPassing },
   talk('Birds in passing/Sparrow in the balloon', 2, sparrow('cap'), () => [say('Birds in passing/Sparrow in the balloon')], BUBBLE.bark),
-  talk('Birds in passing/Goose, landed on', 2, goose, () => [say('Birds in passing/Goose, landed on')], BUBBLE.bark),
   ...[0, 1, 2].map((i): Shot => ({ climb: i, tall: 100, draw: (s) => {
     scenery(s, i, 84);
     drawAreaName(s, s.w, i, 2);

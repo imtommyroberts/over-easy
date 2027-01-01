@@ -12,7 +12,7 @@ export interface Scene {
 
 /** The colours in each place, and a set for the white page: `line` and `fill` swap over in daylight. */
 export const SCENES: readonly Scene[] = [
-  { name: 'Page', colours: palette('#ffffff', '#dde2df', '#c9cfcb', '#efece2', '#1c1710', '#ffc52b', '#0b0f0d', '#fffdf7', '#98a29c', '#eeeeee') },
+  { name: 'Page', colours: palette('#ffffff', '#f1f1f1', '#0a0a0a', '#0a0a0a', '#ffffff', '#f0281e', '#ffc800', '#18b352') },
   { name: 'Woods', colours: PALETTES[0] },
   { name: 'Town', colours: PALETTES[1] },
   { name: 'Sky', colours: PALETTES[2] },

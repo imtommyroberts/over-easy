@@ -144,10 +144,10 @@ add(2, 'Ledges', 'storm', 'Storm cloud', [X, H, W(36, 24, 80), PERIOD(3.4, 'Seco
 add(2, 'Ledges that move', 'kite', 'Kite', [X, H, W(26, 18, 44), ...SWAY(12, 3, 4.4)], (b, n) => b.mover('kite', n.x!, n.h!, n.w!, sway(n)), strip(19));
 add(2, 'Ledges that move', 'basket', 'Balloon basket', [X, H, W(30, 20, 50), ...SWAY(0, 8, 6)], (b, n) => b.mover('basket', n.x!, n.h!, n.w!, sway(n)), strip(14));
 add(2, 'Ledges that move', 'balloon', 'Bouncy balloon', [X, H, W(54, 40, 70), RISE(124), ...SWAY(0, 8, 6)], (b, n) => b.bouncy('balloon', n.x!, n.h!, n.w!, n.rise!, { path: sway(n) }), strip(80));
-add(2, 'Ledges that move', 'geese', 'Line of geese', [H, number('speed', 'Speed, minus for left', 46, -120, 120), number('gap', 'Space between them', 96, 60, 480), number('offset', 'Moved along by', 0, 0, 480), number('climb', 'Climbs while crossing', 0, 0, 500)],
+add(2, 'Ledges that move', 'leaves', 'Blown leaves', [H, number('speed', 'Speed, minus for left', 46, -120, 120), number('gap', 'Space between them', 96, 60, 480), number('offset', 'Moved along by', 0, 0, 480), number('climb', 'Climbs while crossing', 0, 0, 500)],
   (b, n) => {
     // Gaps are regular, so there is always another one coming.
-    for (let x = 0; x < 480; x += n.gap!) b.mover('goose', -80 + ((x + n.offset!) % 480), n.h!, 28, { kind: 'loop', x0: -80, x1: 400, speed: n.speed!, bob: 2, climb: n.climb! });
+    for (let x = 0; x < 480; x += n.gap!) b.mover('leaf', -80 + ((x + n.offset!) % 480), n.h!, 28, { kind: 'loop', x0: -80, x1: 400, speed: n.speed!, bob: 2, climb: n.climb! });
   }, (n) => ({ x: 0, top: n.h! + n.climb! + 8, w: 320, tall: n.climb! + 22 }));
 add(2, 'Ledges that move', 'feathers', 'Falling feathers', [X, H, number('drop', 'Falls by', 74, 30, 400), number('count', 'How many', 2, 1, 6), PERIOD(5.6, 'Seconds to fall')],
   (b, n) => b.feathers(n.x!, n.h!, n.h! - n.drop!, n.count!, n.period!), (n) => ({ x: n.x!, top: n.h! + 4, w: 26, tall: n.drop! + 12 }));

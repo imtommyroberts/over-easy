@@ -5,7 +5,7 @@ import { stand } from './art/art.ts';
 import type { SpriteId } from './art/art.ts';
 import { drawSparrow, HATS } from './art/birds.ts';
 import type { Hat } from './art/birds.ts';
-import { BEAT, breathe, flicker, idle } from './art/motion.ts';
+import { hurry, idle } from './art/motion.ts';
 import type { IdlePose } from './art/motion.ts';
 import type { Level } from './level/types.ts';
 import { cloudy, COVER } from './paint/kit.ts';
@@ -20,7 +20,6 @@ export const VOICES = {
   rooster: { pitch: 560, spread: 140, wave: 'square' },
   stork: { pitch: 240, spread: 40, wave: 'square' },
   small: { pitch: 980, spread: 320, wave: 'triangle' },
-  goose: { pitch: 330, spread: 30, wave: 'sawtooth' },
 } satisfies Record<string, Voice>;
 
 interface Townsbird {
@@ -78,7 +77,7 @@ export class Cast {
   /** Set when a timid bird takes off, so the game can make a noise about it. */
   onFlutter: (x: number, y: number) => void = () => {};
   onKnock: (x: number, y: number) => void = () => {};
-  private knock = 0;
+  private pecking = false;
 
   constructor(level: Level, sim: Sim) {
     this.houses = level.plats.filter((p) => p.look === 'house');
@@ -118,7 +117,7 @@ export class Cast {
     roost(2, 'bough', 0.35);
 
     // Pairs of eyes, watching from the dark between the trunks.
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 24; i++) {
       this.eyes.push({ x: rng.int(8, 312), y: y1 - rng.int(50, y1 - s1!.top - 60), seed: rng.next() * 20, gap: rng.int(4, 6) });
     }
   }
@@ -181,9 +180,9 @@ export class Cast {
     }
 
     if (Math.abs(this.pecker.y - eggY) < 170) {
-      const now = idle(t).startsWith('Fidget') ? Math.floor(t / BEAT / 2) : -1;
-      if (now !== this.knock && now >= 0 && idle(t) === 'Fidget 2') this.onKnock(this.pecker.x, this.pecker.y);
-      if (now < 0 || idle(t) === 'Fidget 2') this.knock = now;
+      const pecking = idle(t) === 'Idle 2';
+      if (pecking && !this.pecking) this.onKnock(this.pecker.x, this.pecker.y);
+      this.pecking = pecking;
     }
   }
 
@@ -195,14 +194,13 @@ export class Cast {
       const c = (t * 0.35 + e.seed) % 7;
       if (c > 3.4 || (c * 6) % 5 < 0.22) continue;
       if (s.get(e.x - 2, e.y) !== CLEAR || s.get(e.x + e.gap + 2, e.y) !== CLEAR) continue;
-      const look = Math.sin(t * 0.5 + e.seed) > 0.3 ? 'The woods/Eyes in the dark/Looking right' : 'The woods/Eyes in the dark/Looking left';
-      for (const d of [0, e.gap]) stand(s, look, e.x + d + 1, e.y + 2);
+      for (const d of [0, e.gap]) stand(s, 'The woods/Eyes in the dark/Open', e.x + d + 1, e.y + 2);
     }
 
     // Everybody keeps the same time, but not all in step.
-    const speaker = (drawn: (pose: IdlePose | 'Talking') => SpriteId, who: Speaker, face: number): void => {
+    const speaker = (drawn: (pose: IdlePose) => SpriteId, who: Speaker, face: number): void => {
       if (!seen(who.y)) return;
-      const pose = speaking === who && talking ? (flicker(t) ? 'Talking' : 'Idle 1') : speaking === who ? breathe(t) : idle(t);
+      const pose = speaking === who && talking ? `Idle ${hurry(t)}` as const : idle(t);
       stand(s, drawn(pose), who.x, who.y, { flip: face < 0 });
     };
     speaker((pose) => `Birds/Owl/${pose}`, this.owl, 1);
@@ -210,7 +208,7 @@ export class Cast {
     if (this.crowing > 0) stand(s, 'Birds/Rooster/Crowing', this.rooster.x, this.rooster.y, { flip: this.rooster.face < 0 });
     else speaker((pose) => `Birds/Rooster/${pose}`, this.rooster, this.rooster.face);
 
-    if (seen(this.pecker.y)) stand(s, `Birds/Woodpecker/${idle(t).replace('Fidget', 'Pecking') as 'Idle 1' | 'Idle 2' | 'Pecking 1' | 'Pecking 2'}`, this.pecker.x + 4, this.pecker.y, { flip: true });
+    if (seen(this.pecker.y)) stand(s, `Birds/Woodpecker/${idle(t)}`, this.pecker.x + 4, this.pecker.y, { flip: true });
 
     for (const b of this.town) {
       const p = this.spot(b);
@@ -219,7 +217,7 @@ export class Cast {
 
     for (const f of this.flock) {
       if (!seen(f.y)) continue;
-      if (f.away > 0) stand(s, `Birds/Sparrow/Flying ${flicker(t + f.seed) ? 1 : 2}`, f.x, f.y, { flip: f.face < 0 });
+      if (f.away > 0) stand(s, `Birds/Sparrow/Flying ${hurry(t + f.seed)}`, f.x, f.y, { flip: f.face < 0 });
       else drawSparrow(s, f.x, f.y, f.face, null, idle(t, f.seed * 4));
     }
   }

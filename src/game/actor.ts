@@ -1,6 +1,6 @@
 import { approach, clamp, easeOut } from '../engine/math.ts';
 import type { Surface } from '../engine/surface.ts';
-import { dazed, drawPlayer, falling, idling, PLAYER_X, PLAYER_Y, running, tumbling } from './art/player.ts';
+import { drawPlayer, falling, idling, PLAYER_X, PLAYER_Y, running, tumbling } from './art/player.ts';
 import type { PlayerPose } from './art/player.ts';
 import type { Egg, SimEvent } from './sim.ts';
 
@@ -86,7 +86,7 @@ export class Actor {
 
     this.face = this.gaze && still ? (this.gaze.x < e.x ? -1 : 1) : e.face;
     this.pose = this.flipT < FLIP ? tumbling(easeOut(this.flipT / FLIP) * this.flipDir)
-      : e.stun > 0 ? dazed(this.t)
+      : e.stun > 0 ? 'The bird/Hurt/Dazed'
       : this.tumble > 0 ? tumbling(this.tumble)
       : e.gripping ? 'The bird/Holding on/Gripping'
       : air ? (e.vy < 0 ? 'The bird/Jumping/Up' : falling(this.t))

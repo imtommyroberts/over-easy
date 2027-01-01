@@ -1,5 +1,5 @@
 import { clamp, easeOut, lerp } from '../engine/math.ts';
-import { BLACK, WHITE, YOLK } from '../engine/palette.ts';
+import { BLACK, RED, WHITE } from '../engine/palette.ts';
 import type { Surface } from '../engine/surface.ts';
 import { art, box, fill, part, stand } from './art/art.ts';
 import { drawText, measure, textWidth } from './art/font.ts';
@@ -14,13 +14,13 @@ export const clockText = (seconds: number): string => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-/** Three minutes, counting down. Turns yolk for the last thirty seconds. */
+/** Three minutes, counting down. Turns red for the last thirty seconds. */
 export function drawClock(s: Surface, viewW: number, seconds: number, running: boolean, t: number): void {
   const low = seconds <= 30;
   const beat = running && low ? Math.max(0, 1 - (1 - (seconds % 1)) * 4) : 0;
   const cx = Math.round(viewW / 2);
   const y = 6 + (beat > 0.5 ? 1 : 0);
-  const c = low ? YOLK : WHITE;
+  const c = low ? RED : WHITE;
   box(s, 'Interface/Box/Dark', cx - 25, y - 1, 50, 28);
   // Blinks until you set off.
   if (running || t % 1 > 0.35 || seconds < SECTION_SECONDS) drawText(s, clockText(seconds), cx, y + 3, c, { scale: 2, align: 'center' });
@@ -65,7 +65,7 @@ export function drawAreaName(s: Surface, viewW: number, index: number, age: numb
   box(s, 'Interface/Box/Dark', cx - half - 1, y - 1, half * 2 + 2, 36);
   if (open < 1) return;
   measure(name, w, viewW - 26);
-  drawText(s, say('The names of the climbs/Above the name', { number: index + 1 }), cx, y + 4, YOLK, { align: 'center', room: w + 12 });
+  drawText(s, say('The names of the climbs/Above the name', { number: index + 1 }), cx, y + 4, WHITE, { align: 'center', room: w + 12 });
   drawText(s, name.slice(0, Math.floor((age - 0.25) * 32)), cx - w / 2, y + 14, WHITE, { scale: 2 });
 }
 
@@ -112,7 +112,7 @@ export function drawThumbs(s: Surface, viewW: number, viewH: number, down: { lef
   const y = Math.round(viewH) - 44;
   const button = (x: number, on: boolean, glyph: string): void => {
     stand(s, on ? 'Interface/Thumb button/Held down' : 'Interface/Thumb button/Up', x + 17, y + 33);
-    drawText(s, glyph, x + 17, y + 9, on ? YOLK : WHITE, { scale: 2, align: 'center' });
+    drawText(s, glyph, x + 17, y + 9, on ? BLACK : WHITE, { scale: 2, align: 'center' });
   };
   button(10, down.left, '\u2190');
   button(50, down.right, '\u2192');

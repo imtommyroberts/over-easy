@@ -48,9 +48,9 @@ export function paintScenery(level: Level): Scenery {
 
   const row = (y: number, rate: number): number => Math.round((y - top) * rate);
   const [s1, s2] = level.sections;
-  paintFarForest(far, near, row(s1!.top, RATES.backdrop) + 100, deep.far, row(s1!.top, RATES.midground) + 60, deep.near, Math.round(inSlow(s1!.floor, top, RATES.midground)));
+  paintFarForest(near, row(s1!.top, RATES.midground) + 60, deep.near);
   paintFarTown(far, near, row(s2!.top, RATES.backdrop) + 60, row(s1!.top, RATES.backdrop) + 100, row(s2!.top, RATES.midground) + 110, row(s1!.top, RATES.midground) + 60);
-  paintFarSky(far, near, row(s2!.top, RATES.backdrop) + 60, row(s2!.top, RATES.midground) + 110, -SPARE);
+  paintFarSky(far, near, row(s2!.top, RATES.midground) + 110);
   level.sections.forEach((_sec, i) => {
     for (const [s, layer] of [[far, 'backdrop'], [near, 'midground']] as const) paintDecor(level, i, layer, s, (d) => ({ x: d.x + MARGIN, y: inSlow(d.y, top, RATES[layer]) }));
   });
@@ -73,7 +73,7 @@ export function paintSection(level: Level, index: number, world: Surface, front:
       paintForestFloor(world, front, sec, MARGIN, FIELD);
     }
     paintForestPieces(world, front, level.plats.filter((p) => p.section === index));
-  } else if (index === 1) paintTown(world, front, level, sec, MARGIN, FIELD, backdrop);
+  } else if (index === 1) paintTown(world, level, sec, MARGIN, FIELD, backdrop);
   else paintThinAir(world, front, level, sec, MARGIN, FIELD, backdrop);
   paintDecor(level, index, 'back', world);
   paintDecor(level, index, 'front', front);

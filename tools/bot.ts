@@ -150,7 +150,7 @@ export class Bot {
     const from = s.egg.ground;
     const a = plats[from]!;
     let b = plats[h.to]!;
-    // Any goose in the line will do.
+    // Any leaf in the line will do.
     const line = plats.filter((p) => laneOf(plats, p.id) === laneOf(plats, h.to));
     this.was = false;
 

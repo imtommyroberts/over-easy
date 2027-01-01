@@ -102,10 +102,6 @@ const SOUNDS: Record<SoundName, Maker> = {
   },
   page: (s, _k, at) => s.tone({ from: 620, to: 900, time: 0.05, vol: 0.1 }, at),
   pop: (s, _k, at) => s.tone({ from: 280, to: 940, time: 0.07, vol: 0.24 }, at),
-  honk: (s, _k, at) => {
-    s.tone({ wave: 'sawtooth', from: 330, to: 262, time: 0.17, vol: 0.4, nose: 950, attack: 0.012 }, at);
-    s.tone({ wave: 'sawtooth', from: 300, to: 240, time: 0.13, vol: 0.32, nose: 950, attack: 0.012, delay: 0.2 }, at);
-  },
   ouch: (s, _k, at) => {
     s.tone({ wave: 'square', from: jitter(520), to: 190, time: 0.12, vol: 0.12 }, at);
     s.hiss({ kind: 'bandpass', from: 1500, time: 0.06, vol: 0.22 }, at);
@@ -151,7 +147,7 @@ const SOUNDS: Record<SoundName, Maker> = {
 const MIX: Record<SoundName | 'voice', number> = {
   jump: 1.15, kick: 1, land: 0.9, splat: 1.05, step: 2.1, bounce: 0.8, squawk: 1.35, shake: 3.2, crumble: 3.3, mend: 0, scramble: 2.7,
   flutter: 1.7, knock: 1.2, goal: 1.35, swell: 1.25, crow: 1.3, timeout: 3.6, flap: 1.8, grab: 1.1, drop: 1.2, tick: 0.8, page: 1,
-  cheer: 1.7, home: 1.5, pop: 1.1, honk: 1.4, rope: 0.8, start: 1.4,
+  cheer: 1.7, home: 1.5, pop: 1.1, rope: 0.8, start: 1.4,
   ouch: 1.1, shutter: 1.3, acorn: 1, cuckoo: 0.9, crackle: 1.2, zap: 0.9, lift: 1.2, whirr: 1.1, breeze: 1.2, voice: 0.8,
 };
 
