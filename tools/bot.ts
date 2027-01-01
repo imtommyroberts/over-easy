@@ -36,6 +36,9 @@ export interface Shaft {
   bottom: number;
 }
 
+/** Less ground than this beside some thorns is not worth landing on. */
+const ROOM = 9;
+
 export interface Hop {
   to: number;
   /** For a bounce: where to steer once thrown. */
@@ -115,13 +118,26 @@ export class Bot {
     for (const h of this.on(p)) {
       if (h.look !== 'bramble' && h.look !== 'cuckoo') continue;
       if (h.x + h.w / 2 < (lo + hi) / 2) {
-        if (this.sim.egg.x < h.x) hi = Math.min(hi, h.x);
+        // With no room on the near side of it, it has to be cleared.
+        if (this.sim.egg.x < h.x && h.x - lo > ROOM) hi = Math.min(hi, h.x);
         else lo = Math.max(lo, h.x + h.w);
-      } else if (this.sim.egg.x > h.x + h.w) lo = Math.max(lo, h.x + h.w);
+      } else if (this.sim.egg.x > h.x + h.w && hi - h.x - h.w > ROOM) lo = Math.max(lo, h.x + h.w);
       else hi = Math.min(hi, h.x);
     }
     const inset = Math.min(9, (hi - lo) / 2);
     return clamp(this.sim.egg.x, lo + inset, hi - inset) + err;
+  }
+
+  /** The ends of what can be walked on, from where the egg stands. Thorns right at the edge are jumped over, not walked through. */
+  private ends(p: Plat): [number, number] {
+    const x = this.sim.px[p.id]!;
+    let [lo, hi] = [x, x + p.w];
+    for (const h of this.on(p)) {
+      if (h.look !== 'bramble') continue;
+      if (h.x > this.sim.egg.x && hi - h.x - h.w < ROOM) hi = Math.min(hi, h.x - 7);
+      else if (h.x + h.w < this.sim.egg.x && h.x - lo < ROOM) lo = Math.max(lo, h.x + h.w + 7);
+    }
+    return [lo, hi];
   }
 
   /** Hazards that reach the top of a platform. */
@@ -150,7 +166,7 @@ export class Bot {
     const from = s.egg.ground;
     const a = plats[from]!;
     let b = plats[h.to]!;
-    // Any goose in the line will do.
+    // Any leaf in the line will do.
     const line = plats.filter((p) => laneOf(plats, p.id) === laneOf(plats, h.to));
     this.was = false;
 
@@ -184,22 +200,27 @@ export class Bot {
         if (b.path?.kind === 'loop' && (bx < 4 || bx + b.w > 316)) return false;
         return rise <= 41 && rise >= -60 && gap <= (rise > 30 ? 38 : 46) + early;
       }
-      const ax = a.x;
-      if (bx + b.w / 2 > e.x + 4 && bx > e.x) return e.x >= Math.min(ax + a.w - 1, bx - 4) - 2 - early + 2;
-      if (bx + b.w < e.x) return e.x <= Math.max(ax + 1, bx + b.w + 4) + 2 + early - 2;
+      const [lo, hi] = this.ends(a);
+      if (bx + b.w / 2 > e.x + 4 && bx > e.x) return e.x >= Math.min(hi - 1, bx - 4) - early;
+      if (bx + b.w < e.x) return e.x <= Math.max(lo + 1, bx + b.w + 4) + early;
       return true;
     };
     const walkTo = (): number => {
       const e = s.egg;
       const ax = s.px[from]!;
+      const [lo, hi] = this.ends(a);
       const bx = this.future(b, lead);
       let goal = e.x;
       if (h.shaft) goal = (h.shaft.left + h.shaft.right) / 2;
       else if (h.lift) goal = clamp((h.lift.x0 + h.lift.x1) / 2, ax, ax + a.w);
-      else if (bx > e.x) goal = Math.min(ax + a.w + 3, bx + 4);
-      else if (bx + b.w < e.x) goal = Math.max(ax - 3, bx + b.w - 4);
-      // Waiting for something is done from well inside the edge.
-      if (moving || absent() || !this.clear(b)) goal = clamp(goal, ax + 3, ax + a.w - 3);
+      else if (bx > e.x) goal = Math.min(hi + 3, bx + 4);
+      else if (bx + b.w < e.x) goal = Math.max(lo - 3, bx + b.w - 4);
+      // Waiting for something is done from well inside the edge, with room for a run-up if it will keep still.
+      const back = moving ? 3 : clamp(a.w / 3, 3, 15);
+      const wait = moving || absent() || !this.clear(b);
+      // A bending branch only holds still at the root.
+      if (wait && a.kind === 'bend') goal = a.side === 'l' ? ax + 5 : ax + a.w - 5;
+      else if (wait) goal = clamp(goal, ax + back, ax + a.w - back);
       return Math.abs(goal - e.x) < 1.5 ? 0 : Math.sign(goal - e.x);
     };
     const next = (): boolean => {
@@ -224,7 +245,8 @@ export class Bot {
       if (s.egg.ground < 0 && s.egg.coyote <= 0) break;
       if (s.t - t0 > limit && s.egg.ground >= 0) return { on: from, time: s.t - t0, gaveUp: true };
       const way = walkTo();
-      const thorn = way !== 0 && s.egg.ground >= 0 && this.on(a).find((q) => q.look === 'bramble' && (way > 0 ? q.x - s.egg.x : s.egg.x - q.x - q.w) > 0 && (way > 0 ? q.x - s.egg.x : s.egg.x - q.x - q.w) < 9 + early);
+      const [lo, hi] = this.ends(a);
+      const thorn = way !== 0 && s.egg.ground >= 0 && this.on(a).find((q) => q.look === 'bramble' && q.x + q.w > lo && q.x < hi && (way > 0 ? q.x - s.egg.x : s.egg.x - q.x - q.w) > 0 && (way > 0 ? q.x - s.egg.x : s.egg.x - q.x - q.w) < 9 + early);
       if (thorn) {
         // A little hop over the prickly bit.
         for (let i = 0; i < 90 && (i < 4 || s.egg.ground < 0); i++) this.tick(this.steer(way > 0 ? thorn.x + thorn.w + 9 : thorn.x - 9), i < 16);
@@ -353,7 +375,6 @@ export class Bot {
 export function laneOf(plats: readonly Plat[], id: number): number {
   const p = plats[id];
   if (p?.path?.kind === 'fall') return plats.find((q) => q.path?.kind === 'fall' && q.x === p.x && q.y === p.y)!.id;
-  if (p?.path?.kind === 'round') return plats.find((q) => q.path?.kind === 'round' && q.x === p.x && q.y === p.y)!.id;
   if (p?.path?.kind !== 'loop') return id;
   const { speed } = p.path;
   return plats.find((q) => q.path?.kind === 'loop' && q.y === p.y && q.path.speed === speed)!.id;
@@ -421,7 +442,6 @@ export function hopsFrom(a: Plat, all: readonly Plat[], shafts: readonly Shaft[]
 function heights(p: Plat): [number, number] {
   if (p.path?.kind === 'lift') return [p.y - p.path.rise, p.y];
   if (p.path?.kind === 'fall') return [p.y, p.y + p.path.drop];
-  if (p.path?.kind === 'round') return [p.y - p.path.r, p.y + p.path.r];
   if (p.path?.kind === 'loop') return [p.y - p.path.climb * 0.8, p.y - p.path.climb * 0.2];
   return [p.y, p.y];
 }
@@ -429,7 +449,6 @@ function heights(p: Plat): [number, number] {
 function extent(p: Plat): [number, number] {
   if (p.look === 'floor') return [0, 320];
   if (p.path?.kind === 'sway') return [p.x - Math.abs(p.path.ax), p.x + p.w + Math.abs(p.path.ax)];
-  if (p.path?.kind === 'round') return [p.x - p.path.r, p.x + p.w + p.path.r];
   if (p.path?.kind === 'loop') return [10, 310];
   return [p.x, p.x + p.w];
 }

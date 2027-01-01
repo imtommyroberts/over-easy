@@ -67,11 +67,8 @@ export const LEDGES = {
   'The woods/Twig/Crumbling': [36, 7],
   'The woods/Bracket fungus/Small': [24, 19],
   'The woods/Bracket fungus/Large': [36, 19],
-  'The woods/Hollow/Floor': [64, 9],
   'The town/Roof tiles/Crumbling': [24, 7],
-  'The town/Plank/Crumbling': [26, 5],
   'The town/Roof ridge/For standing on': [28, 4],
-  'The town/Birdhouse/Roof': [48, 24],
   'The town/Peg/For standing on': [16, 4],
   'The town/Sill/For standing on': [24, 14],
   'The town/Balcony/Small': [34, 19],
@@ -79,11 +76,8 @@ export const LEDGES = {
   'The town/Bridge/Short': [38, 18],
   'The town/Bridge/Medium': [74, 18],
   'The town/Bridge/Long': [142, 18],
-  'The town/Beam/Short': [20, 16],
-  'The town/Beam/Long': [32, 16],
   'The town/Shutter/Open': [26, 14],
   'The town/Shutter/About to shut': [26, 14],
-  'The town/Gear/Step': [26, 4],
   'The sky/Branch/Short': [26, 18],
   'The sky/Branch/Long': [34, 18],
   'The sky/Cloud/Tiny': [14, 11],
@@ -102,11 +96,11 @@ export const SPANS = {
   'The woods/Bramble/Small': [8, 0],
   'The woods/Bramble/Large': [13, 0],
   'The town/Hill house/Roof': [28, 13],
-  'The town/Hill house/Boards': [28, 89],
-  'The town/Hill house/Bricks': [28, 89],
-  'The town/Birdhouse/Boards': [48, 56],
-  'The town/Birdhouse/Planks': [48, 56],
-  'The town/Birdhouse/Underside': [48, 2],
+  'The town/Hill house/Boards': [28, 63],
+  'The town/Hill house/Bricks': [28, 63],
+  'The tree/Limb/Sawn top': [24, 12],
+  'The tree/Limb/Bark': [24, 96],
+  'The tree/Limb/Foot': [24, 0],
   'The town/Shutter/Where it will be': [26, 1],
   'The town/Shop sign/Bracket': [36, 15],
   'The sky/High cloud/Short': [90, 6],
@@ -116,19 +110,19 @@ export type SpanId = keyof typeof SPANS;
 
 /** Drawings that are repeated to fill a space, and which way. */
 export const REPEATS = {
+  'The tree/Limb/Arm': 'up',
   'The woods/Undergrowth/Repeats sideways': 'across', 'The woods/Undergrowth/Deep': 'both',
   'The woods/Distant tree/Slim': 'up', 'The woods/Distant tree/Stout': 'up', 'The woods/Distant tree/Leafy': 'up',
   'The woods/Thin tree/Repeats upwards': 'up', 'The woods/Great tree/Trunk': 'up',
   'The woods/Edge tree/Bark': 'up', 'The woods/Edge tree/Deep bark': 'both',
   'The woods/Forest floor/Repeats sideways': 'across', 'The woods/Grass/In front': 'across', 'The woods/Grass/Behind': 'across',
-  'The woods/Flower/Stem': 'up', 'The woods/Hollow/Wall': 'up', 'The woods/Hollow/Inside': 'up',
+  'The woods/Flower/Stem': 'up',
   'The woods/Canopy/Repeats sideways': 'across', 'The woods/Nest/Rope': 'up',
   'The town/Distant house/Narrow': 'up', 'The town/Distant house/Medium': 'up', 'The town/Distant house/Wide': 'up',
   'The town/Wall/Boards': 'both', 'The town/Wall/Shingles': 'both', 'The town/Wall/Bricks': 'both', 'The town/Wall/Plaster': 'both',
   'The town/Wall/Corner': 'up', 'The town/Eaves/Repeats sideways': 'across', 'The town/Boardwalk/Repeats sideways': 'across',
-  'The town/Birdhouse/Post': 'up', 'The town/Lamp/Post': 'up', 'The town/Shop sign/Pole': 'up', 'The town/Awning/Pole': 'up',
-  'The town/Clock tower/Back wall': 'both', 'The town/Clock tower/Side wall': 'up',
-  'The town/Washing line/Rope': 'across', 'The town/Wire/Cable': 'across', 'The town/Bucket/Rope': 'up', 'The town/Pendulum/Rod': 'up',
+  'The town/Lamp/Post': 'up', 'The town/Awning/Pole': 'up',
+  'The town/Washing line/Rope': 'across', 'The town/Wire/Cable': 'across', 'The town/Bucket/Rope': 'up',
   'The town/Cuckoo/Spring': 'across',
   'The sky/Cloud floor/Repeats sideways': 'across', 'The sky/Cloud bank/Repeats upwards': 'up',
   'The sky/Balloon/Rope': 'up', 'The sky/Kite/String': 'up', 'The sky/Warm air/Shimmer': 'both', 'The sky/Warm air/Edge': 'up',
@@ -238,6 +232,21 @@ export function column(s: Surface, id: RepeatId, x: number, y0: number, y1: numb
       const rest = new Surface(a.w, y - top);
       rest.blit(a, 0, rest.h - a.h, { flip });
       s.blit(rest, left, top);
+    }
+  }
+}
+
+/** The same for something that leans and thins out: `at` has the middle and the width of it at each height. Where it is narrower, its middle is left out. */
+export function taper(s: Surface, id: RepeatId, y0: number, y1: number, at: (y: number) => { x: number; w: number }): void {
+  const a = art(id);
+  const bottom = Math.round(y1);
+  for (let y = Math.round(y0); y < bottom; y++) {
+    const { x, w } = at(y);
+    const row = mod(y - bottom, a.h) * a.w;
+    const left = Math.round(x - w / 2);
+    for (let i = 0; i < w; i++) {
+      const c = a.data[row + (i < w / 2 ? i : a.w - w + i)]!;
+      if (c !== CLEAR) s.set(left + i, y, c);
     }
   }
 }

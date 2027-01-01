@@ -6,8 +6,6 @@ type Extra = Partial<Pick<Plat, 'side' | 'power' | 'sag' | 'path' | 'goal' | 'h'
 
 /** Margin of world either side of the playfield, for wide windows. */
 export const MARGIN = 160;
-/** From the hub of the great wheel to its steps. There is one drawing of the wheel, so there is one size. */
-export const WHEEL = 40;
 
 /**
  * Levels are written bottom-up: `h` is height above the current section's floor, which reads much
@@ -110,10 +108,6 @@ export class Builder {
   /** Feathers drifting down one after another from height `from` to height `to`. */
   feathers(x: number, from: number, to: number, count: number, period: number, ax = 5): void {
     for (let i = 0; i < count; i++) this.mover('feather', x, from, 26, { kind: 'fall', drop: from - to, ax, period, phase: i / count });
-  }
-  /** A wheel with `count` steps round its rim. The hub is at `x` and height `h`. */
-  wheel(x: number, h: number, w: number, count: number, period: number): void {
-    for (let i = 0; i < count; i++) this.mover('step', x - w / 2, h, w, { kind: 'round', r: WHEEL, period, phase: i / count });
   }
   updraft(x: number, w: number, from: number, to: number): void {
     this.updrafts.push({ x0: x, x1: x + w, y0: this.floorY - to, y1: this.floorY - from });

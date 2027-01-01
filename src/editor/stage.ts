@@ -8,7 +8,7 @@ import { SKY } from '../engine/palette.ts';
 import { Surface } from '../engine/surface.ts';
 import { art, enlarged, row, stand } from '../game/art/art.ts';
 import type { SpriteId } from '../game/art/art.ts';
-import { drawGoose, drawSparrow, drawStork, GOOSE_X, GOOSE_Y, HATS, STORK_X, STORK_Y } from '../game/art/birds.ts';
+import { drawSparrow, drawStork, HATS, STORK_X, STORK_Y } from '../game/art/birds.ts';
 import type { Hat } from '../game/art/birds.ts';
 import { critic, drawable } from '../game/art/font.ts';
 import type { Tight } from '../game/art/font.ts';
@@ -44,10 +44,6 @@ const standing = (id: SpriteId, beak = 24): Actor => (s, x, ground) => {
 const sparrow = (hat = 'none'): Actor => (s, x, ground) => {
   drawSparrow(s, x, ground, 1, hat in HATS ? hat as Hat : null);
   return 12;
-};
-const goose: Actor = (s, x, ground) => {
-  s.blit(drawGoose(0), x - GOOSE_X, ground - 14 - GOOSE_Y);
-  return 20;
 };
 const flyingStork: Actor = (s, x, ground) => {
   s.blit(drawStork(1.2, true), x - STORK_X, ground - 20 - STORK_Y);
@@ -136,7 +132,6 @@ const SHOTS: readonly Shot[] = [
   ...([['None', 0], ['One', 1], ['More', 12]] as const).map(([which, rides]) => talk(`The stork/How many rides/${which}`, 2, standing('Birds/Stork/Talking', 30), () => [say(`The stork/How many rides/${which}`, { rides })])),
   { climb: 0, tall: SPEECH_TALL, of: 'Birds in passing/Sparrow, after a long fall', draw: inPassing },
   talk('Birds in passing/Sparrow in the balloon', 2, sparrow('cap'), () => [say('Birds in passing/Sparrow in the balloon')], BUBBLE.bark),
-  talk('Birds in passing/Goose, landed on', 2, goose, () => [say('Birds in passing/Goose, landed on')], BUBBLE.bark),
   ...[0, 1, 2].map((i): Shot => ({ climb: i, tall: 100, draw: (s) => {
     scenery(s, i, 84);
     drawAreaName(s, s.w, i, 2);

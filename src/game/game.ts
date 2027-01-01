@@ -5,7 +5,7 @@ import { DIM, FILL, LINE, WHITE, YOLK } from '../engine/palette.ts';
 import type { Palette } from '../engine/palette.ts';
 import { Particles } from '../engine/particles.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
-import { art, bend, enlarged, stand, turn } from './art/art.ts';
+import { art, bend, enlarged, stand } from './art/art.ts';
 import { drawStork, STORK_H, STORK_W, STORK_X, STORK_Y } from './art/birds.ts';
 import { RATES } from './art/layers.ts';
 import { BEAT as DRAWING, breathe, flicker, idle } from './art/motion.ts';
@@ -29,7 +29,6 @@ import { cloudy, COVER } from './paint/kit.ts';
 import { Props } from './paint/props.ts';
 import { inSlow, paintScenery } from './paint/scenery.ts';
 import type { Scenery } from './paint/scenery.ts';
-import { clockFace } from './paint/town.ts';
 import * as script from './script.ts';
 import type { Device } from './script.ts';
 import { brewing, gale, Sim, threat, windAt } from './sim.ts';
@@ -40,9 +39,9 @@ import type { Speaker, Voice } from './talk.ts';
 import { CUCKOO_WARN, DT, SECTION_SECONDS } from './tuning.ts';
 
 export type SoundName =
-  | 'jump' | 'kick' | 'land' | 'splat' | 'step' | 'bounce' | 'squawk' | 'shake' | 'crumble' | 'mend' | 'scramble'
+  | 'jump' | 'kick' | 'land' | 'splat' | 'step' | 'bounce' | 'shake' | 'crumble' | 'mend' | 'scramble'
   | 'flutter' | 'knock' | 'goal' | 'swell' | 'crow' | 'timeout' | 'flap' | 'grab' | 'drop' | 'tick' | 'page'
-  | 'cheer' | 'home' | 'pop' | 'honk' | 'rope' | 'start'
+  | 'cheer' | 'home' | 'pop' | 'rope' | 'start'
   | 'ouch' | 'shutter' | 'acorn' | 'cuckoo' | 'crackle' | 'zap' | 'lift' | 'whirr' | 'breeze';
 
 /** What the game needs from the outside world. The tests pass in a silent one. */
@@ -728,10 +727,6 @@ export class Game {
         // A cloud gives a little of itself away.
         if (cloudy(p)) for (let i = 0; i < 6; i++) this.dust.add({ x: ev.x + i * 3 - 7.5, y: ev.y - COVER, vx: (i - 2.5) * 13, vy: -14 - Math.random() * 22, gravity: 50, drag: 3, life: 0.35 + Math.random() * 0.3, size: 4, colour: FILL, front: true });
         if (k > 0.9) this.kickCamera(0.22);
-        if (p.look === 'goose' && Math.random() < 0.5) {
-          this.out.play('honk');
-          this.cast.say(script.say('Birds in passing/Goose, landed on'), VOICES.goose, () => ({ x: this.sim.px[p.id]! + (p.path?.kind === 'loop' && p.path.speed > 0 ? 34 : -6), y: this.sim.py[p.id]! - 6 }), 1.1);
-        }
         break;
       }
       case 'splat':
@@ -751,16 +746,10 @@ export class Game {
       case 'step': this.out.play('step'); break;
       case 'scramble': this.out.play('scramble'); break;
       case 'bounce': {
-        const p = this.level.plats[ev.plat]!;
         this.props.struck.set(ev.plat, this.t);
-        const hen = p.look === 'hen';
-        this.out.play(hen ? 'squawk' : 'bounce');
+        this.out.play('bounce');
         this.dust.add({ x: ev.x, y: ev.y, life: 0.35, size: 22, kind: 'ring', colour: LINE });
-        this.kickCamera(hen ? 0.6 : 0.18);
-        if (hen) {
-          if (!this.calm) this.freeze = 0.07;
-          for (let i = 0; i < 9; i++) this.dust.add({ x: p.x + Math.random() * p.w, y: p.y + 6, vx: Math.random() * 120 - 60, vy: -30 - Math.random() * 60, gravity: 60, drag: 1.4, life: 1.8, kind: 'feather', colour: WHITE, front: true });
-        }
+        this.kickCamera(0.18);
         break;
       }
       case 'ouch':
@@ -984,7 +973,6 @@ export class Game {
     const near = this.level.hazards.filter((q) => q.y < seenBottom && q.y + q.h + q.drop > seenTop);
     for (const q of near) if (q.look !== 'spark') drawHazard(world, q, this.sim.t);
     for (const k of this.level.socks) if (k.y < seenBottom && k.y > seenTop) drawSock(world, k, this.level.winds, this.sim.t);
-    this.drawClockHands(world, seenTop, seenBottom);
     this.drawFlags(world);
     this.cast.draw(world, this.t, iy, iy + h, this.talk?.who ?? null, this.talk?.talking ?? false);
     drawDust(world, this.dust, false);
@@ -1050,18 +1038,6 @@ export class Game {
     this.storkArt.blit(bird, 0, 0, { flip: st.dir < 0 });
     const ox = st.dir > 0 ? STORK_X : STORK_W - STORK_X;
     return { s: this.storkArt, x: st.x - ox - cx, y: st.y - STORK_Y - cy };
-  }
-
-  private drawClockHands(s: Surface, top: number, bottom: number): void {
-    const face = clockFace(this.level);
-    if (!face || face.y < top - 40 || face.y > bottom + 40) return;
-    const { x, y } = face;
-    // The town clock knows exactly how long you have left.
-    const gone = this.sim.section === 1 ? 1 - this.sim.clock / SECTION_SECONDS : 0;
-    const a = gone * TAU;
-    turn(s, 'The town/Clock/Long hand', x, y, a, true);
-    turn(s, 'The town/Clock/Short hand', x, y, a * 12, true);
-    stand(s, 'The town/Clock/Middle', x, y + 2);
   }
 
   private drawFlags(s: Surface): void {

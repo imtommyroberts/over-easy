@@ -9,128 +9,107 @@
  * climbing noticeably faster or slower, and everybody starts again on a fresh leaderboard. The editor does
  * this by itself when asked to.
  */
-export const COURSE = 4;
+export const COURSE = 5;
 
 export const LAYOUT = {
   /**
-   * Up a great tree. The trunk stands at x 128-192, so branches grow either from it or from the trees at
-   * the edges. Mostly forgiving: miss, and a lower branch usually catches you. Three steps, each with something
-   * new on top of what came before: branches that bend, then brambles, then jays who drop acorns. The last
-   * 40% needs all three.
+   * Up the great tree. The trunk stands at x 124-196 here and in the town, so branches grow either from it
+   * or from the trees at the edges. Unforgiving: most falls go past several ledges before one catches you.
+   * Three steps, each with something new on top of what came before: branches that bend, then brambles, then
+   * jays who drop acorns. The last 40% needs all three.
    */
   woods: `
 # STEP ONE, from about 100 to 600: branches that bend. The tip sinks while you stand on it.
 log x=206 h=14 w=42 tall=14
 stump x=278 h=34 w=42 tall=34
-branch x=192 h=66 w=56 side=l
-branch x=262 h=98 w=58 side=r
-sapling x=192 h=130 w=40 side=l sag=18
-shelf x=145 h=160 w=26 seed=8
-sapling x=87 h=190 w=41 side=r sag=18
-branch x=0 h=222 w=36 side=l
-sapling x=89 h=254 w=39 side=r sag=21
-branch x=0 h=284 w=43 side=l
-cap x=6 h=295 w=26 rise=92
-branch x=88 h=366 w=40 side=r
-# The two on the right are for catching you.
-branch x=250 h=330 w=70 side=r
-branch x=192 h=361 w=44 side=l
-shelf x=152 h=396 w=17 seed=15
-# Two bending ones in a row: no stopping to think.
-sapling x=192 h=427 w=37 side=l sag=20
-sapling x=280 h=458 w=40 side=r sag=20
-branch x=192 h=490 w=32 side=l
-shelf x=147 h=521 w=17 seed=20
-sapling x=86 h=552 w=42 side=r sag=22
+branch x=196 h=70 w=38 side=l
+branch x=286 h=106 w=34 side=r
+sapling x=196 h=142 w=38 side=l sag=22
+sapling x=284 h=174 w=36 side=r sag=22
+branch x=196 h=208 w=32 side=l
+sapling x=278 h=246 w=42 side=r sag=22
+sapling x=196 h=278 w=36 side=l sag=24
+branch x=290 h=312 w=30 side=r
+branch x=196 h=350 w=30 side=l
+shelf x=152 h=388 w=14 seed=8
+# Over to the left, with nothing under you but the ground.
+branch x=86 h=424 w=38 side=r
+sapling x=0 h=460 w=36 side=l sag=24
+sapling x=90 h=492 w=34 side=r sag=24
+branch x=0 h=526 w=32 side=l
+sapling x=88 h=564 w=36 side=r sag=24
 
-# STEP TWO, from about 600 to 1100: brambles, and the bending branches are still here.
-branch x=0 h=584 w=50 side=l
-branch x=80 h=615 w=48 side=r
-bramble x=96 h=615 w=10 dir=0 seed=10
-branch x=252 h=602 w=68 side=r
-branch x=192 h=628 w=40 side=l
-shelf x=149 h=646 w=17 seed=32
-sapling x=192 h=677 w=35 side=l sag=21
-branch x=278 h=708 w=42 side=r
-cap x=292 h=719 w=24 rise=92
-branch x=0 h=758 w=61 side=l
-branch x=85 h=789 w=43 side=r
-branch x=192 h=788 w=34 side=l
-shelf x=150 h=820 w=17 seed=37
-branch x=74 h=852 w=54 side=r
-bramble x=96 h=852 w=13 dir=0 seed=0
-branch x=0 h=884 w=32 side=l
-bramble x=0 h=884 w=13 dir=1 seed=1
-twig x=94 h=916 w=34 side=r
-# The hollow. In at the bottom, kick up, out through the hole, round by the branches, and in again higher up.
-shelf x=128 h=946 w=64 seed=20
-bramble x=165 h=946 w=13 dir=-1 seed=2
-bark x=178 h=1064 w=14 tall=118 side=r
-bark x=128 h=1096 w=14 tall=104 side=l
-sapling x=192 h=1068 w=32 side=l sag=24
-# STEP THREE, from about 1100: jays drop acorns wherever there are old shells. Watch the first one from here.
-branch x=272 h=1100 w=48 side=r
-branch x=192 h=1131 w=34 side=l
-acorn x=213 h=1261 drop=130 period=3.2 phase=0 seed=9
-shelf x=145 h=1162 w=17 seed=42
-bark x=178 h=1290 w=14 tall=84 side=r
-bark x=128 h=1270 w=14 tall=104 side=l
-branch x=88 h=1282 w=40 side=r
-# Somewhere to land, for when that goes wrong.
-branch x=0 h=1250 w=31 side=l
+# STEP TWO, from about 600 to 1160: brambles, and the bending branches are still here.
+branch x=0 h=596 w=42 side=l
+branch x=80 h=634 w=44 side=r
+bramble x=100 h=634 w=14 dir=-1 seed=10
+branch x=0 h=672 w=36 side=l
+bramble x=0 h=672 w=16 dir=1 seed=0
+sapling x=86 h=710 w=38 side=r sag=18
+branch x=0 h=732 w=44 side=l
+bramble x=35 h=732 w=9 dir=1 seed=11
+twig x=80 h=772 w=44 side=r
+shelf x=152 h=812 w=14 seed=15
+branch x=196 h=848 w=40 side=l
+bramble x=196 h=848 w=12 dir=1 seed=1
+branch x=286 h=886 w=34 side=r
+sapling x=196 h=922 w=42 side=l sag=20
+branch x=276 h=944 w=44 side=r
+bramble x=276 h=944 w=9 dir=-1 seed=2
+sapling x=196 h=984 w=44 side=l sag=24
+# The hollow has no floor. In at the bottom, kick up, out on the left, and in again higher up.
+shelf x=146 h=1016 w=16 seed=20
+limb x=182 h=1182 w=14 tall=142 side=r
+limb x=124 h=1152 w=14 tall=132 side=l
 
+# STEP THREE, from about 1160: jays drop acorns wherever there are old shells. Watch the first one from here.
+branch x=78 h=1168 w=46 side=r
+branch x=0 h=1196 w=44 side=l
+bramble x=35 h=1196 w=9 dir=1 seed=12
+acorn x=18 h=1328 drop=132 period=2.4 phase=0 seed=9
+sapling x=80 h=1234 w=44 side=r sag=20
+shelf x=146 h=1262 w=16 seed=42
+limb x=124 h=1430 w=14 tall=138 side=l
+limb x=182 h=1396 w=14 tall=126 side=r
 # All three at once, from here to the leaves.
-branch x=0 h=1314 w=42 side=l
-acorn x=21 h=1446 drop=132 period=3.2 phase=0.5 seed=10
-sapling x=92 h=1346 w=36 side=r sag=27
-shelf x=151 h=1378 w=17 seed=48
-branch x=192 h=1410 w=50 side=l
-bramble x=210 h=1410 w=13 dir=0 seed=5
-nestbox x=252 h=1442 w=24
-acorn x=264 h=1584 drop=142 period=3.2 phase=0 seed=3
-branch x=291 h=1474 w=29 side=r
-bramble x=308 h=1474 w=12 dir=-1 seed=6
-sapling x=192 h=1506 w=36 side=l sag=26
-shelf x=149 h=1538 w=17 seed=52
-nest x=92 h=1570 w=24 ax=14 ay=2 period=3.8 phase=0.4
-branch x=0 h=1538 w=54 side=l
-branch x=0 h=1602 w=42 side=l
-acorn x=22 h=1742 drop=140 period=2.8 phase=0.3 seed=4
-sapling x=94 h=1634 w=34 side=r sag=26
-shelf x=148 h=1666 w=17 seed=56
-twig x=192 h=1698 w=33 side=l
-branch x=260 h=1666 w=60 side=r
-acorn x=214 h=1838 drop=140 period=2.6 phase=0.4 seed=5
+branch x=196 h=1412 w=34 side=l
+branch x=286 h=1448 w=34 side=r
+acorn x=296 h=1588 drop=140 period=2.2 phase=0.5 seed=10
+sapling x=196 h=1484 w=42 side=l sag=16
+branch x=276 h=1508 w=44 side=r
+bramble x=276 h=1508 w=9 dir=-1 seed=5
+nest x=240 h=1546 w=18 ax=20 ay=2 period=2.8 phase=0
+branch x=196 h=1586 w=26 side=l
+acorn x=209 h=1718 drop=130 period=2.2 phase=0.3 seed=3
+branch x=280 h=1624 w=40 side=r
+branch x=196 h=1650 w=44 side=l
+bramble x=231 h=1650 w=9 dir=1 seed=6
+branch x=280 h=1686 w=40 side=r
+sapling x=196 h=1724 w=34 side=l sag=22
+acorn x=216 h=1862 drop=138 period=2.4 phase=0.1 seed=13
 
-# The canopy.
-branch x=288 h=1730 w=32 side=r
-bramble x=304 h=1730 w=16 dir=-1 seed=7
-sapling x=192 h=1762 w=36 side=l sag=26
-acorn x=214 h=1890 drop=128 period=3 phase=0.6 seed=6
-shelf x=149 h=1794 w=17 seed=58
-branch x=82 h=1826 w=46 side=r
-bramble x=94 h=1826 w=13 dir=0 seed=8
-branch x=0 h=1794 w=57 side=l
-sapling x=0 h=1860 w=34 side=l sag=24
-acorn x=34 h=2000 drop=140 period=3.2 phase=0.3 seed=7
-nestbox x=53 h=1894 w=22
-sapling x=97 h=1926 w=31 side=r sag=26
-branch x=253 h=1926 w=67 side=r
-branch x=192 h=1942 w=39 side=l
-shelf x=148 h=1958 w=17 seed=60
-nest x=214 h=1988 w=24 ax=20 ay=2 period=3.6 phase=0
-branch x=291 h=2020 w=29 side=r
-bramble x=305 h=2020 w=15 dir=-1 seed=9
-acorn x=286 h=2130 drop=110 period=2.6 phase=0.7 seed=8
-sapling x=192 h=2050 w=32 side=l sag=26
-shelf x=148 h=2066 w=17 seed=62
-branch x=78 h=2050 w=50 side=r
-cap x=70 h=2062 w=30 rise=100
+# The canopy, straight up the face of the trunk. Under this is the hollow, and under the hollow is the ground.
+shelf x=174 h=1760 w=14 seed=52
+shelf x=130 h=1796 w=14 seed=53
+acorn x=137 h=1946 drop=150 period=2.4 phase=0.6 seed=14
+sapling x=86 h=1832 w=38 side=r sag=26
+shelf x=150 h=1870 w=14 seed=54
+sapling x=196 h=1904 w=42 side=l sag=18
+branch x=276 h=1926 w=44 side=r
+bramble x=276 h=1926 w=9 dir=-1 seed=7
+branch x=196 h=1966 w=38 side=l
+shelf x=150 h=2002 w=14 seed=55
+acorn x=157 h=2134 drop=132 period=2.4 phase=0.3 seed=4
+branch x=88 h=2038 w=36 side=r
+bramble x=88 h=2038 w=16 dir=1 seed=8
+shelf x=150 h=2074 w=14 seed=56
+sapling x=196 h=2104 w=34 side=l sag=22
 
 # A sign where each step begins.
-decor x=294 h=98 art="The woods/Signpost/Bending branches" face=1 layer=back
-decor x=14 h=584 art="The woods/Signpost/Brambles" face=1 layer=back
-decor x=300 h=1100 art="The woods/Signpost/Falling acorns" face=1 layer=back
+decor x=298 h=106 art="The woods/Signpost/Bending branches" face=1 layer=back
+decor x=14 h=596 art="The woods/Signpost/Brambles" face=1 layer=back
+decor x=94 h=1168 art="The woods/Signpost/Falling acorns" face=1 layer=back
+
 # Scenery in the other layers: the backdrop and mid ground behind, the foreground in front.
 decor x=44 h=4 art="The woods/Toadstools/In the distance" face=1 layer=midground
 decor x=262 h=14 art="The woods/Toadstools/In the distance" face=-1 layer=midground
@@ -153,120 +132,107 @@ decor x=324 h=1902 art="The woods/Ivy/Hanging" face=-1 layer=foreground
 `,
 
   /**
-   * Upper Perching. Nobody here needs stairs, so there are none. Three steps, each on top of what
-   * came before: washing lines that run on pulleys, then shutters that open and close, then cuckoos behind
-   * little doors. The last 40% needs all three.
+   * Upper Perching, which is built on the same tree. The trunk has front doors in it, and everything else
+   * is fixed to the trunk or to the houses at the edges. Nobody here needs stairs, so there are none. Three
+   * steps, each on top of what came before: washing lines that run on pulleys, then shutters that open and
+   * close, then cuckoos behind little doors. The last 40% needs all three.
    */
   town: `
-# STEP ONE, from the square to about 600: washing lines that run on pulleys.
-crate x=134 h=20 w=24 tall=20
+# STEP ONE, from the square to about 650: washing lines that run on pulleys.
+crate x=236 h=20 w=24 tall=20
 awning x=172 h=52 w=54 rise=100
-crate x=0 h=24 w=28 tall=24
-sill x=0 h=58 w=28 side=l seed=65
-washing x=62 h=90 w=138 sag=9 run=30 seed=66
-balcony x=0 h=122 w=34 side=l
-balcony x=274 h=126 w=46 side=r
-washing x=84 h=158 w=156 sag=9 run=-34 seed=69
-sill x=294 h=192 w=26 side=r seed=70
-balcony x=0 h=192 w=40 side=l
-washing x=66 h=226 w=166 sag=9 run=-46 seed=72
-lamp x=252 h=258 w=17
-balcony x=290 h=290 w=30 side=r
-washing x=114 h=322 w=128 sag=8 run=44 seed=75
-lamp x=80 h=354 w=18
-balcony x=0 h=386 w=36 side=l
-awning x=60 h=404 w=40 rise=100
-washing x=108 h=478 w=140 sag=8 run=-44 seed=77
-balcony x=280 h=510 w=40 side=r
-sign x=230 h=542 w=22 seed=83
-tile x=178 h=572 w=20
+balcony x=276 h=112 w=44 side=r
+washing x=196 h=148 w=64 sag=8 run=44 seed=66
+sill x=292 h=182 w=28 side=r seed=70
+washing x=196 h=216 w=60 sag=8 run=50 seed=69
+balcony x=288 h=252 w=32 side=r
+wire x=196 h=288 w=60 sag=7 run=-52
+# Round the trunk, to the other side. There is nothing here to catch you but the square.
+sill x=144 h=324 w=20 side=l seed=72
+balcony x=84 h=360 w=40 side=r
+washing x=0 h=396 w=60 sag=8 run=54 seed=73
+sill x=96 h=430 w=28 side=r seed=74
+washing x=0 h=466 w=60 sag=8 run=60 seed=75
+tile x=100 h=502 w=24
+balcony x=0 h=538 w=50 side=l
+washing x=64 h=574 w=60 sag=8 run=-60 seed=76
+sill x=0 h=608 w=34 side=l seed=77
+sign x=66 h=642 w=20 seed=83
 
-# STEP TWO, from about 600 to 1230: shutters that open and close, and the lines still run.
-bridge x=92 h=602 w=46
-shutter x=0 h=634 w=30 side=l open=2.5 period=3.8 phase=0
-sign x=58 h=664 w=22 seed=91
+# STEP TWO, from about 650 to 1260: shutters that open and close, and the lines still run.
+bridge x=86 h=676 w=38
+sill x=150 h=710 w=18 side=l seed=78
+shutter x=196 h=744 w=30 side=l open=2.4 period=3.8 phase=0
+balcony x=274 h=780 w=46 side=r
+# Kick up between the limb and the wall, or wait for the bucket.
+limb x=236 h=950 w=24 tall=150 side=l
+bucket x=204 h=786 w=20 rise=150 period=8 phase=0
+shutter x=290 h=984 w=30 side=r open=2.2 period=3.6 phase=0.3
+sign x=236 h=1018 w=20 seed=91
+sill x=168 h=1052 w=20 side=l seed=79
+wire x=60 h=1088 w=64 sag=7 run=-56
+shutter x=0 h=1122 w=32 side=l open=2.2 period=3.6 phase=0.6
+roof x=66 h=1156 w=24 seed=99
+shutter x=0 h=1190 w=30 side=l open=2.1 period=3.5 phase=0.1
+washing x=64 h=1226 w=60 sag=8 run=-62 seed=80
 
-# Birdhouse row, off a line that will not wait. Kick up between the houses and choose a side at each roof, or ride on to the shutters.
-washing x=108 h=694 w=140 sag=8 run=50 seed=78
-house x=40 h=804 w=46 tall=82 seed=80 side=l
-house x=126 h=840 w=48 tall=104 seed=81 side=r
-bucket x=10 h=834 w=18 rise=104 period=8 phase=0
-sill x=296 h=732 w=24 side=r seed=85
-shutter x=294 h=772 w=26 side=r open=2.4 period=3.8 phase=0.3
-awning x=288 h=816 w=32 rise=126
-house x=216 h=938 w=44 tall=152 seed=82 side=r
-house x=42 h=966 w=42 tall=94 seed=84 side=l
-house x=129 h=980 w=42 tall=104 seed=86 side=r
-
-shutter x=296 h=972 w=24 side=r open=2.2 period=3.6 phase=0.7
-shutter x=0 h=1004 w=30 side=l open=2.2 period=3.6 phase=0.4
-sign x=240 h=1006 w=20 seed=93
-wire x=66 h=1040 w=118 sag=7 run=46
-roof x=229 h=1072 w=24 seed=99
-shutter x=296 h=1104 w=24 side=r open=2.1 period=3.6 phase=0.3
-roof x=239 h=1136 w=22 seed=101
-tile x=187 h=1168 w=20
-roof x=124 h=1198 w=22 seed=103
-
-# STEP THREE, from about 1230: cuckoos. Stand clear of the little doors.
-roof x=61 h=1230 w=26 seed=104
-balcony x=0 h=1262 w=38 side=l
-cuckoo x=0 h=1262 side=l period=3.2 phase=0.2
-awning x=50 h=1278 w=32 rise=104
+# STEP THREE, from about 1260: cuckoos. Stand clear of the little doors.
+balcony x=0 h=1262 w=36 side=l
+balcony x=88 h=1298 w=36 side=r
+cuckoo x=124 h=1298 side=r period=3.2 phase=0.2
+sill x=150 h=1334 w=18 side=l seed=81
 
 # All three at once, from here to the top.
-roof x=108 h=1356 w=20 seed=107
-wire x=152 h=1388 w=102 sag=7 run=-38
-shutter x=290 h=1420 w=30 side=r open=2.2 period=3.5 phase=0.1
-cuckoo x=320 h=1420 side=r period=3.5 phase=0.68
-lamp x=248 h=1452 w=17
-washing x=104 h=1484 w=118 sag=8 run=-46 seed=79
-tile x=62 h=1514 w=20
-balcony x=0 h=1546 w=38 side=l
-cuckoo x=0 h=1546 side=l period=3 phase=0.6
-shutter x=0 h=1578 w=30 side=l open=2 period=3.4 phase=0.2
-bridge x=70 h=1610 w=46
-balcony x=0 h=1642 w=40 side=l
-cuckoo x=0 h=1642 side=l period=2.8 phase=0
-roof x=77 h=1674 w=22 seed=113
-wire x=136 h=1704 w=116 sag=7 run=56
-balcony x=278 h=1736 w=42 side=r
-cuckoo x=320 h=1736 side=r period=2.6 phase=0.3
-lamp x=226 h=1768 w=17
-roof x=166 h=1798 w=22 seed=116
-tile x=110 h=1828 w=20
-roof x=56 h=1860 w=22 seed=118
-shutter x=0 h=1890 w=28 side=l open=2.1 period=3.5 phase=0.5
-cuckoo x=0 h=1890 side=l period=3.5 phase=0.08
-
-# The clock tower, from 1920 to the hen on top. One wall is long gone, and a line runs out through the gap.
-bridge x=63 h=1920 w=110
-tower x=86 h=2296 w=14 tall=346 side=l
-tower x=220 h=2296 w=14 tall=182 side=r
-beam x=100 h=1952 w=30 side=l seed=114
-cuckoo x=100 h=1952 side=l period=2.8 phase=0
-wire x=150 h=1984 w=132 sag=7 run=58
-shutter x=294 h=2016 w=26 side=r open=2.1 period=3.5 phase=0.2
-sign x=259 h=2047 w=22 seed=119
-plank x=191 h=2074 w=24
-# Once round the clock.
-wheel x=160 h=2140 w=24 count=4 period=9
-beam x=192 h=2208 w=28 side=r seed=121
-cuckoo x=220 h=2208 side=r period=2.2 phase=0.5
-shutter x=100 h=2240 w=41 side=l open=2.2 period=3.6 phase=0.7
-hen x=148 h=2264 w=38 rise=170
+shutter x=196 h=1370 w=30 side=l open=2.1 period=3.5 phase=0.3
+balcony x=276 h=1406 w=44 side=r
+cuckoo x=320 h=1406 side=r period=3 phase=0.5
+wire x=196 h=1442 w=60 sag=7 run=58
+shutter x=292 h=1476 w=28 side=r open=2.1 period=3.5 phase=0.7
+cuckoo x=320 h=1476 side=r period=3.5 phase=0.1
+sill x=196 h=1512 w=46 side=l seed=82
+cuckoo x=196 h=1512 side=l period=2.8 phase=0
+tile x=290 h=1548 w=30
+washing x=196 h=1584 w=62 sag=8 run=-60 seed=84
+sill x=150 h=1620 w=16 side=l seed=85
+balcony x=88 h=1656 w=36 side=r
+cuckoo x=124 h=1656 side=r period=2.6 phase=0.6
+shutter x=0 h=1690 w=36 side=l open=2 period=3.4 phase=0
+roof x=72 h=1726 w=22 seed=101
+shutter x=0 h=1760 w=32 side=l open=2 period=3.4 phase=0.5
+cuckoo x=0 h=1760 side=l period=3.4 phase=0
+wire x=62 h=1796 w=62 sag=7 run=-64
+sill x=0 h=1830 w=30 side=l seed=86
+cuckoo x=0 h=1830 side=l period=2.6 phase=0.4
+sign x=72 h=1866 w=20 seed=93
+sill x=136 h=1900 w=18 side=l seed=87
+shutter x=196 h=1936 w=32 side=l open=2 period=3.4 phase=0.2
+balcony x=280 h=1972 w=40 side=r
+cuckoo x=320 h=1972 side=r period=2.6 phase=0.1
+# Kick up the outside of this limb, or go up the inside on whatever will hold you.
+limb x=236 h=2160 w=20 tall=160 side=l
+tile x=196 h=1972 w=24
+shutter x=196 h=2008 w=26 side=l open=2 period=3.4 phase=0.6
+tile x=196 h=2044 w=22
+sill x=196 h=2080 w=20 side=l seed=88
+shutter x=196 h=2116 w=26 side=l open=2 period=3.4 phase=0
+shutter x=292 h=2194 w=28 side=r open=2 period=3.4 phase=0.4
+wire x=196 h=2230 w=62 sag=7 run=60
+sill x=296 h=2264 w=24 side=r seed=89
+roof x=236 h=2300 w=20 seed=103
+sill x=172 h=2334 w=18 side=l seed=90
+shutter x=92 h=2368 w=32 side=r open=2 period=3.4 phase=0.5
 
 # Who lives here, and what they say.
 bird x=200 h=16 face=-1 hat=chef say="Please don't bounce on my awning. I've only just ironed it."
-bird x=308 h=290 face=-1 hat=cap say="Some of that washing is mine, so please wipe your feet."
-bird x=52 h=804 face=-1 hat=cap say="I sent my lunch up in that bucket an hour ago and nobody's sent it back."
-bird x=156 h=980 face=1 hat=bonnet say="If they look up, tell them I'm the chimney."
-bird x=166 h=1920 face=-1 hat=bonnet say="Could you keep your voice down? There's a hen asleep on top of the clock."
+bird x=308 h=252 face=-1 hat=cap say="Some of that washing is mine, so please wipe your feet."
+bird x=308 h=780 face=-1 hat=cap say="I sent my lunch up in that bucket an hour ago and nobody's sent it back."
+bird x=78 h=1156 face=1 hat=bonnet say="If they look up, tell them I'm the chimney."
+bird x=308 h=2264 face=-1 hat=bonnet say="Could you keep your voice down? I've told everybody I'm out."
 
 # A sign where each step begins.
-decor x=14 h=24 art="The town/Signpost/Running lines" face=1 layer=back
-decor x=106 h=602 art="The town/Signpost/Shutters" face=1 layer=back
-decor x=74 h=1230 art="The town/Signpost/Cuckoos" face=1 layer=back
+decor x=304 h=112 art="The town/Signpost/Running lines" face=1 layer=back
+decor x=100 h=676 art="The town/Signpost/Shutters" face=1 layer=back
+decor x=14 h=1262 art="The town/Signpost/Cuckoos" face=1 layer=back
 
 # Scenery in the other layers: the backdrop and mid ground behind, the foreground in front.
 decor x=104 h=840 art="The town/Distant hill/With a mill" face=1 layer=backdrop
@@ -274,11 +240,6 @@ decor x=82 h=180 art="The town/Bunting/In the distance" face=1 layer=midground
 decor x=236 h=624 art="The town/Bunting/In the distance" face=1 layer=midground
 decor x=110 h=1032 art="The town/Bunting/In the distance" face=1 layer=midground
 decor x=226 h=1416 art="The town/Bunting/In the distance" face=1 layer=midground
-decor x=264 h=396 art="The town/Dovecote/In the distance" face=1 layer=midground
-decor x=58 h=540 art="The town/Water tower/In the distance" face=1 layer=midground
-decor x=270 h=1152 art="The town/Water tower/In the distance" face=1 layer=midground
-decor x=66 h=1632 art="The town/Dovecote/In the distance" face=1 layer=midground
-decor x=258 h=1968 art="The town/Water tower/In the distance" face=1 layer=midground
 decor x=-24 h=-14 art="The town/Potted tree/By the rail" face=1 layer=foreground
 decor x=342 h=-14 art="The town/Potted tree/By the rail" face=-1 layer=foreground
 decor x=344 h=288 art="The town/Window box/Overflowing" face=-1 layer=foreground
@@ -295,117 +256,114 @@ decor x=-6 h=1896 art="The town/Ivy/Climbing" face=1 layer=foreground
 `,
 
   /**
-   * Nothing underneath but sky. Miss here and you generally go all the way down. Three steps,
-   * each on top of what came before: warm air to ride, then storm clouds and wind, then falling feathers. The
-   * last 40% needs all three.
+   * Nothing underneath but sky. The trunk leans over to the right as it thins out, and ends at the nest, but
+   * there is nothing on it to stand on near the top. Miss here and you generally go all the way down. Three
+   * steps, each on top of what came before: warm air to ride, then storm clouds and wind, then falling
+   * feathers. The last 40% needs all three.
    */
   sky: `
-# STEP ONE, from the weathervane to about 550: warm air. Jump in and it carries you up; steer out at the top.
-cloud x=226 h=32 w=44
-updraft x=178 h=20 w=38 tall=102
-cloud x=140 h=114 w=24
-wisp x=97 h=142 w=28
-updraft x=46 h=124 w=42 tall=88
-cloud x=7 h=202 w=24
-wisp x=63 h=230 w=26
-cloud x=124 h=256 w=25
-# Geese, heading east, then west.
-geese h=286 speed=46 gap=96 offset=0 climb=0
-cloud x=274 h=318 w=26
-geese h=352 speed=-48 gap=96 offset=40 climb=0
-cloud x=14 h=384 w=26
-updraft x=62 h=370 w=38 tall=92
-cloud x=123 h=454 w=22
-cloud x=182 h=486 w=21
+# STEP ONE, from the rooster to about 600: warm air. Jump in and it carries you up; steer out at the top.
+cloud x=232 h=32 w=36
+updraft x=278 h=20 w=36 tall=106
+cloud x=232 h=116 w=22
+wisp x=282 h=150 w=24
+cloud x=236 h=184 w=18
+cloud x=189 h=218 w=14
+wisp x=140 h=252 w=22
+cloud x=95 h=286 w=14
+updraft x=44 h=274 w=34 tall=110
+cloud x=95 h=374 w=14
+# Big leaves on the wind, heading east.
+leaves h=408 speed=56 gap=120 offset=0 climb=0
+cloud x=272 h=442 w=18
+updraft x=222 h=430 w=34 tall=110
+cloud x=273 h=530 w=14
+cloud x=225 h=564 w=14
+wisp x=176 h=598 w=22
 
-# A balloon. The top is springy.
-basket x=240 h=516 w=28 ax=0 ay=8 period=6 phase=0
-
-# STEP TWO, from about 550 to 1240: storm clouds, and a wind that comes and goes. Leave before they go off.
+# STEP TWO, from about 600 to 1230: storm clouds, and a wind that comes and goes. Leave before they go off.
 # Only ever put one where the step before it is somewhere you can wait.
-cloud x=182 h=548 w=30
-updraft x=136 h=490 w=38 tall=132
-storm x=181 h=612 w=35 period=3.6 phase=0
-balloon x=234 h=628 w=54 rise=124 ax=0 ay=8 period=6 phase=0
+cloud x=118 h=630 w=34
 # The one wind, from here to just below the last few jumps. Every sock shows what it is doing.
-gust h=600 tall=1546 force=36 period=6 phase=0
-cloud x=164 h=718 w=24
-cloud x=103 h=750 w=26
-storm x=37 h=782 w=31 period=3.6 phase=0
-wisp x=1 h=814 w=24
-kite x=58 h=846 w=26 ax=10 ay=3 period=4.4 phase=0
-cloud x=118 h=878 w=20
-kite x=176 h=910 w=26 ax=12 ay=3 period=4.8 phase=0.5
-storm x=243 h=942 w=31 period=3.4 phase=0.5
-cloud x=191 h=974 w=22
-storm x=126 h=1005 w=35 period=3.4 phase=0.2
-cloud x=73 h=1037 w=24
-updraft x=20 h=1024 w=36 tall=90
-cloud x=72 h=1106 w=24
-# Rush hour.
-geese h=1142 speed=-44 gap=96 offset=0 climb=0
-geese h=1175 speed=48 gap=120 offset=70 climb=0
-geese h=1208 speed=-52 gap=120 offset=30 climb=0
-# STEP THREE, from about 1240: feathers. They only go down, so hop off before they take you with them.
-cloud x=6 h=1240 w=32
-feathers x=70 h=1320 drop=74 count=2 period=5.6
-cloud x=118 h=1291 w=32
-cloud x=62 h=1323 w=38
+gust h=648 tall=1502 force=50 period=6 phase=0
+storm x=64 h=666 w=28 period=2.6 phase=0
+cloud x=17 h=700 w=14
+storm x=62 h=734 w=28 period=2.6 phase=0.4
+cloud x=113 h=768 w=14
+storm x=158 h=802 w=28 period=2.6 phase=0.2
+kite x=212 h=836 w=22 ax=16 ay=3 period=3.8 phase=0
+storm x=268 h=870 w=28 period=2.6 phase=0.6
+wisp x=222 h=904 w=22
+cloud x=273 h=938 w=14
+leaves h=972 speed=-58 gap=160 offset=20 climb=0
+cloud x=107 h=1006 w=14
+storm x=56 h=1040 w=28 period=2.6 phase=0.7
+cloud x=11 h=1074 w=14
+updraft x=50 h=1062 w=34 tall=110
+cloud x=103 h=1162 w=14
+storm x=148 h=1196 w=28 period=2.6 phase=0.3
 
-# One goose is going up. Get on.
-geese h=1257 speed=44 gap=160 offset=0 climb=320
-cloud x=278 h=1508 w=30
+# STEP THREE, from about 1230: feathers. They only go down, so hop off before they take you with them.
+cloud x=88 h=1230 w=34
+feathers x=142 h=1314 drop=78 count=2 period=5
+cloud x=191 h=1286 w=14
 # All three at once, from here to the nest.
-cloud x=219 h=1540 w=28
-feathers x=152 h=1620 drop=74 count=2 period=5.6
-cloud x=102 h=1595 w=22
-updraft x=36 h=1586 w=40 tall=94
-cloud x=88 h=1668 w=21
-storm x=143 h=1700 w=33 period=3.4 phase=0.4
-cloud x=205 h=1731 w=20
-feathers x=254 h=1811 drop=74 count=2 period=5.6
-cloud x=197 h=1787 w=22
-
-# The last tree in the world. Its trunk is bare, so go up beside it.
-# Keep all of this to the left. Whoever misses the last jump should find nothing under it but the foot of the tree.
-bough x=211 h=1818 w=29 side=r
-storm x=140 h=1850 w=33 period=3.4 phase=0.1
-cloud x=86 h=1882 w=24
-updraft x=32 h=1870 w=40 tall=92
-cloud x=86 h=1952 w=20
-kite x=128 h=1984 w=26 ax=10 ay=3 period=4.4 phase=0
-cloud x=78 h=2016 w=20
-feathers x=34 h=2096 drop=74 count=3 period=6.6
-cloud x=76 h=2070 w=24
-storm x=122 h=2106 w=33 period=3.3 phase=0.6
-cloud x=74 h=2139 w=24
+branch x=217 h=1320 w=28 side=l
+storm x=276 h=1354 w=28 period=2.6 phase=0.1
+cloud x=231 h=1388 w=14
+# One leaf is going up. Get on.
+leaves h=1342 speed=-46 gap=240 offset=0 climb=270
+cloud x=70 h=1562 w=18
+storm x=22 h=1596 w=28 period=2.6 phase=0.5
+cloud x=73 h=1630 w=14
+feathers x=106 h=1714 drop=78 count=2 period=5
+cloud x=59 h=1686 w=14
+kite x=14 h=1720 w=22 ax=12 ay=3 period=3.6 phase=0.3
+wisp x=66 h=1754 w=22
+cloud x=21 h=1788 w=14
+feathers x=62 h=1872 drop=78 count=2 period=5
+cloud x=109 h=1844 w=14
+storm x=104 h=1878 w=28 period=2.6 phase=0.3
+cloud x=63 h=1912 w=14
+feathers x=12 h=1996 drop=78 count=2 period=5
+cloud x=63 h=1968 w=14
+updraft x=100 h=1956 w=34 tall=104
+cloud x=63 h=2050 w=14
+storm x=104 h=2084 w=28 period=2.6 phase=0.7
+cloud x=63 h=2118 w=14
+cloud x=12 h=2150 w=22
 
 # The wind drops. One last ride, and there it is, over on the right. Three small jumps, and a very long way down.
-updraft x=22 h=2127 w=38 tall=92
-cloud x=74 h=2210 w=24
-cloud x=122 h=2243 w=14
-cloud x=160 h=2277 w=14
+# Keep it empty between the last of these and the trunk.
+updraft x=50 h=2138 w=36 tall=90
+cloud x=92 h=2218 w=18
+cloud x=130 h=2249 w=14
+cloud x=162 h=2279 w=14
 
 # Who lives here, and what they say.
-bird x=92 h=2139 face=1 hat=none say="Your nest is just up there. I think you left a light on."
+bird x=22 h=2150 face=1 hat=none say="Your nest is just up there. I think you left a light on."
 
 # A sign where each step begins.
-decor x=246 h=32 art="The sky/Signpost/Warm air" face=1 layer=back
-decor x=197 h=548 art="The sky/Signpost/Storm clouds" face=1 layer=back
-decor x=18 h=1240 art="The sky/Signpost/Falling feathers" face=1 layer=back
+decor x=258 h=32 art="The sky/Signpost/Warm air" face=1 layer=back
+decor x=140 h=630 art="The sky/Signpost/Storm clouds" face=1 layer=back
+decor x=100 h=1230 art="The sky/Signpost/Falling feathers" face=1 layer=back
 
 # Socks that got away from the washing lines below. There should always be one in sight where it is windy.
-sock x=176 h=718
-sock x=128 h=878
-sock x=202 h=974
-sock x=80 h=1106
-sock x=140 h=1291
-sock x=293 h=1508
-sock x=113 h=1595
-sock x=207 h=1787
-sock x=98 h=1882
-sock x=88 h=2016
-sock x=82 h=2139
+sock x=22 h=700
+sock x=122 h=768
+sock x=282 h=938
+sock x=112 h=1006
+sock x=16 h=1074
+sock x=112 h=1162
+sock x=200 h=1286
+sock x=240 h=1388
+sock x=80 h=1562
+sock x=66 h=1686
+sock x=28 h=1788
+sock x=114 h=1844
+sock x=70 h=1968
+sock x=70 h=2118
+
 # Scenery in the other layers: the backdrop and mid ground behind, the foreground in front.
 decor x=210 h=363 art="The sky/Distant peak/Snowy" face=1 layer=backdrop
 decor x=74 h=616 art="The sky/Hot air balloon/In the distance" face=1 layer=midground

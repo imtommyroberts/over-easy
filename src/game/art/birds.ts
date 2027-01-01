@@ -1,7 +1,6 @@
 import { mod, TAU } from '../../engine/math.ts';
 import { Surface } from '../../engine/surface.ts';
-import { art, stand } from './art.ts';
-import { BEAT } from './motion.ts';
+import { stand } from './art.ts';
 import type { IdlePose } from './motion.ts';
 
 /** Hats for the townsfolk, placed on a sparrow's head. */
@@ -37,10 +36,3 @@ export function drawStork(flap: number, holding = false): Surface {
   if (holding) stand(s, 'Birds/Stork/Sling', 17, 24);
   return s;
 }
-
-/** The middle of the goose's back, which is where you stand. */
-export const GOOSE_X = 16;
-export const GOOSE_Y = 16;
-
-/** A goose, flying right. */
-export const drawGoose = (t: number): Surface => art(`Birds/Goose/Flying ${mod(t, BEAT * 2) < BEAT ? 1 : 2}`);

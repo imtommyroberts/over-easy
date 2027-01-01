@@ -119,7 +119,7 @@ function cutOut(t: Thing, climb: number): Surface {
   const level = buildLevel(CLIMBS.map((_, i) => (i === climb ? [t] : [])));
   const sec = level.sections[climb]!;
   const box = KINDS.get(t.look)!.box(t);
-  const mid = t.look === 'geese' ? 100 : box.x + box.w / 2;
+  const mid = t.look === 'leaves' ? 100 : box.x + box.w / 2;
   const s = new Surface(200, 110).at(100 - mid, 30 - (sec.floor - box.top));
   const front = new Surface(200, 110).at(s.ox, s.oy);
   paintSection(level, climb, s, front, false);

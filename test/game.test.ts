@@ -243,7 +243,7 @@ const PERCHES: [string, (p: Plat) => boolean][] = [
   ['a crumbling ledge', (p) => p.kind === 'crumble'],
   ['a running washing line', (p) => p.run !== 0],
   ['a shutter', (p) => p.kind === 'timed'],
-  ['a goose', (p) => p.path?.kind === 'loop'],
+  ['a leaf', (p) => p.path?.kind === 'loop'],
   ['a sinking feather', (p) => p.path?.kind === 'fall'],
 ];
 for (const [name, find] of PERCHES) {

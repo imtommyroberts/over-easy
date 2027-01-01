@@ -32,17 +32,15 @@ const STEP = 0.1;
 /** Birds all keep the same beat, and do these in half the time. */
 const QUICK = /\b(flying|running|wings|marching|falling|turn|diving|stuck|dazed)\b/i;
 
-/** Big wings take their time, and so does a hen. */
-const STATELY: readonly (readonly [RegExp, number])[] = [[/^Birds\/(Stork|Goose)\/Flying/, BEAT], [/^The town\/Hen\/Asleep/, BEAT * 4], [/^The town\/Hen\/Awake/, BEAT]];
+/** Big wings take their time. */
+const STATELY: readonly (readonly [RegExp, number])[] = [[/^Birds\/Stork\/Flying/, BEAT]];
 
 /** Things that are not characters but do change, with the seconds each pose or set of frames is held. One line alone is what to show instead of the first pose. */
 const SCENES: Record<string, readonly (readonly [string, number])[]> = {
   'The woods/Eyes in the dark': [['Looking left', 1], ['Looking right', 1]],
-  'The town/Hen': [['Asleep', 1.8], ['Awake', 0.9]],
   'The town/Cuckoo door': [['Shut', 1.2], ['Open', 0.8]],
   'The town/Shutter': [['Open', 1.4], ['About to shut', 0.6], ['Shut', 0.9]],
   'The town/Cuckoo': [['Peeping', 1]],
-  'The town/Wire': [['Post', 1]],
   'The town/Star': [['Faint', 0.5], ['Bright', 0.4], ['Twinkling', 0.3]],
   'Effects/Dust': [['Large', 0.15], ['Medium', 0.15], ['Small', 0.15], ['Tiny', 0.15]],
   'Effects/Loose leaf': [['Left', 0.3], ['Right', 0.3]],
@@ -69,7 +67,7 @@ const filmed = (n: number, secs: number, w: number, h: number, paint: (s: Surfac
   });
 const wave = (u: number): number => Math.sin(u * Math.PI * 2);
 
-const TURNS = ['The town/Gear/Wheel', 'The town/Great wheel/Rim', 'The town/Washing line/Wheel'];
+const TURNS = ['The town/Washing line/Wheel'];
 const SPRINGS = ['The woods/Mushroom', 'The town/Awning'];
 const SWINGS = ['The town/Washing'];
 
@@ -112,17 +110,6 @@ const WHOLE: Record<string, () => Still[]> = {
     return { art: s, secs: TWO_STEPS / 12 };
   }),
   'Birds/Stork': () => [...acting(all('Birds/Stork/').filter((id) => id !== 'Birds/Stork/Sling')), ...carrying()],
-  'The town/Clock': () => {
-    const face = pic('The town/Clock/Face');
-    return Array.from({ length: 48 }, (_, i) => {
-      const s = new Surface(face.w, face.h).at(Math.floor(face.w / 2), Math.floor(face.h / 2));
-      stand(s, 'The town/Clock/Face', 0, face.h / 2);
-      turn(s, 'The town/Clock/Long hand', 0, 0, (i / 48) * Math.PI * 2, true);
-      turn(s, 'The town/Clock/Short hand', 0, 0, (i / 4) * Math.PI * 2, true);
-      stand(s, 'The town/Clock/Middle', 0, 2);
-      return { art: s, secs: 0.2 };
-    });
-  },
   'The town/Flag': () => {
     const pole = pic('The town/Flag/Pole');
     const cloth = pic('The town/Flag/Cloth');

@@ -118,7 +118,7 @@ test('ledges keep their ends and their surface at any width', () => {
 
 test('things that stretch, repeat or fill a box cover the space they are given', () => {
   for (const [id, [base]] of Object.entries(SPANS) as [SpanId, readonly [number, number]][]) assert.equal(lengthened(art(id), 9).w - art(id).w, 9, `${id} ${base}`);
-  assert.equal(heightened(art('The town/Birdhouse/Boards'), 9).h, art('The town/Birdhouse/Boards').h + 9);
+  assert.equal(heightened(art('The tree/Limb/Bark'), 9).h, art('The tree/Limb/Bark').h + 9);
   const solid = (draw: (s: Surface) => void): number => {
     const s = new Surface(100, 100);
     draw(s);

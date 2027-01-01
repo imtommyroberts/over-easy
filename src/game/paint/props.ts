@@ -1,9 +1,8 @@
-import { clamp, mod, TAU } from '../../engine/math.ts';
+import { clamp, mod } from '../../engine/math.ts';
 import { CLEAR, Surface } from '../../engine/surface.ts';
 import { art, bend, column, faded, ledge, stand, strand, stretch, turn } from '../art/art.ts';
 import type { LedgeId, SpriteId } from '../art/art.ts';
-import { drawGoose, GOOSE_X, GOOSE_Y } from '../art/birds.ts';
-import { BEAT, flicker } from '../art/motion.ts';
+import { flicker } from '../art/motion.ts';
 import type { Plat } from '../level/types.ts';
 import type { Sim } from '../sim.ts';
 import { CRUMBLE } from '../tuning.ts';
@@ -44,55 +43,24 @@ export class Props {
     const x = Math.round(this.sim.px[p.id]!);
     const y = Math.round(this.sim.py[p.id]!);
     switch (p.look) {
-      case 'twig': case 'tile': case 'plank': case 'wisp': return this.brittle(s, p, t);
+      case 'twig': case 'tile': case 'wisp': return this.brittle(s, p, t);
       case 'sapling': return drawSapling(s, p, (at) => this.sim.topAt(p, at));
       case 'shutter': return drawShutter(s, p, this.sim.t);
       case 'feather': return drawFeather(s, p, x, y, this.sim.t);
       case 'cap': return cap(s, x, y, p.w, this.give(p, t));
       case 'awning': return awning(s, x, y, p.w, this.give(p, t));
-      case 'hen': return this.hen(s, p, x, y, t);
       case 'washing': return this.washing(s, p, t);
       case 'wire': return this.wire(s, p);
       case 'nest': if (p.path) hangingNest(s, p, x, y); return;
       case 'bucket': return bucket(s, p, x, y);
-      case 'pendulum': return pendulum(s, p, x, y);
-      case 'gear': return gear(s, x, y, p.w, t);
-      case 'step': return this.wheel(s, p, x, y);
       case 'kite': return kite(s, p, x, y, t);
       case 'basket': return basket(s, x, y, p.w);
       case 'balloon': return balloon(s, x, y, p.w, this.give(p, t));
-      case 'goose': {
+      case 'leaf': {
         const right = p.path?.kind === 'loop' && p.path.speed > 0;
-        const g = drawGoose(t + p.x * 0.01);
-        s.blit(g, right ? x + p.w / 2 - GOOSE_X : x + p.w / 2 - (g.w - GOOSE_X), y - GOOSE_Y, { flip: !right });
-        return;
+        return stand(s, `The sky/Leaf/Blown ${flicker((t + p.x * 0.01) / 2) ? 1 : 2}`, x + p.w / 2, y + 12, { flip: !right });
       }
     }
-  }
-
-  /** She snores, until somebody lands on her. Then she is up for a bit. */
-  private hen(s: Surface, p: Plat, x: number, y: number, t: number): void {
-    const cx = x + p.w / 2;
-    stand(s, 'The town/Hen/Perch', cx + 16, y + 38);
-    const since = t - (this.struck.get(p.id) ?? -Infinity);
-    if (since >= 0 && since < UP_FOR) {
-      const give = this.give(p, t);
-      return stretch(s, `The town/Hen/Awake ${flicker(t / 2) ? 1 : 2}`, cx, y + 33, give * 6, -give * 7);
-    }
-    // Breathing, slowly.
-    stand(s, `The town/Hen/Asleep ${mod(t, BEAT * 8) < BEAT * 4 ? 1 : 2}`, cx, y + 33);
-    for (const at of [0, 0.5]) {
-      const u = mod(t / 3 + at, 1);
-      if (u < 0.8) stand(s, 'The town/Hen/Snore', cx - 20 - u * 10 + Math.sin(u * 9) * 2, y + 2 - u * 22);
-    }
-  }
-
-  /** A step on the great wheel. The first of them brings the wheel. */
-  private wheel(s: Surface, p: Plat, x: number, y: number): void {
-    if (p.path?.kind !== 'round') return;
-    const { period, phase } = p.path;
-    if (phase === 0) turn(s, 'The town/Great wheel/Rim', p.x + p.w / 2, p.y + 2, (TAU * this.sim.t) / period);
-    ledge(s, 'The town/Gear/Step', x, y, p.w);
   }
 
   private brittle(s: Surface, p: Plat, t: number): void {
@@ -149,11 +117,8 @@ export class Props {
   }
 }
 
-/** Seconds the hen stays awake. */
-const UP_FOR = 4;
-
 const BRITTLE: Record<string, LedgeId> = {
-  twig: 'The woods/Twig/Crumbling', tile: 'The town/Roof tiles/Crumbling', plank: 'The town/Plank/Crumbling', wisp: 'The sky/Thin cloud/Crumbling',
+  twig: 'The woods/Twig/Crumbling', tile: 'The town/Roof tiles/Crumbling', wisp: 'The sky/Thin cloud/Crumbling',
 };
 
 /** The drawing made for a platform `w` wide, or the nearest there is, and how much wider it has to be. */
@@ -195,18 +160,6 @@ function bucket(s: Surface, p: Plat, x: number, y: number): void {
   const cx = x + p.w / 2;
   if (p.path?.kind === 'lift') column(s, 'The town/Bucket/Rope', cx + 0.5, p.y - p.path.rise - 42, y - 14);
   stand(s, 'The town/Bucket/On its rope', cx, y + 14);
-}
-
-function pendulum(s: Surface, p: Plat, x: number, y: number): void {
-  const cx = x + p.w / 2;
-  const home = p.x + p.w / 2;
-  strand(s, 'The town/Pendulum/Rod', home + 1, y - 96, cx + 1, y);
-  stand(s, 'The town/Pendulum/Bob', cx, y + 22);
-}
-
-function gear(s: Surface, x: number, y: number, w: number, t: number): void {
-  turn(s, 'The town/Gear/Wheel', x + w / 2, y + 16, t * 1.1);
-  ledge(s, 'The town/Gear/Step', x, y, w);
 }
 
 function kite(s: Surface, p: Plat, x: number, y: number, t: number): void {

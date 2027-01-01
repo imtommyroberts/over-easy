@@ -33,7 +33,8 @@ export interface Plan {
   best: Map<number, Option>;
 }
 
-const HOPELESS = 600;
+/** Seconds. More than the worst climb takes even somebody clumsy, or the robot would rather not set off. */
+const HOPELESS = 6000;
 /** Tries before writing a hop off as impossible, and before trusting one enough to put it on the route. */
 const DOUBT = 10;
 const SURE = 60;
@@ -213,7 +214,7 @@ function solve(plats: readonly Plat[], goal: Plat, options: Map<number, Option[]
     for (const [on, e] of o.ends) v += (e.time + e.n * (cost.get(on) ?? HOPELESS)) / o.n;
     return v;
   };
-  for (let k = 0; k < 400; k++) {
+  for (let k = 0; k < 1500; k++) {
     for (const [id, list] of options) cost.set(id, list.reduce((c, o) => Math.min(c, value(o)), HOPELESS));
   }
   return new Map([...options].map(([id, list]) => {
