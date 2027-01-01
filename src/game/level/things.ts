@@ -117,7 +117,7 @@ add(1, 'Ledges', 'beam', 'Tower beam', [X, H, W(28), WALL, SEED], (b, n, s) => (
 add(1, 'Ledges', 'lamp', 'Street lamp', [X, H, W(18, 12, 30)], (b, n) => b.ledge('lamp', n.x!, n.h!, n.w!), strip(14));
 add(1, 'Ledges', 'sign', 'Shop sign', [X, H, W(24, 18, 40), SEED], (b, n) => (b.ledge('sign', n.x!, n.h!, n.w!).seed = n.seed!), strip(19));
 add(1, 'Ledges', 'crate', 'Crate', [X, H, W(24, 16, 60), number('tall', 'Tall', 20, 8, 60)], (b, n) => b.block('crate', n.x!, n.h!, n.w!, n.tall!), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
-add(1, 'Ledges', 'house', 'Birdhouse', [X, H, W(62, 40, 100), number('tall', 'Tall', 214, 60, 400), SEED, choice('side', 'Stands on the', [['l', 'left'], ['r', 'right']])],
+add(1, 'Ledges', 'house', 'Birdhouse', [X, H, W(48, 40, 100), number('tall', 'Tall', 94, 60, 400), SEED, choice('side', 'Stands on the', [['l', 'left'], ['r', 'right']])],
   (b, n, s) => (b.block('house', n.x!, n.h!, n.w!, n.tall!, side(s)).seed = n.seed!), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
 add(1, 'Ledges', 'tile', 'Crumbling tiles', [X, H, W(24)], (b, n) => b.crumbly('tile', n.x!, n.h!, n.w!), strip(8));
 add(1, 'Ledges', 'plank', 'Crumbling plank', [X, H, W(26)], (b, n) => b.crumbly('plank', n.x!, n.h!, n.w!), strip(8));
