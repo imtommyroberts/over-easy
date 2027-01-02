@@ -93,6 +93,8 @@ export type RepeatId = keyof typeof REPEATS;
 export const BOXES = {
   'Interface/Box/Dark': 4, 'Interface/Box/Light': 4, 'Interface/Choice/Waiting': 3, 'Interface/Choice/Picked': 3,
   'Interface/Name box/Empty': 3, 'Interface/Leaderboard/Your row': 3, 'Interface/Height bar/To climb': 2,
+  // Nearly all corner, so that the dashes match at both ends whatever the width.
+  'Effects/Outline/Where a ledge comes back': 24,
 } as const satisfies Partial<Record<SpriteId, number>>;
 export type BoxId = keyof typeof BOXES;
 
@@ -149,6 +151,16 @@ export function ledge(s: Surface, id: LedgeId | SpanId, x: number, y: number, w:
   const top = new Surface(a.w, lip);
   top.blit(a, 0, lip + below - a.h, { flip });
   front.blit(top, left, y - lip);
+}
+
+/** A dashed line round the place a ledge has gone from and will come back to. The rows left empty under its picture are not counted. */
+export function outline(s: Surface, id: LedgeId, x: number, y: number, w: number): void {
+  const [base, below] = LEDGES[id];
+  const a = art(id);
+  let last = a.h;
+  while (last > 1 && a.data.subarray((last - 1) * a.w, last * a.w).every((c) => c === CLEAR)) last--;
+  const wide = a.w + w - base;
+  box(s, 'Effects/Outline/Where a ledge comes back', Math.round(x + w / 2 - wide / 2), y + below - a.h, wide, last);
 }
 
 /** White paint turned red, for a warning. */

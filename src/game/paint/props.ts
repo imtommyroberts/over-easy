@@ -1,6 +1,6 @@
 import { clamp, mod } from '../../engine/math.ts';
 import { CLEAR, Surface } from '../../engine/surface.ts';
-import { art, bend, column, faded, ledge, LEDGES, lengthened, stand, strand, wheel } from '../art/art.ts';
+import { art, bend, column, faded, ledge, LEDGES, lengthened, outline, stand, strand, wheel } from '../art/art.ts';
 import type { LedgeId, SpriteId } from '../art/art.ts';
 import type { Plat } from '../level/types.ts';
 import type { Sim } from '../sim.ts';
@@ -71,12 +71,14 @@ export class Props {
     const wear = sim.wear[p.id]!;
     const gone = sim.gone[p.id] === 1;
     const m = this.made(p, p.w + 32, 64, 16 - p.x, 32 - p.y, (a) => ledge(a, BRITTLE[p.look]!, p.x, p.y, p.w, p.look === 'twig' && p.side === 'r'));
+    const up = p.look === 'wisp' ? COVER : 0;
+    if (gone) outline(s, BRITTLE[p.look]!, p.x, p.y - up, p.w);
     // Growing back: fades in as dots so you can see it coming.
     const present = gone ? clamp(1 - wear / 0.7, 0, 0.85) : 1;
     if (present <= 0) return;
     const shake = !gone && wear > 0 ? Math.round(Math.sin(t * 70) * (1.6 - wear / CRUMBLE.hold)) : 0;
     const drop = !gone && wear > 0 && wear < 0.16 ? 1 : 0;
-    faded(s, m.art, p.x - 16 + shake, p.y - 32 + drop - (p.look === 'wisp' ? COVER : 0), present);
+    faded(s, m.art, p.x - 16 + shake, p.y - 32 + drop - up, present);
   }
 
   private washing(s: Surface, p: Plat, t: number): void {

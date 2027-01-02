@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, test } from 'node:test';
 import { colourize } from '../src/engine/frame.ts';
+import { CLEAR, Surface } from '../src/engine/surface.ts';
 import { LETTERS } from '../src/engine/palette.ts';
 import { sprite } from '../src/engine/sprite.ts';
 import { readSprites } from '../src/editor/format.ts';
@@ -14,6 +15,9 @@ import { SPRITES } from '../src/game/art/sprites.ts';
 import { broken, STYLE_32, wear } from '../src/game/art/style.ts';
 import { emptySave, Game } from '../src/game/game.ts';
 import { buildLevel, firstClimb } from '../src/game/level/index.ts';
+import { Props } from '../src/game/paint/props.ts';
+import { beatAt } from '../src/game/sim.ts';
+import { CRUMBLE } from '../src/game/tuning.ts';
 import { press, run, still } from '../tools/shot.ts';
 
 afterEach(() => wear({}));
@@ -114,4 +118,24 @@ test('the first climb by itself is the same climb', () => {
   const only = (l: typeof a): unknown => ({ plats: l.plats.filter((p) => p.section === 0), hazards: l.hazards.filter((h) => h.section === 0), at: l.sections });
   assert.deepEqual(only(b), only(a));
   assert.equal(PALETTES_8.length, 3);
+});
+
+test('a ledge that has gone leaves a dashed line all the way across the place it will come back to', () => {
+  const g = game();
+  const props = new Props(g.sim);
+  const seen = new Set<string>();
+  for (const p of g.level.plats) {
+    if (p.kind !== 'crumble' && p.kind !== 'timed') continue;
+    seen.add(p.kind);
+    if (p.kind === 'crumble') {
+      g.sim.gone[p.id] = 1;
+      // Long before it starts to come back.
+      g.sim.wear[p.id] = CRUMBLE.gone;
+    } else for (let i = 0; i < 2400 && !(beatAt(p.beat!, g.sim.t) >= p.beat!.on && beatAt(p.beat!, g.sim.t) < p.beat!.on + 0.1); i++) g.sim.step(still);
+    const s = new Surface(p.w, 24).at(-p.x, 8 - p.y);
+    props.draw(s, p, 0);
+    const across = (x: number): boolean => Array.from({ length: s.h }, (_, y) => s.data[y * s.w + x]!).some((c) => c !== CLEAR);
+    for (let x = 0; x < p.w; x++) assert.ok(across(x), `${p.look} at ${p.x}, ${p.y}`);
+  }
+  assert.equal(seen.size, 2);
 });
