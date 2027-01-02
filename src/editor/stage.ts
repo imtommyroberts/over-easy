@@ -46,13 +46,13 @@ const sparrow = (hat = 'none'): Actor => (s, x, ground) => {
   return 12;
 };
 const BEHIND: readonly (readonly [SpriteId, number, number])[][] = [
-  [['The woods/Distant tree/Leafy', 196, 8], ['The woods/Distant tree/Slim', 120, 4], ['The woods/Distant tree/Stout', 20, 10]],
-  [['The town/Moon/Full', 176, -40], ['The town/Distant house/Narrow', 92, 10], ['The town/Distant house/Medium', 128, 24], ['The town/Distant house/Wide', 212, 14]],
-  [['The sky/Distant cloud/Large', 178, -34], ['The sky/Distant cloud/Small', 64, -62], ['The sky/Distant cloud/Medium', 40, -8]],
+  [['The woods/Distant tree/Far', 120, 4], ['The woods/Distant tree/Near', 196, 8]],
+  [['The town/Moon/Full', 176, -40], ['The town/Distant house/Wall', 212, 14], ['The town/Distant house/Roof', 212, -58]],
+  [['The sky/Distant cloud/Drifting', 178, -34]],
 ];
 /** What there is to stand on, and how far down it goes. */
 const GROUND: readonly (readonly [Parameters<typeof row>[1], number])[][] = [
-  [['The woods/Forest floor/Repeats sideways', 120], ['The woods/Grass/Behind', 0]], [['The town/Boardwalk/Repeats sideways', 18]], [['The sky/Cloud floor/Repeats sideways', 44]],
+  [['The woods/Forest floor/Repeats sideways', 120], ['The woods/Grass/In front', 2]], [['The town/Boardwalk/Repeats sideways', 20]], [['The sky/Cloud floor/Repeats sideways', 51]],
 ];
 
 function scenery(s: Surface, climb: number, ground: number): void {

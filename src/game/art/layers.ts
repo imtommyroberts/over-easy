@@ -21,31 +21,12 @@ export const RATES: Record<LayerKey, number> = { backdrop: 0.22, midground: 0.5,
  * put in any layer by hand: this is where the editors file it, and where a new one goes to begin with.
  */
 const HOME: Record<Exclude<LayerKey, 'gameplay'>, readonly SpriteId[]> = {
-  backdrop: [
-    'The woods/Distant tree/Slim', 'The woods/Distant tree/Stout',
-    'The town/Star/Faint', 'The town/Star/Bright', 'The town/Star/Twinkling', 'The town/Moon/Full', 'The town/Distant hill/With a mill',
-    'The sky/Sun/Rising', 'The sky/High cloud/Short', 'The sky/High cloud/Long', 'The sky/Distant peak/Snowy',
-  ],
-  midground: [
-    'The woods/Distant tree/Leafy', 'The woods/Undergrowth/Repeats sideways', 'The woods/Undergrowth/Deep', 'The woods/Toadstools/In the distance',
-    'The town/Distant roof/Narrow', 'The town/Distant roof/Medium', 'The town/Distant roof/Wide',
-    'The town/Distant house/Narrow', 'The town/Distant house/Medium', 'The town/Distant house/Wide',
-    'The town/Bunting/In the distance',
-    'The sky/Distant cloud/Small', 'The sky/Distant cloud/Medium', 'The sky/Distant cloud/Large', 'The sky/Distant bird/Gliding',
-    'The sky/Hot air balloon/In the distance',
-  ],
-  foreground: [
-    'The woods/Fern/Large', 'The woods/Fern/Small', 'The woods/Leafy bough/Overhanging', 'The woods/Ivy/Hanging',
-    'The town/Window box/Overflowing', 'The town/Ivy/Climbing', 'The town/Potted tree/By the rail',
-    'The sky/Near cloud/Soft', 'The sky/Birch spray/Overhanging',
-  ],
+  backdrop: ['The woods/Distant tree/Far', 'The town/Star/Twinkling', 'The town/Moon/Full', 'The sky/Sun/Rising', 'The sky/High cloud/Streak', 'The sky/Distant peak/Snowy'],
+  midground: ['The woods/Distant tree/Near', 'The woods/Bushes/Repeats sideways', 'The town/Distant house/Roof', 'The town/Distant house/Wall', 'The sky/Distant cloud/Drifting'],
+  foreground: ['The woods/Fern/Large', 'The tree/Leafy bough/Overhanging', 'The sky/Near cloud/Soft'],
 };
 /** Which end of a foreground sprite moves in the breeze. Those not listed keep still. */
-export const BREEZE: Partial<Record<SpriteId, 'top' | 'bottom' | 'tip'>> = {
-  'The woods/Fern/Large': 'top', 'The woods/Fern/Small': 'top', 'The town/Potted tree/By the rail': 'top',
-  'The woods/Ivy/Hanging': 'bottom', 'The town/Ivy/Climbing': 'bottom',
-  'The woods/Leafy bough/Overhanging': 'tip', 'The sky/Birch spray/Overhanging': 'tip',
-};
+export const BREEZE: Partial<Record<SpriteId, 'top' | 'bottom' | 'tip'>> = { 'The woods/Fern/Large': 'top', 'The tree/Leafy bough/Overhanging': 'tip' };
 
 const homes = new Map<string, LayerKey>(Object.entries(HOME).flatMap(([key, ids]) => ids.map((id) => [id, key as LayerKey] as const)));
 

@@ -1,22 +1,15 @@
 import { mod } from '../../engine/math.ts';
 
-/** How long one drawing lasts, in seconds. Everybody moves to this, so that no bird seems more alive than another. */
+/** How long one beat lasts, in seconds. Everybody moves to this, so that no bird seems more alive than another. */
 export const BEAT = 0.25;
 
-/** Beats spent standing about, and then on whatever this bird does to amuse itself. */
-const REST = 8;
-const FIDGET = 4;
+export type IdlePose = 'Idle 1' | 'Idle 2';
 
-export type IdlePose = 'Idle 1' | 'Idle 2' | 'Fidget 1' | 'Fidget 2';
+/** Breathing: up for two beats, down for two. `from` is a number of beats, to keep neighbours from moving together. */
+export const idle = (t: number, from = 0): IdlePose => (mod(t / BEAT + from, 4) < 2 ? 'Idle 1' : 'Idle 2');
 
-/** What a bird with nothing to do is doing. `from` is a number of beats, to keep neighbours from moving together. */
-export function idle(t: number, from = 0): IdlePose {
-  const n = Math.floor(mod(t / BEAT + from, REST + FIDGET));
-  return `${n < REST ? 'Idle' : 'Fidget'} ${n % 2 ? 2 : 1}`;
-}
-
-/** Only the standing about, for birds that must not distract. */
-export const breathe = (t: number, from = 0): 'Idle 1' | 'Idle 2' => (Math.floor(mod(t / BEAT + from, 2)) ? 'Idle 2' : 'Idle 1');
-
-/** True and false by turns, twice as fast: beaks that are talking, small wings. */
+/** True and false by turns, twice as fast as a beat: beaks that are talking, small wings. */
 export const flicker = (t: number): boolean => mod(t / BEAT, 1) < 0.5;
+
+/** The woodpecker rests for eight beats and then knocks twice. True while its beak is on the wood. */
+export const pecking = (t: number): boolean => [8.5, 9.5].some((n) => mod(t / BEAT - n, 11) < 0.5);

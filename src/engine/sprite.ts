@@ -1,20 +1,20 @@
-import { BLACK, DIM, FAR, FILL, GLOW, LINE, MID, SKY, WHITE, YOLK } from './palette.ts';
+import * as slot from './palette.ts';
 import { CLEAR, Surface } from './surface.ts';
 
 /** The letters sprites are written in. */
 export const INK: Record<string, number> = {
   '.': CLEAR,
   ' ': CLEAR,
-  '#': BLACK,
-  o: WHITE,
-  y: YOLK,
-  L: LINE,
-  F: FILL,
-  m: MID,
-  d: DIM,
-  f: FAR,
-  s: SKY,
-  g: GLOW,
+  '#': slot.BLACK,
+  s: slot.SKY, f: slot.FAR, m: slot.MID, d: slot.DIM, g: slot.GLOW,
+  u: slot.WHITE_3, v: slot.WHITE_2, w: slot.WHITE_1, o: slot.WHITE,
+  A: slot.RUST, a: slot.ORANGE, y: slot.YOLK, h: slot.YOLK_LIGHT,
+  R: slot.WINE, r: slot.RED, P: slot.PINK,
+  B: slot.NAVY, b: slot.BLUE, c: slot.ICE,
+  ...Object.fromEntries([...'12345'].map((ch, i) => [ch, slot.WOOD[i]!])),
+  ...Object.fromEntries([...'6789'].map((ch, i) => [ch, slot.LEAF[i]!])),
+  ...Object.fromEntries([...'eixz'].map((ch, i) => [ch, slot.STONE[i]!])),
+  ...Object.fromEntries([...'HJKM'].map((ch, i) => [ch, slot.TRUNK[i]!])),
 };
 
 /** Turn rows of text into a surface. */
@@ -29,8 +29,8 @@ export function sprite(art: string): Surface {
   return s;
 }
 
-/** Double a picture's size, rounding off the stair steps. */
-function double(a: Surface): Surface {
+/** Twice the size, but still made of single pixels: the stair steps are rounded off. Big letters are made this way. */
+export function double(a: Surface): Surface {
   const s = new Surface(a.w * 2, a.h * 2);
   for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) {
     const c = a.get(x, y);
@@ -44,9 +44,3 @@ function double(a: Surface): Surface {
   }
   return s;
 }
-
-/** How many times bigger `smooth` makes things. */
-export const SMOOTH = 4;
-
-/** A big smooth copy to take pixels from when a sprite is turned or stretched. */
-export const smooth = (a: Surface): Surface => double(double(a));

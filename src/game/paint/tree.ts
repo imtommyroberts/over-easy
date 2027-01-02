@@ -1,7 +1,6 @@
 import { clamp, Rng } from '../../engine/math.ts';
 import type { Surface } from '../../engine/surface.ts';
-import { art, heightened, ledge, lengthened, nearest, SPANS, stand, strand, taper } from '../art/art.ts';
-import type { LedgeId, RepeatId } from '../art/art.ts';
+import { ledge, slab, stand, strand, taper } from '../art/art.ts';
 import { FIELD } from '../level/types.ts';
 import type { Level, Plat, Section } from '../level/types.ts';
 
@@ -16,7 +15,7 @@ const GIRTH = { foot: 72, tip: 20 };
 export function trunkAt(level: Level, y: number): { x: number; w: number } {
   const sky = level.sections[level.sections.length - 1]!;
   const u = clamp((sky.floor - y) / (sky.floor - sky.top), 0, 1);
-  return { x: MIDDLE, w: Math.round((GIRTH.foot + (GIRTH.tip - GIRTH.foot) * u) / 2) * 2 };
+  return { x: MIDDLE, w: Math.round(GIRTH.foot + (GIRTH.tip - GIRTH.foot) * u) };
 }
 
 /** Whether the middle of something is in front of the trunk. */
@@ -39,58 +38,47 @@ export function paintTrunk(s: Surface, level: Level, sec: Section): void {
   const i = level.sections.indexOf(sec);
   const last = i === level.sections.length - 1;
   // Up to where the boughs under the nest begin to fork.
-  const top = last ? sec.top + 24 : sec.top;
-  taper(s, 'The woods/Great tree/Trunk', top, sec.floor, (y) => trunkAt(level, y));
+  const top = last ? sec.top + 22 : sec.top;
+  taper(s, 'The tree/Trunk/Bark', top, sec.floor, (y) => trunkAt(level, y));
   // In the town, whatever sticks out of the face of the trunk is somebody's doorstep.
   const face = level.plats.filter((p) => p.section === i && p.look !== 'floor' && inTrunk(level, p));
   const steps = i === 1 ? [{ x: MIDDLE, y: sec.floor }, ...face.filter((p) => p.look === 'sill').map((p) => ({ x: p.x + p.w / 2, y: p.y }))] : [];
+  // Somebody at home, here and there.
   const rng = new Rng(11 + i);
-  for (let y = sec.floor - 120; y > top + 60; y -= rng.int(80, 150)) {
+  if (i === 1) for (let y = sec.floor - 120; y > top + 60; y -= rng.int(110, 190)) {
     const { x, w } = trunkAt(level, y);
-    if (w < 34) break;
     const off = rng.int(-w / 2 + 14, w / 2 - 14);
     if (steps.some((d) => y > d.y - 60 && y < d.y + 30) || face.some((p) => p.solid && y > p.y && y < p.y + p.h)) continue;
-    stand(s, i === 1 ? rng.pick(['The town/Hill window/Round', 'The town/Hill window/Lit', 'The town/Hill window/Dark']) : 'The woods/Great tree/Knot', Math.round(x) + off, y);
+    stand(s, rng.chance(0.6) ? 'The town/Window/Lit' : 'The town/Window/Dark', Math.round(x) + off, y);
   }
-  if (i === 0) stand(s, 'The woods/Great tree/Roots', MIDDLE, sec.floor);
+  if (i === 0) stand(s, 'The tree/Trunk/Roots', MIDDLE, sec.floor);
   for (const d of steps) stand(s, 'The tree/Front door/Shut', d.x, d.y);
 }
 
-/** A bough from `x`, `y` down to the trunk or the wall, holding up whatever is there. */
-export function paintArm(s: Surface, level: Level, x: number, y: number, to = wallBy(level, x, y)): void {
+/** A prop from `x`, `y` down to the trunk or the wall, holding up whatever is there. */
+export function paintStrut(s: Surface, level: Level, x: number, y: number, to = wallBy(level, x, y)): void {
   const away = Math.abs(to - x);
-  if (away < 2) return;
-  const arm: RepeatId = 'The tree/Limb/Arm';
-  strand(s, arm, x, y, to, y + away * 1.15);
+  // Only slopes that come out even in pixels: one along for one down, or two for a long one.
+  const from = { x: Math.round(x), y: Math.round(y) };
+  const along = Math.round(to) - from.x;
+  if (away > 3) strand(s, 'The town/Strut/Wooden', from.x, from.y, from.x + along, from.y + (Math.abs(along) <= 40 ? Math.abs(along) : Math.floor(Math.abs(along) / 2)));
 }
 
 /** A bough that grew straight up until somebody sawed it off. Solid on every side, so it can be kicked. */
-export function paintLimb(s: Surface, p: Plat): void {
-  const { x, y, w, h } = p;
-  const a = art('The tree/Limb/Bark');
-  const wide = lengthened(a, w - SPANS['The tree/Limb/Bark'][0]);
-  s.blit(heightened(wide, h - 9 - wide.h), x + w / 2 - wide.w / 2, y);
-  ledge(s, 'The tree/Limb/Sawn top', x, y, w);
-  ledge(s, 'The tree/Limb/Foot', x, y + h, w);
-}
+export const paintLimb = (s: Surface, p: Plat): void => slab(s, 'The tree/Limb/Bark', p.x, p.y, p.w, p.h);
 
 /** A bough growing out of a trunk (`side` says which end is attached). */
-export function paintBranch(s: Surface, front: Surface, p: Plat, high: boolean): void {
-  const sizes: LedgeId[] = high ? ['The sky/Branch/Short', 'The sky/Branch/Long'] : ['The woods/Branch/Short', 'The woods/Branch/Medium', 'The woods/Branch/Long'];
-  ledge(s, nearest(p.w, sizes), p.x, p.y, p.w, p.side === 'r', front);
-}
+export const paintBranch = (s: Surface, front: Surface, p: Plat): void => ledge(s, 'The tree/Branch/Growing', p.x, p.y, p.w, p.side === 'r', front);
 
 /** Bracket fungus on the face of the trunk. */
-export function paintShelf(s: Surface, p: Plat): void {
-  ledge(s, nearest(p.w, ['The woods/Bracket fungus/Small', 'The woods/Bracket fungus/Large']), p.x, p.y, p.w, p.seed % 2 === 1);
-}
+export const paintShelf = (s: Surface, p: Plat): void => ledge(s, 'The tree/Bracket fungus/Growing', p.x, p.y, p.w, p.seed % 2 === 1);
 
 /** Whatever grows on the tree and keeps still, in any of the climbs. */
 export function paintTreePieces(s: Surface, front: Surface, level: Level, plats: readonly Plat[]): void {
   const of = (look: string): Plat[] => plats.filter((p) => p.look === look);
-  // Every arm before any limb, so that none of them crosses a side that can be kicked. Limbs in front of the trunk are the sides of a split in it.
-  for (const p of of('limb')) if (!inTrunk(level, p)) paintArm(s, level, p.x + p.w / 2, p.y + p.h - 8, wallBy(level, p.side === 'l' ? p.x : p.x + p.w, p.y + p.h));
+  // Every prop before any limb, so that none of them crosses a side that can be kicked. Limbs in front of the trunk are the sides of a split in it.
+  for (const p of of('limb')) if (!inTrunk(level, p)) paintStrut(s, level, p.x + p.w / 2, p.y + p.h - 6, wallBy(level, p.side === 'l' ? p.x : p.x + p.w, p.y + p.h));
   for (const p of of('limb')) paintLimb(s, p);
   for (const p of of('shelf')) paintShelf(s, p);
-  for (const p of of('branch')) paintBranch(s, front, p, p.section === level.sections.length - 1);
+  for (const p of of('branch')) paintBranch(s, front, p);
 }

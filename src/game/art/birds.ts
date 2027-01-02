@@ -12,8 +12,8 @@ export const HATS = {
 } as const;
 export type Hat = keyof typeof HATS;
 
-/** Where the top of a sparrow's head is: to the right of its middle, and above its feet. */
-const CROWN: Record<IdlePose, readonly [number, number]> = { 'Idle 1': [1.5, 8], 'Idle 2': [1.5, 7], 'Fidget 1': [3.5, 5], 'Fidget 2': [3.5, 6] };
+/** Where the bottom of its hat goes: to the right of its middle, and above its feet. */
+const CROWN: Record<IdlePose, readonly [number, number]> = { 'Idle 1': [1, 10], 'Idle 2': [1, 9] };
 
 /** One of the townsfolk, standing at (x, y). */
 export function drawSparrow(s: Surface, x: number, y: number, face = 1, hat: Hat | null = null, pose: IdlePose = 'Idle 1'): void {

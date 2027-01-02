@@ -1,5 +1,6 @@
 import { mod } from '../../engine/math.ts';
-import { smooth, SMOOTH, sprite } from '../../engine/sprite.ts';
+import { RED, WHITE, WHITE_1, WINE } from '../../engine/palette.ts';
+import { sprite } from '../../engine/sprite.ts';
 import { CLEAR, Surface } from '../../engine/surface.ts';
 import type { BlitOptions } from '../../engine/surface.ts';
 import { SPRITES } from './sprites.ts';
@@ -26,22 +27,6 @@ export function stand(s: Surface, id: SpriteId, x: number, y: number, opt?: Blit
   s.blit(a, x - a.w / 2, y - a.h, opt);
 }
 
-/** The same, with `wider` and `taller` pixels added to its size: for things that squash. */
-export function stretch(s: Surface, id: SpriteId, x: number, y: number, wider: number, taller: number): void {
-  const a = art(id);
-  const w = Math.max(1, Math.round(a.w + wider));
-  const h = Math.max(1, Math.round(a.h + taller));
-  const left = Math.round(x - w / 2);
-  const top = Math.round(y - h);
-  for (let j = 0; j < h; j++) {
-    const row = Math.floor(((j + 0.5) / h) * a.h) * a.w;
-    for (let i = 0; i < w; i++) {
-      const c = a.data[row + Math.floor(((i + 0.5) / w) * a.w)]!;
-      if (c !== CLEAR) s.set(left + i, top + j, c);
-    }
-  }
-}
-
 /** The same, with each row or column nudged: for things that sway or sag. */
 export function bend(s: Surface, id: SpriteId, x: number, y: number, shift: (u: number, v: number) => { x: number; y: number }, flip = false): void {
   const a = art(id);
@@ -60,72 +45,48 @@ export function bend(s: Surface, id: SpriteId, x: number, y: number, shift: (u: 
  * width each was drawn for, and how many rows of it hang below the surface you stand on.
  */
 export const LEDGES = {
-  'The woods/Branch/Short': [40, 19],
-  'The woods/Branch/Medium': [52, 19],
-  'The woods/Branch/Long': [60, 17],
-  'The woods/Young branch/Bending': [48, 9],
-  'The woods/Twig/Crumbling': [36, 7],
-  'The woods/Bracket fungus/Small': [24, 19],
-  'The woods/Bracket fungus/Large': [36, 19],
-  'The town/Roof tiles/Crumbling': [24, 7],
-  'The town/Roof ridge/For standing on': [28, 4],
-  'The town/Peg/For standing on': [16, 4],
-  'The town/Sill/For standing on': [24, 14],
-  'The town/Balcony/Small': [34, 19],
-  'The town/Balcony/Large': [44, 19],
-  'The town/Bridge/Short': [38, 18],
-  'The town/Bridge/Medium': [74, 18],
-  'The town/Bridge/Long': [142, 18],
-  'The town/Shutter/Open': [26, 14],
-  'The town/Shutter/About to shut': [26, 14],
-  'The sky/Branch/Short': [26, 18],
-  'The sky/Branch/Long': [34, 18],
-  'The sky/Cloud/Tiny': [14, 11],
-  'The sky/Cloud/Small': [24, 12],
-  'The sky/Cloud/Medium': [34, 14],
-  'The sky/Cloud/Large': [50, 14],
-  'The sky/Storm cloud/Small': [36, 16],
-  'The sky/Storm cloud/Large': [46, 17],
-  'The sky/Thin cloud/Crumbling': [30, 13],
+  'The tree/Branch/Growing': [42, 17],
+  'The tree/Young branch/Bending': [39, 8],
+  'The tree/Twig/Crumbling': [36, 6],
+  'The tree/Bracket fungus/Growing': [17, 8],
+  'The tree/Hanging nest/Swinging': [21, 9],
+  'The woods/Log/Fallen': [43, 14],
+  'The town/Plank/For standing on': [28, 7],
+  'The town/Balcony/For standing on': [40, 8],
+  'The town/Shutter/Open': [26, 6],
+  'The town/Treehouse/Roof': [30, 20],
+  'The town/Shop sign/Hanging': [24, 17],
+  'The town/Awning/Striped': [44, 13],
+  'The town/Bucket/On its rope': [20, 12],
+  'The sky/Cloud/For standing on': [26, 14],
+  'The sky/Storm cloud/Calm': [32, 17],
+  'The sky/Storm cloud/About to strike': [32, 17],
+  'The sky/Thin cloud/Crumbling': [26, 12],
+  'The sky/Kite/Flying': [26, 15],
 } as const satisfies Partial<Record<SpriteId, readonly [number, number]>>;
 export type LedgeId = keyof typeof LEDGES;
 
-/** Other things that come in several widths, in the same form. Nobody stands on these. */
+/** Other things that come in several widths, in the same form. Nobody stands on these, or not on top of them. */
 export const SPANS = {
-  'The woods/Jay branch/Not for standing on': [97, 6],
-  'The woods/Bramble/Small': [8, 0],
-  'The woods/Bramble/Large': [13, 0],
-  'The town/Hill house/Roof': [28, 13],
-  'The town/Hill house/Boards': [28, 63],
-  'The town/Hill house/Bricks': [28, 63],
-  'The tree/Limb/Sawn top': [24, 12],
-  'The tree/Limb/Bark': [24, 96],
-  'The tree/Limb/Foot': [24, 0],
-  'The town/Shutter/Where it will be': [26, 1],
-  'The town/Shop sign/Bracket': [36, 15],
-  'The sky/High cloud/Short': [90, 6],
-  'The sky/High cloud/Long': [156, 6],
+  'The tree/Jay branch/Not for standing on': [52, 6],
+  'The tree/Limb/Bark': [42, 64],
+  'The town/Crate/Wooden': [24, 20],
+  'The town/Treehouse/Walls': [24, 40],
+  'The town/Shutter/Shut': [6, 26],
+  'The sky/High cloud/Streak': [96, 5],
 } as const satisfies Partial<Record<SpriteId, readonly [number, number]>>;
 export type SpanId = keyof typeof SPANS;
 
 /** Drawings that are repeated to fill a space, and which way. */
 export const REPEATS = {
-  'The tree/Limb/Arm': 'up',
-  'The woods/Undergrowth/Repeats sideways': 'across', 'The woods/Undergrowth/Deep': 'both',
-  'The woods/Distant tree/Slim': 'up', 'The woods/Distant tree/Stout': 'up', 'The woods/Distant tree/Leafy': 'up',
-  'The woods/Thin tree/Repeats upwards': 'up', 'The woods/Great tree/Trunk': 'up',
-  'The woods/Edge tree/Bark': 'up', 'The woods/Edge tree/Deep bark': 'both',
-  'The woods/Forest floor/Repeats sideways': 'across', 'The woods/Grass/In front': 'across', 'The woods/Grass/Behind': 'across',
-  'The woods/Flower/Stem': 'up',
-  'The woods/Canopy/Repeats sideways': 'across', 'The woods/Nest/Rope': 'up',
-  'The town/Distant house/Narrow': 'up', 'The town/Distant house/Medium': 'up', 'The town/Distant house/Wide': 'up',
-  'The town/Wall/Boards': 'both', 'The town/Wall/Shingles': 'both', 'The town/Wall/Bricks': 'both', 'The town/Wall/Plaster': 'both',
-  'The town/Wall/Corner': 'up', 'The town/Eaves/Repeats sideways': 'across', 'The town/Boardwalk/Repeats sideways': 'across',
-  'The town/Lamp/Post': 'up', 'The town/Awning/Pole': 'up',
-  'The town/Washing line/Rope': 'across', 'The town/Wire/Cable': 'across', 'The town/Bucket/Rope': 'up',
-  'The town/Cuckoo/Spring': 'across',
+  'The tree/Trunk/Bark': 'up', 'The tree/Rope/Hanging': 'up',
+  'The woods/Edge tree/Bark': 'up', 'The woods/Edge tree/In the dark': 'both',
+  'The woods/Distant tree/Far': 'up', 'The woods/Distant tree/Near': 'up', 'The woods/Bushes/Repeats sideways': 'across',
+  'The woods/Forest floor/Repeats sideways': 'across', 'The woods/Grass/In front': 'across', 'The woods/Canopy/Repeats sideways': 'across',
+  'The town/House/Boards': 'both', 'The town/House/Corner': 'up', 'The town/House/Eaves': 'across', 'The town/Distant house/Wall': 'up',
+  'The town/Boardwalk/Repeats sideways': 'across', 'The town/Strut/Wooden': 'up',
+  'The town/Washing line/Rope': 'across', 'The town/Cuckoo/Spring': 'across',
   'The sky/Cloud floor/Repeats sideways': 'across', 'The sky/Cloud bank/Repeats upwards': 'up',
-  'The sky/Balloon/Rope': 'up', 'The sky/Kite/String': 'up', 'The sky/Warm air/Shimmer': 'both', 'The sky/Warm air/Edge': 'up',
   'Effects/Gust/Streak': 'up', 'Interface/Pause/Shade': 'both',
 } as const satisfies Partial<Record<SpriteId, 'up' | 'across' | 'both'>>;
 export type RepeatId = keyof typeof REPEATS;
@@ -174,23 +135,21 @@ export function lengthened(a: Surface, by: number): Surface {
 
 const FITS: Record<LedgeId | SpanId, readonly [number, number]> = { ...LEDGES, ...SPANS };
 
-/** The drawing made for the width nearest to `w`. */
-export function nearest<T extends LedgeId | SpanId>(w: number, ids: readonly T[]): T {
-  return ids.reduce((a, b) => (Math.abs(FITS[b][0] - w) < Math.abs(FITS[a][0] - w) ? b : a));
-}
-
 /** Draw a ledge so that its surface is at `y`. The `sink` rows above that go in `front` too, to hide some of the feet. */
-export function ledge(s: Surface, id: LedgeId | SpanId, x: number, y: number, w: number, flip = false, front?: Surface, sink = 9): void {
+export function ledge(s: Surface, id: LedgeId | SpanId, x: number, y: number, w: number, flip = false, front?: Surface, sink = 9, remap?: Uint8Array): void {
   const [base, below] = FITS[id];
   const a = lengthened(art(id), w - base);
   const left = Math.round(x + w / 2 - a.w / 2);
-  s.blit(a, left, y + below - a.h, { flip });
+  s.blit(a, left, y + below - a.h, { flip, remap });
   const lip = Math.min(sink, a.h - below);
   if (!front || lip <= 0) return;
   const top = new Surface(a.w, lip);
   top.blit(a, 0, lip + below - a.h, { flip });
   front.blit(top, left, y - lip);
 }
+
+/** White paint turned red, for a warning. */
+export const ALARM = Uint8Array.from({ length: 256 }, (_, c) => (c === WHITE ? RED : c === WHITE_1 ? WINE : c));
 
 const onSide = new WeakMap<Surface, Surface>();
 /** Rows for columns. */
@@ -204,6 +163,13 @@ function sideways(a: Surface): Surface {
 }
 /** The same picture `by` rows taller or shorter, cut the same way as `lengthened`. */
 export const heightened = (a: Surface, by: number): Surface => (by ? sideways(lengthened(sideways(a), by)) : a);
+
+/** A span cut to fit both ways, with its top left corner at (x, y). */
+export function slab(s: Surface, id: SpanId, x: number, y: number, w: number, h: number): void {
+  const a = art(id);
+  const fitted = heightened(lengthened(a, w - SPANS[id][0]), h - a.h);
+  s.blit(fitted, x + w / 2 - fitted.w / 2, y);
+}
 
 /** Fill a space with a repeating picture. The pattern is counted from the bottom left corner, moved by (dx, dy). */
 export function fill(s: Surface, id: RepeatId, x: number, y: number, w: number, h: number, dx = 0, dy = 0): void {
@@ -236,7 +202,7 @@ export function column(s: Surface, id: RepeatId, x: number, y0: number, y1: numb
   }
 }
 
-/** The same for something that leans and thins out: `at` has the middle and the width of it at each height. Where it is narrower, its middle is left out. */
+/** The same for something that leans and thins out: `at` has the middle and the width of it at each height. Where it is narrower, the columns beside its edges are left out, so that what is in the middle stays whole. */
 export function taper(s: Surface, id: RepeatId, y0: number, y1: number, at: (y: number) => { x: number; w: number }): void {
   const a = art(id);
   const bottom = Math.round(y1);
@@ -244,8 +210,9 @@ export function taper(s: Surface, id: RepeatId, y0: number, y1: number, at: (y: 
     const { x, w } = at(y);
     const row = mod(y - bottom, a.h) * a.w;
     const left = Math.round(x - w / 2);
+    const edge = Math.round((7 * w) / a.w);
     for (let i = 0; i < w; i++) {
-      const c = a.data[row + (i < w / 2 ? i : a.w - w + i)]!;
+      const c = a.data[row + (i < edge ? i : i >= w - edge ? a.w - w + i : i + Math.floor((a.w - w) / 2))]!;
       if (c !== CLEAR) s.set(left + i, y, c);
     }
   }
@@ -298,24 +265,36 @@ export function part(s: Surface, id: SpriteId, x: number, y: number, w: number, 
   }
 }
 
-const smoothed = new WeakMap<Surface, Surface>();
-
-/** Turned clockwise about its middle, or about the middle of its bottom edge, which goes at (x, y). */
-export function turn(s: Surface, id: SpriteId, x: number, y: number, angle: number, foot = false): void {
-  const a = art(id);
-  let big = smoothed.get(a);
-  // Pixels come from a smoother copy.
-  if (!big) smoothed.set(a, (big = smooth(a)));
-  const cos = Math.cos(-angle);
-  const sin = Math.sin(-angle);
-  const py = foot ? a.h : a.h / 2;
-  const reach = Math.ceil(Math.hypot(a.w / 2, py));
-  for (let j = -reach; j < reach; j++) for (let i = -reach; i < reach; i++) {
-    const u = (i + 0.5) * cos - (j + 0.5) * sin;
-    const v = (i + 0.5) * sin + (j + 0.5) * cos;
-    const c = big.get((a.w / 2 + u) * SMOOTH, (py + v) * SMOOTH);
-    if (c !== CLEAR) s.set(x + i, y + j, c);
+const turned = new Map<Surface, Surface[]>();
+/** A square picture turned clockwise by quarters. Any other angle would break up its pixels. */
+export function quartered(a: Surface, quarters: number): Surface {
+  let all = turned.get(a);
+  if (!all) {
+    all = [a];
+    for (let n = 1; n < 4; n++) {
+      const b = new Surface(a.h, a.w);
+      const was = all[n - 1]!;
+      for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) b.data[y * b.w + x] = was.data[(was.h - 1 - x) * was.w + y]!;
+      all.push(b);
+    }
+    turned.set(a, all);
   }
+  return all[mod(Math.round(quarters), 4)]!;
+}
+/** The same, with its middle at (x, y). */
+export function wheel(s: Surface, id: SpriteId, x: number, y: number, quarters: number): void {
+  const a = quartered(art(id), quarters);
+  s.blit(a, x - a.w / 2, y - a.h / 2);
+}
+
+/** Something coming out of a wall at `wall`, towards `dir`, so far. What is still inside is not drawn. */
+export function emerge(s: Surface, id: SpriteId, wall: number, y: number, dir: number, out: number): void {
+  const a = art(id);
+  const n = Math.min(a.w, Math.round(out));
+  if (n <= 0) return;
+  const seen = new Surface(n, a.h);
+  seen.blit(a, dir > 0 ? n - a.w : 0, 0, { flip: dir < 0 });
+  s.blit(seen, dir > 0 ? wall + Math.round(out) - n : wall - Math.round(out), y - a.h);
 }
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];

@@ -1,5 +1,5 @@
-import { CLEAR } from '../../engine/surface.ts';
 import type { Surface } from '../../engine/surface.ts';
+import { double } from '../../engine/sprite.ts';
 import { art } from './art.ts';
 import type { SpriteId } from './art.ts';
 
@@ -40,7 +40,7 @@ export function textWidth(text: string, scale = 1): number {
 }
 
 export interface TextOptions {
-  scale?: number;
+  scale?: 1 | 2;
   /** The width it should keep to, if that is less than what is left of the surface. */
   room?: number;
   /** Border colour, for text that sits straight on scenery. */
@@ -61,6 +61,14 @@ export const measure = (text: string, size: number, room: number, unit: Tight['u
   if (size > room) critic.hear?.({ text, size, room, unit });
 };
 
+const grown = new WeakMap<Surface, Surface>();
+/** A letter at twice the size, with its corners rounded so that its pixels are no bigger than anybody else's. */
+const big = (g: Surface): Surface => {
+  let b = grown.get(g);
+  if (!b) grown.set(g, (b = double(g)));
+  return b;
+};
+
 export function drawText(dst: Surface, text: string, x: number, y: number, c: number, opt: TextOptions = {}): void {
   const { scale = 1, edge, align = 'left' } = opt;
   const w = textWidth(text, scale);
@@ -72,9 +80,7 @@ export function drawText(dst: Surface, text: string, x: number, y: number, c: nu
     for (const ch of text) {
       const g = glyph(ch);
       // Letters that have been made taller grow upwards.
-      if (g) for (let j = 0; j < g.h; j++)
-        for (let i = 0; i < g.w; i++)
-          if (g.data[j * g.w + i] !== CLEAR) dst.rect(cx + i * scale, y + dy + (j + TALL - g.h) * scale, scale, scale, colour);
+      if (g) dst.blit(scale > 1 ? big(g) : g, cx, y + dy + (TALL - g.h) * scale, { solid: colour });
       cx += ((g?.w ?? SPACE) + 1) * scale;
     }
   };

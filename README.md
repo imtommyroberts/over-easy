@@ -86,7 +86,7 @@ the birds. The level editor changes those as well.
 - `src/game/finale.ts` is the card at the end: stats, adding your name, the leaderboard.
 - `src/game/dance.ts` is the dance behind it.
 - `leaderboard/` is the service that keeps the shared scores, and the name filter. It has its own README.
-- `src/game/palettes.ts` is the colours: eight or so per section, swapped as you arrive.
+- `src/game/palettes.ts` is the colours: 39 slots, each with its own colour in every climb, swapped as you arrive.
 
 ### One tree
 

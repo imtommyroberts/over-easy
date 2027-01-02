@@ -6,7 +6,7 @@
  * told from the names. Names that are no longer in the sprite list are passed over, so old lines do no harm.
  */
 import { CLEAR, Surface } from '../engine/surface.ts';
-import { art, bend, box, BOXES, fill, ledge, LEDGES, REPEATS, SPANS, stand, stretch, turn } from '../game/art/art.ts';
+import { art, bend, box, BOXES, fill, ledge, LEDGES, quartered, REPEATS, SPANS, stand } from '../game/art/art.ts';
 import type { BoxId, LedgeId, RepeatId, SpanId, SpriteId } from '../game/art/art.ts';
 import { BEAT } from '../game/art/motion.ts';
 import { BREEZE } from '../game/art/layers.ts';
@@ -27,22 +27,18 @@ const stem = (pose: string): string => pose.replace(/ (\d+|up|down)$/i, '');
 
 /** Seconds to a frame for effects and weather. */
 const STEP = 0.1;
-/** Birds all keep the same beat, and do these in half the time. */
-const QUICK = /\b(flying|running|wings|marching|falling|turn|diving|stuck|dazed)\b/i;
+/** Birds all keep the same beat, and do these in a quarter of the time. */
+const QUICK = /\b(flying|running|wings|falling|stuck)\b/i;
 
 /** Big wings take their time. */
 const STATELY: readonly (readonly [RegExp, number])[] = [[/^Birds\/Stork\/Flying/, BEAT]];
 
 /** Things that are not characters but do change, with the seconds each pose or set of frames is held. One line alone is what to show instead of the first pose. */
 const SCENES: Record<string, readonly (readonly [string, number])[]> = {
-  'The woods/Eyes in the dark': [['Looking left', 1], ['Looking right', 1]],
   'The town/Cuckoo door': [['Shut', 1.2], ['Open', 0.8]],
-  'The town/Shutter': [['Open', 1.4], ['About to shut', 0.6], ['Shut', 0.9]],
-  'The town/Cuckoo': [['Peeping', 1]],
-  'The town/Star': [['Faint', 0.5], ['Bright', 0.4], ['Twinkling', 0.3]],
-  'Effects/Dust': [['Large', 0.15], ['Medium', 0.15], ['Small', 0.15], ['Tiny', 0.15]],
-  'Effects/Loose leaf': [['Left', 0.3], ['Right', 0.3]],
-  'Effects/Loose feather': [['Rising', 0.3], ['Level', 0.2], ['Dipping', 0.3], ['Level', 0.2]],
+  'The town/Shutter': [['Open', 1.6], ['Shut', 0.9]],
+  'The sky/Storm cloud': [['Calm', 1.6], ['About to strike', 0.8]],
+  'Effects/Dust': [['Large', 0.15], ['Small', 0.15], ['Tiny', 0.15]],
   'Effects/Gust': [['Gathering', 0.4], ['Blowing', 0.5]],
   'Interface/Thumb button': [['Up', 1], ['Held down', 0.4]],
   'Interface/Choice': [['Waiting', 0.9], ['Picked', 0.9]],
@@ -65,8 +61,9 @@ const filmed = (n: number, secs: number, w: number, h: number, paint: (s: Surfac
   });
 const wave = (u: number): number => Math.sin(u * Math.PI * 2);
 
-const TURNS = ['The town/Washing line/Wheel'];
-const SPRINGS = ['The woods/Mushroom', 'The town/Awning'];
+const TURNS = ['The town/Washing line/Wheel', 'The bird/Tumbling/Ball'];
+/** Things that dip when they are landed on. */
+const SPRINGS = ['The town/Awning'];
 const SWINGS = ['The town/Washing'];
 
 /** A single drawing that the game turns, squashes or sways. */
@@ -74,10 +71,10 @@ function moved(id: string): Still[] | null {
   const a = pic(id);
   const of = id as SpriteId;
   const film = (n: number, secs: number, paint: (s: Surface, u: number) => void): Still[] => filmed(n, secs, a.w + 16, a.h + 20, paint);
-  if (TURNS.includes(id)) return film(36, 5.7, (s, u) => turn(s, of, 0, -a.h / 2, u * Math.PI * 2));
+  if (TURNS.includes(id)) return [0, 1, 2, 3].map((n) => ({ art: quartered(a, n), secs: /Ball/.test(id) ? 0.1 : 0.2 }));
   if (SPRINGS.includes(thingOf(id)) && a.w > 8) {
     const give = (t: number): number => Math.exp(-t * 6) * Math.cos(t * 26);
-    return [...film(14, 0.8, (s, u) => stretch(s, of, 0, 0, give(u * 0.8) * 4, -give(u * 0.8) * 3)), ...film(1, 0.9, (s) => stand(s, of, 0, 0))];
+    return [...film(14, 0.8, (s, u) => stand(s, of, 0, Math.round(give(u * 0.8) * 2))), ...film(1, 0.9, (s) => stand(s, of, 0, 0))];
   }
   if (SWINGS.includes(thingOf(id))) return film(12, 3.7, (s, u) => bend(s, of, 0, 0, (_u, v) => ({ x: v > 0.5 ? wave(u) * 1.2 : 0, y: 0 })));
   const loose = BREEZE[of];
@@ -87,11 +84,6 @@ function moved(id: string): Still[] | null {
 
 /** Things the game puts together from several drawings. */
 const WHOLE: Record<string, () => Still[]> = {
-  // The start of the game, in order.
-  'The bird/Diving': () => [
-    ...hold(['The bird/Diving/Turning round'], 0.5), ...hold(['The bird/Diving/Ready'], 0.5), ...hold(['The bird/Diving/Leaping'], 0.35),
-    ...hold(['The bird/Diving/Diving 1', 'The bird/Diving/Diving 2'], 1), ...hold(['The bird/Diving/Stuck 1', 'The bird/Diving/Stuck 2'], 1),
-  ],
   'The bird/Dancing': () => Array.from({ length: 96 }, (_, i) => {
     const d = danceStep(i / 12);
     const s = new Surface(64, 48).at(32, 47);
@@ -115,8 +107,8 @@ const WHOLE: Record<string, () => Still[]> = {
       stand(s, `The sky/Odd sock/${pose}` as SpriteId, 0, sock.h - stick.h);
       return { art: s, secs };
     };
-    const both = (pose: string): Still[] => [1, 2, 1, 2, 1, 2].map((n) => on(`${pose} ${n}`, 0.13));
-    return [on('Hanging', 1), ...both('Stirring'), ...both('Flying'), ...both('Flying')];
+    const flying = [1, 2, 1, 2, 1, 2].map((n) => on(`Flying ${n}`, 0.13));
+    return [on('Hanging', 1), ...flying, ...flying];
   },
 };
 
@@ -135,7 +127,7 @@ function sets(ids: readonly string[]): Map<string, string[]> {
 /** Hold one drawing, or go round a set of frames, for about that long. */
 function hold(ids: readonly string[], secs: number): Still[] {
   if (ids.length === 1) return [{ art: pic(ids[0]!), secs }];
-  const each = STATELY.find(([name]) => name.test(ids[0]!))?.[1] ?? (!acts(thingOf(ids[0]!)) ? STEP : QUICK.test(ids[0]!) ? BEAT / 2 : BEAT);
+  const each = STATELY.find(([name]) => name.test(ids[0]!))?.[1] ?? (!acts(thingOf(ids[0]!)) ? STEP : QUICK.test(ids[0]!) ? BEAT / 2 : BEAT * 2);
   const rounds = Math.max(1, Math.round(secs / (each * ids.length)));
   return Array.from({ length: rounds }, () => ids.map((id) => ({ art: pic(id), secs: each }))).flat();
 }

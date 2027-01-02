@@ -69,7 +69,7 @@ test('every sprite is used by the game', () => {
 });
 
 test('a roomier sprite stays where it was', () => {
-  const id: SpriteId = 'The town/Crate/Small';
+  const id: SpriteId = 'The town/Crate/Wooden';
   const old = art(id);
   const draw = (): Uint8Array => {
     const s = new Surface(60, 60);
@@ -86,13 +86,13 @@ test('a roomier sprite stays where it was', () => {
 
 test('the player is the same size of picture in every pose, standing where its feet are', () => {
   const poses = (Object.keys(SPRITES) as SpriteId[]).filter((id) => id.startsWith('The bird/'));
-  assert.ok(poses.length > 30);
+  assert.ok(poses.length > 10);
   for (const id of poses) {
     const a = art(id);
     assert.deepEqual([a.w, a.h], [32, 32], id);
     const foot = Array.from({ length: a.w }, (_, x) => a.get(x, a.h - 1)).filter((c) => c !== CLEAR).length;
-    // Except in the middle of a somersault.
-    assert.ok(foot > 0 || id.includes('/Tumbling/'), `${id} does not reach the ground`);
+    // Except in the middle of a somersault, or hanging on to a wall.
+    assert.ok(foot > 0 || id.includes('/Tumbling/') || id.includes('/Holding on/'), `${id} does not reach the ground`);
   }
 });
 
@@ -124,8 +124,8 @@ test('things that stretch, repeat or fill a box cover the space they are given',
     draw(s);
     return [...s.data].filter((c) => c !== CLEAR).length;
   };
-  assert.equal(solid((s) => fill(s, 'The town/Wall/Boards', 10, 10, 37, 41)), 37 * 41);
-  assert.equal(solid((s) => column(s, 'The town/Lamp/Post', 50, 11, 60)), 2 * 49);
+  assert.equal(solid((s) => fill(s, 'The town/House/Boards', 10, 10, 37, 41)), 37 * 41);
+  assert.equal(solid((s) => column(s, 'The town/Strut/Wooden', 50, 11, 60)), art('The town/Strut/Wooden').w * 49);
   // A box keeps its corners, so it is always short of the same few pixels.
   const missing = (w: number, h: number): number => w * h - solid((s) => box(s, 'Interface/Box/Light', 5, 5, w, h));
   assert.equal(missing(60, 40), missing(16, 16));

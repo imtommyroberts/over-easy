@@ -106,29 +106,20 @@ shelf x=150 h=2074 w=14 seed=56
 sapling x=196 h=2104 w=34 side=l sag=22
 
 # A sign where each step begins.
-decor x=298 h=106 art="The woods/Signpost/Bending branches" face=1 layer=back
-decor x=14 h=596 art="The woods/Signpost/Brambles" face=1 layer=back
-decor x=94 h=1168 art="The woods/Signpost/Falling acorns" face=1 layer=back
+decor x=298 h=106 art="The tree/Signpost/Watch out" face=1 layer=back
+decor x=14 h=596 art="The tree/Signpost/Watch out" face=1 layer=back
+decor x=94 h=1168 art="The tree/Signpost/Watch out" face=1 layer=back
 
 # Scenery in the other layers: the backdrop and mid ground behind, the foreground in front.
-decor x=44 h=4 art="The woods/Toadstools/In the distance" face=1 layer=midground
-decor x=262 h=14 art="The woods/Toadstools/In the distance" face=-1 layer=midground
 decor x=-10 h=-22 art="The woods/Fern/Large" face=1 layer=foreground
 decor x=332 h=-22 art="The woods/Fern/Large" face=-1 layer=foreground
-decor x=28 h=-16 art="The woods/Fern/Small" face=1 layer=foreground
-decor x=351 h=238 art="The woods/Leafy bough/Overhanging" face=-1 layer=foreground
-decor x=-31 h=488 art="The woods/Leafy bough/Overhanging" face=1 layer=foreground
-decor x=351 h=776 art="The woods/Leafy bough/Overhanging" face=-1 layer=foreground
-decor x=-31 h=1001 art="The woods/Leafy bough/Overhanging" face=1 layer=foreground
-decor x=351 h=1264 art="The woods/Leafy bough/Overhanging" face=-1 layer=foreground
-decor x=-31 h=1539 art="The woods/Leafy bough/Overhanging" face=1 layer=foreground
-decor x=351 h=1777 art="The woods/Leafy bough/Overhanging" face=-1 layer=foreground
-decor x=-4 h=338 art="The woods/Ivy/Hanging" face=1 layer=foreground
-decor x=324 h=626 art="The woods/Ivy/Hanging" face=-1 layer=foreground
-decor x=-4 h=1126 art="The woods/Ivy/Hanging" face=1 layer=foreground
-decor x=324 h=1402 art="The woods/Ivy/Hanging" face=-1 layer=foreground
-decor x=-4 h=1664 art="The woods/Ivy/Hanging" face=1 layer=foreground
-decor x=324 h=1902 art="The woods/Ivy/Hanging" face=-1 layer=foreground
+decor x=351 h=238 art="The tree/Leafy bough/Overhanging" face=-1 layer=foreground
+decor x=-31 h=488 art="The tree/Leafy bough/Overhanging" face=1 layer=foreground
+decor x=351 h=776 art="The tree/Leafy bough/Overhanging" face=-1 layer=foreground
+decor x=-31 h=1001 art="The tree/Leafy bough/Overhanging" face=1 layer=foreground
+decor x=351 h=1264 art="The tree/Leafy bough/Overhanging" face=-1 layer=foreground
+decor x=-31 h=1539 art="The tree/Leafy bough/Overhanging" face=1 layer=foreground
+decor x=351 h=1777 art="The tree/Leafy bough/Overhanging" face=-1 layer=foreground
 `,
 
   /**
@@ -230,29 +221,17 @@ bird x=78 h=1156 face=1 hat=bonnet say="If they look up, tell them I'm the chimn
 bird x=308 h=2264 face=-1 hat=bonnet say="Could you keep your voice down? I've told everybody I'm out."
 
 # A sign where each step begins.
-decor x=304 h=112 art="The town/Signpost/Running lines" face=1 layer=back
-decor x=100 h=676 art="The town/Signpost/Shutters" face=1 layer=back
-decor x=14 h=1262 art="The town/Signpost/Cuckoos" face=1 layer=back
+decor x=304 h=112 art="The tree/Signpost/Watch out" face=1 layer=back
+decor x=100 h=676 art="The tree/Signpost/Watch out" face=1 layer=back
+decor x=14 h=1262 art="The tree/Signpost/Watch out" face=1 layer=back
 
 # Scenery in the other layers: the backdrop and mid ground behind, the foreground in front.
-decor x=104 h=840 art="The town/Distant hill/With a mill" face=1 layer=backdrop
-decor x=82 h=180 art="The town/Bunting/In the distance" face=1 layer=midground
-decor x=236 h=624 art="The town/Bunting/In the distance" face=1 layer=midground
-decor x=110 h=1032 art="The town/Bunting/In the distance" face=1 layer=midground
-decor x=226 h=1416 art="The town/Bunting/In the distance" face=1 layer=midground
-decor x=-24 h=-14 art="The town/Potted tree/By the rail" face=1 layer=foreground
-decor x=342 h=-14 art="The town/Potted tree/By the rail" face=-1 layer=foreground
-decor x=344 h=288 art="The town/Window box/Overflowing" face=-1 layer=foreground
-decor x=-24 h=672 art="The town/Window box/Overflowing" face=1 layer=foreground
-decor x=344 h=1008 art="The town/Window box/Overflowing" face=-1 layer=foreground
-decor x=-24 h=1356 art="The town/Window box/Overflowing" face=1 layer=foreground
-decor x=344 h=1716 art="The town/Window box/Overflowing" face=-1 layer=foreground
-decor x=-24 h=2064 art="The town/Window box/Overflowing" face=1 layer=foreground
-decor x=-6 h=456 art="The town/Ivy/Climbing" face=1 layer=foreground
-decor x=326 h=828 art="The town/Ivy/Climbing" face=-1 layer=foreground
-decor x=-6 h=1176 art="The town/Ivy/Climbing" face=1 layer=foreground
-decor x=326 h=1548 art="The town/Ivy/Climbing" face=-1 layer=foreground
-decor x=-6 h=1896 art="The town/Ivy/Climbing" face=1 layer=foreground
+decor x=344 h=288 art="The tree/Leafy bough/Overhanging" face=-1 layer=foreground
+decor x=-24 h=672 art="The tree/Leafy bough/Overhanging" face=1 layer=foreground
+decor x=344 h=1008 art="The tree/Leafy bough/Overhanging" face=-1 layer=foreground
+decor x=-24 h=1356 art="The tree/Leafy bough/Overhanging" face=1 layer=foreground
+decor x=344 h=1716 art="The tree/Leafy bough/Overhanging" face=-1 layer=foreground
+decor x=-24 h=2064 art="The tree/Leafy bough/Overhanging" face=1 layer=foreground
 `,
 
   /**
@@ -347,9 +326,9 @@ cloud x=222 h=2280 w=14
 bird x=22 h=2150 face=1 hat=none say="Your nest is just up there. I think you left a light on."
 
 # A sign where each step begins.
-decor x=258 h=32 art="The sky/Signpost/Warm air" face=1 layer=back
-decor x=140 h=630 art="The sky/Signpost/Storm clouds" face=1 layer=back
-decor x=100 h=1230 art="The sky/Signpost/Falling feathers" face=1 layer=back
+decor x=258 h=32 art="The tree/Signpost/Watch out" face=1 layer=back
+decor x=140 h=630 art="The tree/Signpost/Watch out" face=1 layer=back
+decor x=100 h=1230 art="The tree/Signpost/Watch out" face=1 layer=back
 
 # Socks that got away from the washing lines below. There should always be one in sight where it is windy.
 sock x=22 h=700
@@ -369,17 +348,14 @@ sock x=70 h=2118
 
 # Scenery in the other layers: the backdrop and mid ground behind, the foreground in front.
 decor x=210 h=363 art="The sky/Distant peak/Snowy" face=1 layer=backdrop
-decor x=74 h=616 art="The sky/Hot air balloon/In the distance" face=1 layer=midground
-decor x=262 h=1298 art="The sky/Hot air balloon/In the distance" face=1 layer=midground
-decor x=48 h=1870 art="The sky/Hot air balloon/In the distance" face=1 layer=midground
 decor x=376 h=165 art="The sky/Near cloud/Soft" face=-1 layer=foreground
 decor x=-56 h=462 art="The sky/Near cloud/Soft" face=1 layer=foreground
 decor x=376 h=770 art="The sky/Near cloud/Soft" face=-1 layer=foreground
 decor x=-56 h=1078 art="The sky/Near cloud/Soft" face=1 layer=foreground
 decor x=376 h=1364 art="The sky/Near cloud/Soft" face=-1 layer=foreground
 decor x=-56 h=1650 art="The sky/Near cloud/Soft" face=1 layer=foreground
-decor x=-31 h=1804 art="The sky/Birch spray/Overhanging" face=1 layer=foreground
-decor x=351 h=1969 art="The sky/Birch spray/Overhanging" face=-1 layer=foreground
-decor x=-31 h=2123 art="The sky/Birch spray/Overhanging" face=1 layer=foreground
+decor x=-31 h=1804 art="The tree/Leafy bough/Overhanging" face=1 layer=foreground
+decor x=351 h=1969 art="The tree/Leafy bough/Overhanging" face=-1 layer=foreground
+decor x=-31 h=2123 art="The tree/Leafy bough/Overhanging" face=1 layer=foreground
 `,
 };

@@ -1,11 +1,10 @@
 import { Rng } from '../engine/math.ts';
-import { CLEAR } from '../engine/surface.ts';
 import type { Surface } from '../engine/surface.ts';
 import { stand } from './art/art.ts';
 import type { SpriteId } from './art/art.ts';
 import { drawSparrow, HATS } from './art/birds.ts';
 import type { Hat } from './art/birds.ts';
-import { BEAT, breathe, flicker, idle } from './art/motion.ts';
+import { flicker, idle, pecking } from './art/motion.ts';
 import type { IdlePose } from './art/motion.ts';
 import type { Level } from './level/types.ts';
 import { cloudy, COVER } from './paint/kit.ts';
@@ -45,13 +44,6 @@ interface Flitter {
   seed: number;
 }
 
-interface Eyes {
-  x: number;
-  y: number;
-  seed: number;
-  gap: number;
-}
-
 export interface Bark {
   text: string;
   voice: Voice;
@@ -71,7 +63,6 @@ export class Cast {
   barks: Bark[] = [];
   private town: Townsbird[] = [];
   private flock: Flitter[] = [];
-  private eyes: Eyes[] = [];
   private pecker: { x: number; y: number };
   private sim: Sim;
   /** Set when a timid bird takes off, so the game can make a noise about it. */
@@ -79,7 +70,7 @@ export class Cast {
   onKnock: (x: number, y: number) => void = () => {};
   /** Finds room for a remark. Set by the game, which knows what is on the screen. */
   findRoom: (text: string, beak: { x: number; y: number }) => Spot = (_text, { x, y }) => ({ x, y, room: 0 });
-  private knock = 0;
+  private knock = false;
 
   constructor(level: Level, sim: Sim) {
     this.sim = sim;
@@ -117,10 +108,6 @@ export class Cast {
     roost(1, 'balcony', 0.25);
     roost(2, 'branch', 0.35);
 
-    // Pairs of eyes, watching from the dark between the trunks.
-    for (let i = 0; i < 46; i++) {
-      this.eyes.push({ x: rng.int(8, 312), y: y1 - rng.int(50, y1 - s1!.top - 60), seed: rng.next() * 20, gap: rng.int(4, 6) });
-    }
   }
 
   say(text: string, voice: Voice, at: Bark['at'], life = 2.4): void {
@@ -181,35 +168,26 @@ export class Cast {
     }
 
     if (Math.abs(this.pecker.y - eggY) < 170) {
-      const now = idle(t).startsWith('Fidget') ? Math.floor(t / BEAT / 2) : -1;
-      if (now !== this.knock && now >= 0 && idle(t) === 'Fidget 2') this.onKnock(this.pecker.x, this.pecker.y);
-      if (now < 0 || idle(t) === 'Fidget 2') this.knock = now;
+      const now = pecking(t);
+      if (now && !this.knock) this.onKnock(this.pecker.x, this.pecker.y);
+      this.knock = now;
     }
   }
 
   draw(s: Surface, t: number, top: number, bottom: number, speaking: Speaker | null, talking: boolean): void {
     const seen = (y: number): boolean => y > top - 20 && y < bottom + 50;
-    for (const e of this.eyes) {
-      if (!seen(e.y)) continue;
-      const c = (t * 0.35 + e.seed) % 7;
-      if (c > 3.4 || (c * 6) % 5 < 0.22) continue;
-      if (s.get(e.x - 2, e.y) !== CLEAR || s.get(e.x + e.gap + 2, e.y) !== CLEAR) continue;
-      const look = Math.sin(t * 0.5 + e.seed) > 0.3 ? 'The woods/Eyes in the dark/Looking right' : 'The woods/Eyes in the dark/Looking left';
-      for (const d of [0, e.gap]) stand(s, look, e.x + d + 1, e.y + 2);
-    }
-
     // Everybody keeps the same time, but not all in step.
     const speaker = (drawn: (pose: IdlePose | 'Talking') => SpriteId, who: Speaker, face: number): void => {
       if (!seen(who.y)) return;
-      const pose = speaking === who && talking ? (flicker(t) ? 'Talking' : 'Idle 1') : speaking === who ? breathe(t) : idle(t);
+      const pose = speaking === who && talking ? (flicker(t) ? 'Talking' : 'Idle 1') : idle(t);
       stand(s, drawn(pose), who.x, who.y, { flip: face < 0 });
     };
     speaker((pose) => `Birds/Owl/${pose}`, this.owl, 1);
     speaker((pose) => `Birds/Mayor/${pose}`, this.mayor, this.mayor.face);
-    if (this.crowing > 0) stand(s, 'Birds/Rooster/Crowing', this.rooster.x, this.rooster.y, { flip: this.rooster.face < 0 });
+    if (this.crowing > 0) stand(s, 'Birds/Rooster/Talking', this.rooster.x, this.rooster.y, { flip: this.rooster.face < 0 });
     else speaker((pose) => `Birds/Rooster/${pose}`, this.rooster, this.rooster.face);
 
-    if (seen(this.pecker.y)) stand(s, `Birds/Woodpecker/${idle(t).replace('Fidget', 'Pecking') as 'Idle 1' | 'Idle 2' | 'Pecking 1' | 'Pecking 2'}`, this.pecker.x + 4, this.pecker.y, { flip: true });
+    if (seen(this.pecker.y)) stand(s, `Birds/Woodpecker/${pecking(t) ? 'Pecking' : 'Resting'}`, this.pecker.x + 4, this.pecker.y, { flip: true });
 
     for (const b of this.town) {
       const p = this.spot(b);

@@ -8,7 +8,7 @@ import { paintDecor } from './decor.ts';
 import { paintFarSky, paintThinAir } from './thinair.ts';
 import { paintFarTown, paintTown } from './town.ts';
 import { paintTreePieces, paintTrunk } from './tree.ts';
-import { paintCanopy, paintFarForest, paintForestBackdrop, paintForestEdges, paintForestFloor, paintForestPieces } from './understory.ts';
+import { paintCanopy, paintFarForest, paintForestEdges, paintForestFloor, paintForestPieces } from './understory.ts';
 
 /** Room above the summit and below the forest floor. */
 export const HEADROOM = 320;
@@ -68,7 +68,6 @@ export function paintSection(level: Level, index: number, world: Surface, front:
   const sec = level.sections[index]!;
   if (index === 0) {
     if (backdrop) {
-      paintForestBackdrop(world, sec, level.plats.filter((p) => p.section === index));
       paintTrunk(world, level, sec);
       paintForestEdges(world, sec, MARGIN, FIELD);
       paintCanopy(world, sec, MARGIN, FIELD);

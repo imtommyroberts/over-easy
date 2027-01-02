@@ -97,7 +97,7 @@ add(-1, 'Ledges', 'limb', 'Thick limb', [X, H, W(24, 10, 100), number('tall', 'T
 add(-1, 'Ledges', 'shelf', 'Bracket fungus', [X, H, W(26), SEED], (b, n) => (b.ledge('shelf', n.x!, n.h!, n.w!).seed = n.seed!), strip(16));
 add(-1, 'Ledges', 'sapling', 'Bending branch', [X, H, W(48), SIDE, number('sag', 'Bends by', 18, 0, 40)], (b, n, s) => b.bendy('sapling', n.x!, n.h!, n.w!, side(s), n.sag!), strip(12));
 add(-1, 'Ledges', 'twig', 'Crumbling twig', [X, H, W(34), SIDE], (b, n, s) => b.crumbly('twig', n.x!, n.h!, n.w!, side(s)), strip(10));
-add(-1, 'Ledges', 'cap', 'Bouncy mushroom', [X, H, W(26, 18, 60), RISE(92)], (b, n) => b.bouncy('cap', n.x!, n.h!, n.w!, n.rise!), strip(12), { foot: (n) => n.h! - 11, firm: false });
+add(-1, 'Ledges', 'cap', 'Small bouncy awning', [X, H, W(26, 18, 60), RISE(92)], (b, n) => b.bouncy('cap', n.x!, n.h!, n.w!, n.rise!), strip(12), { foot: (n) => n.h! - 11, firm: false });
 add(-1, 'Ledges that move', 'nest', 'Hanging nest', [X, H, W(24, 18, 40), ...SWAY(18, 2, 4)], (b, n) => b.mover('nest', n.x!, n.h!, n.w!, sway(n)), strip(12));
 add(-1, 'Dangers', 'bramble', 'Bramble', [X, H, W(9, 4, 60), choice('dir', 'Knocks you', [[0, 'away'], [-1, 'left'], [1, 'right']]), SEED], (b, n) => (b.bramble(n.x!, n.h!, n.w!, n.dir!).seed = n.seed!), (n) => ({ x: n.x!, top: n.h! + 8, w: n.w!, tall: 8 }), { foot: (n) => n.h! });
 add(-1, 'Dangers', 'acorn', 'Jay with acorns', [X, H, number('drop', 'Acorns fall', 150, 30, 300), PERIOD(3, 'Seconds between acorns'), PHASE, SEED],
@@ -105,7 +105,7 @@ add(-1, 'Dangers', 'acorn', 'Jay with acorns', [X, H, number('drop', 'Acorns fal
 
 // ---------------------------------------------------------------- the woods
 
-add(0, 'Ledges', 'nestbox', 'Nest box', [X, H, W(24, 18, 40)], (b, n) => b.ledge('nestbox', n.x!, n.h!, n.w!), strip(24));
+add(0, 'Ledges', 'nestbox', 'Small box', [X, H, W(24, 18, 40)], (b, n) => b.ledge('nestbox', n.x!, n.h!, n.w!), strip(24));
 add(0, 'Ledges', 'log', 'Log', [X, H, W(42, 24, 90), number('tall', 'Tall', 14, 8, 40)], (b, n) => b.block('log', n.x!, n.h!, n.w!, n.tall!), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
 add(0, 'Ledges', 'stump', 'Tree stump', [X, H, W(42, 24, 90), number('tall', 'Tall', 34, 8, 60)], (b, n) => b.block('stump', n.x!, n.h!, n.w!, n.tall!), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
 
@@ -116,7 +116,7 @@ add(1, 'Ledges', 'sill', 'Window sill', [X, H, W(24), WALL, SEED], (b, n, s) => 
 add(1, 'Ledges', 'peg', 'Peg', [X, H, W(16, 8, 40)], (b, n) => b.ledge('peg', n.x!, n.h!, n.w!, 'l'), strip(6, 4));
 add(1, 'Ledges', 'bridge', 'Footbridge', [X, H, W(60, 38)], (b, n) => b.ledge('bridge', n.x!, n.h!, n.w!), strip(18));
 add(1, 'Ledges', 'roof', 'Rooftop', [X, H, W(28), SEED], (b, n) => (b.ledge('roof', n.x!, n.h!, n.w!).seed = n.seed!), strip(18, 8));
-add(1, 'Ledges', 'lamp', 'Street lamp', [X, H, W(18, 12, 30)], (b, n) => b.ledge('lamp', n.x!, n.h!, n.w!), strip(14));
+add(1, 'Ledges', 'lamp', 'Plank on a post', [X, H, W(18, 12, 30)], (b, n) => b.ledge('lamp', n.x!, n.h!, n.w!), strip(14));
 add(1, 'Ledges', 'sign', 'Shop sign', [X, H, W(24, 18, 40), SEED], (b, n) => (b.ledge('sign', n.x!, n.h!, n.w!).seed = n.seed!), strip(19));
 add(1, 'Ledges', 'crate', 'Crate', [X, H, W(24, 16, 60), number('tall', 'Tall', 20, 8, 60)], (b, n) => b.block('crate', n.x!, n.h!, n.w!, n.tall!), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
 add(1, 'Ledges', 'tile', 'Crumbling tiles', [X, H, W(24)], (b, n) => b.crumbly('tile', n.x!, n.h!, n.w!), strip(8));
@@ -135,8 +135,8 @@ add(2, 'Ledges', 'cloud', 'Cloud', [X, H, W(32)], (b, n) => b.ledge('cloud', n.x
 add(2, 'Ledges', 'wisp', 'Crumbling cloud', [X, H, W(30)], (b, n) => b.crumbly('wisp', n.x!, n.h!, n.w!), strip(12, 4));
 add(2, 'Ledges', 'storm', 'Storm cloud', [X, H, W(36, 24, 80), PERIOD(3.4, 'Seconds between flashes'), PHASE], (b, n) => b.storm(n.x!, n.h!, n.w!, n.period!, n.phase!), strip(15, 4));
 add(2, 'Ledges that move', 'kite', 'Kite', [X, H, W(26, 18, 44), ...SWAY(12, 3, 4.4)], (b, n) => b.mover('kite', n.x!, n.h!, n.w!, sway(n)), strip(19));
-add(2, 'Ledges that move', 'basket', 'Balloon basket', [X, H, W(30, 20, 50), ...SWAY(0, 8, 6)], (b, n) => b.mover('basket', n.x!, n.h!, n.w!, sway(n)), strip(14));
-add(2, 'Ledges that move', 'balloon', 'Bouncy balloon', [X, H, W(54, 40, 70), RISE(124), ...SWAY(0, 8, 6)], (b, n) => b.bouncy('balloon', n.x!, n.h!, n.w!, n.rise!, { path: sway(n) }), strip(80));
+add(2, 'Ledges that move', 'basket', 'Drifting basket', [X, H, W(30, 20, 50), ...SWAY(0, 8, 6)], (b, n) => b.mover('basket', n.x!, n.h!, n.w!, sway(n)), strip(14));
+add(2, 'Ledges that move', 'balloon', 'Drifting bouncy awning', [X, H, W(54, 40, 70), RISE(124), ...SWAY(0, 8, 6)], (b, n) => b.bouncy('balloon', n.x!, n.h!, n.w!, n.rise!, { path: sway(n) }), strip(80));
 add(2, 'Ledges that move', 'leaves', 'Blown leaves', [H, number('speed', 'Speed, minus for left', 46, -120, 120), number('gap', 'Space between them', 96, 60, 480), number('offset', 'Moved along by', 0, 0, 480), number('climb', 'Climbs while crossing', 0, 0, 500)],
   (b, n) => {
     // Gaps are regular, so there is always another one coming.
@@ -162,7 +162,7 @@ const LAYER: Field = {
   start: 'back',
 };
 /** The size of a decoration depends on its picture, which only whoever draws it knows. */
-add(-1, 'Decoration', 'decor', 'Decoration', [{ ...X, min: -SIDE_ROOM, max: FIELD + SIDE_ROOM }, { ...H, min: -SIDE_ROOM }, words('art', 'Sprite', 'The woods/Flower/Head'), choice('face', 'Faces', [[1, 'as drawn'], [-1, 'the other way']]), LAYER],
+add(-1, 'Decoration', 'decor', 'Decoration', [{ ...X, min: -SIDE_ROOM, max: FIELD + SIDE_ROOM }, { ...H, min: -SIDE_ROOM }, words('art', 'Sprite', 'The tree/Signpost/Watch out'), choice('face', 'Faces', [[1, 'as drawn'], [-1, 'the other way']]), LAYER],
   (b, n, s) => b.decorate(s.art!, n.x!, n.h!, n.face! < 0, s.layer as DecorLayer), (n) => ({ x: n.x! - 8, top: n.h! + 16, w: 16, tall: 16 }), // Only what is in the same layer as a ledge can be standing on it.
   { foot: (n, s) => (s.layer === 'back' || s.layer === 'front' ? n.h! : -Infinity) });
 

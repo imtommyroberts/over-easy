@@ -1,5 +1,5 @@
 /** Puts sprites on the page: colours, backgrounds and pixels. */
-import { palette, WHITE } from '../engine/palette.ts';
+import { DIM, FAR, GLOW, MID, SKY, WHITE } from '../engine/palette.ts';
 import type { Palette } from '../engine/palette.ts';
 import { CLEAR } from '../engine/surface.ts';
 import type { Surface } from '../engine/surface.ts';
@@ -10,12 +10,22 @@ export interface Scene {
   colours: Palette;
 }
 
-/** The colours in each place, and a set for the white page: `line` and `fill` swap over in daylight. */
+/** The woods' own colours, apart from the distance, which would hardly show on a white page. */
+const onPage = (): Palette => {
+  const p = PALETTES[0]!.slice();
+  const grey = (v: number): number => (0xff000000 | (v << 16) | (v << 8) | v) >>> 0;
+  p[SKY] = grey(255);
+  p[FAR] = grey(222);
+  p[MID] = grey(196);
+  p[DIM] = grey(160);
+  p[GLOW] = grey(234);
+  return p;
+};
 export const SCENES: readonly Scene[] = [
-  { name: 'Page', colours: palette('#ffffff', '#dde2df', '#c9cfcb', '#efece2', '#1c1710', '#ffc52b', '#0b0f0d', '#fffdf7', '#98a29c', '#eeeeee') },
-  { name: 'Woods', colours: PALETTES[0] },
-  { name: 'Town', colours: PALETTES[1] },
-  { name: 'Sky', colours: PALETTES[2] },
+  { name: 'Page', colours: onPage() },
+  { name: 'Woods', colours: PALETTES[0]! },
+  { name: 'Town', colours: PALETTES[1]! },
+  { name: 'Sky', colours: PALETTES[2]! },
 ];
 
 export const css = (p: Palette, slot: number): string => {
