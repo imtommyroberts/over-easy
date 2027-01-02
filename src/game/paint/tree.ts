@@ -1,6 +1,6 @@
-import { clamp, Rng } from '../../engine/math.ts';
+import { clamp } from '../../engine/math.ts';
 import type { Surface } from '../../engine/surface.ts';
-import { ledge, slab, stand, strand, taper } from '../art/art.ts';
+import { art, ledge, row, slab, stand, strand, taper } from '../art/art.ts';
 import { FIELD } from '../level/types.ts';
 import type { Level, Plat, Section } from '../level/types.ts';
 
@@ -33,26 +33,23 @@ export function wallBy(level: Level, x: number, y: number): number {
   return walls.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
 }
 
-/** The trunk behind one climb. Somebody lives in it for as far as the town goes. */
+/** The trunk behind one climb. */
 export function paintTrunk(s: Surface, level: Level, sec: Section): void {
   const i = level.sections.indexOf(sec);
   const last = i === level.sections.length - 1;
   // Up to the bowl of the nest, which hides the end of it.
-  const top = last ? sec.top + 14 : sec.top;
-  taper(s, 'The tree/Trunk/Bark', top, sec.floor, (y) => trunkAt(level, y));
-  // In the town, whatever sticks out of the face of the trunk is somebody's doorstep.
-  const face = level.plats.filter((p) => p.section === i && p.look !== 'floor' && inTrunk(level, p));
-  const steps = i === 1 ? [{ x: MIDDLE, y: sec.floor }, ...face.filter((p) => p.look === 'sill').map((p) => ({ x: p.x + p.w / 2, y: p.y }))] : [];
-  // Somebody at home, here and there.
-  const rng = new Rng(11 + i);
-  if (i === 1) for (let y = sec.floor - 120; y > top + 60; y -= rng.int(110, 190)) {
-    const { x, w } = trunkAt(level, y);
-    const off = rng.int(-w / 2 + 14, w / 2 - 14);
-    if (steps.some((d) => y > d.y - 60 && y < d.y + 30) || face.some((p) => p.solid && y > p.y && y < p.y + p.h)) continue;
-    stand(s, rng.chance(0.6) ? 'The town/Window/Lit' : 'The town/Window/Dark', Math.round(x) + off, y);
-  }
+  taper(s, 'The tree/Trunk/Bark', last ? sec.top + 14 : sec.top, sec.floor, (y) => trunkAt(level, y));
   if (i === 0) stand(s, 'The tree/Trunk/Roots', MIDDLE, sec.floor);
-  for (const d of steps) stand(s, 'The tree/Front door/Shut', d.x, d.y);
+}
+
+/** The boards at the foot of the town and of the sky, propped against the trunk. Either side of them is a long way down. */
+export function paintDeck(s: Surface, level: Level, sec: Section): void {
+  const deck = level.plats.find((p) => p.look === 'floor' && p.y === sec.floor);
+  if (!deck) return;
+  const id = 'The town/Boardwalk/Repeats sideways';
+  const under = deck.y + art(id).h;
+  for (const x of [deck.x + 6, deck.x + deck.w - 6]) paintStrut(s, level, x, under - 2, x < MIDDLE ? MIDDLE - GIRTH.foot / 2 : MIDDLE + GIRTH.foot / 2);
+  row(s, id, deck.x, deck.x + deck.w, under);
 }
 
 /** A prop from `x`, `y` down to the trunk or the wall, holding up whatever is there. */
@@ -70,9 +67,6 @@ export const paintLimb = (s: Surface, p: Plat): void => slab(s, 'The tree/Limb/B
 /** A bough growing out of a trunk (`side` says which end is attached). */
 export const paintBranch = (s: Surface, front: Surface, p: Plat): void => ledge(s, 'The tree/Branch/Growing', p.x, p.y, p.w, p.side === 'r', front);
 
-/** Bracket fungus on the face of the trunk. */
-export const paintShelf = (s: Surface, p: Plat): void => ledge(s, 'The tree/Bracket fungus/Growing', p.x, p.y, p.w, p.seed % 2 === 1);
-
 /** Whatever grows on the tree and keeps still, in any of the climbs. */
 export function paintTreePieces(s: Surface, front: Surface, level: Level, plats: readonly Plat[]): void {
   const of = (look: string): Plat[] => plats.filter((p) => p.look === look);
@@ -87,6 +81,6 @@ export function paintTreePieces(s: Surface, front: Surface, level: Level, plats:
     paintStrut(s, level, p.x + p.w / 2, foot - 6, busy(own) ? other : own);
   }
   for (const p of of('limb')) paintLimb(s, p);
-  for (const p of of('shelf')) paintShelf(s, p);
+  for (const p of of('peg')) ledge(s, 'The town/Plank/For standing on', p.x, p.y, p.w);
   for (const p of of('branch')) paintBranch(s, front, p);
 }

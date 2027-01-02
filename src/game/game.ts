@@ -11,14 +11,14 @@ import { style } from './art/style.ts';
 import { BEAT as DRAWING, flicker, idle } from './art/motion.ts';
 import { DANCE, marching, PLAYER_BOX, stuck } from './art/player.ts';
 import { Actor } from './actor.ts';
-import type { Board, Part } from './board.ts';
+import type { Board } from './board.ts';
 import { Cast, VOICES } from './cast.ts';
 import { BEAT, danceStep } from './dance.ts';
 import { Finale } from './finale.ts';
 import { drawAreaName, drawCornerButtons, drawCurtain, drawNote, drawPause, drawPrompt, drawRail, drawStart, drawThumbs } from './hud.ts';
 import { buildLevel, firstClimb } from './level/index.ts';
 import { FIELD } from './level/types.ts';
-import type { Level, Section } from './level/types.ts';
+import type { Level } from './level/types.ts';
 import { MARGIN } from './level/builder.ts';
 import { coloursAt } from './palettes.ts';
 import { drawForeground } from './paint/decor.ts';
@@ -27,7 +27,6 @@ import { drawHazard, drawUpdraft } from './paint/hazards.ts';
 import { drawGust, drawSock } from './paint/wind.ts';
 import { cloudy, COVER } from './paint/kit.ts';
 import { Props } from './paint/props.ts';
-import { NAME_BOARD } from './paint/town.ts';
 import { inSlow, paintScenery } from './paint/scenery.ts';
 import type { Scenery } from './paint/scenery.ts';
 import * as script from './script.ts';
@@ -35,8 +34,8 @@ import type { Device } from './script.ts';
 import { brewing, gale, Sim, threat, windAt } from './sim.ts';
 import type { Controls, Egg, SimEvent, SimSnapshot } from './sim.ts';
 import type { Muted } from './sound.ts';
-import { BUBBLE, bubble, findSpot, Talk } from './talk.ts';
-import type { Patch, Speaker, Spot, Voice } from './talk.ts';
+import { Talk } from './talk.ts';
+import type { Speaker, Voice } from './talk.ts';
 import { CUCKOO_WARN, DT } from './tuning.ts';
 
 export type SoundName =
@@ -59,18 +58,18 @@ export interface Outside {
 }
 
 export interface Save {
-  /** Furthest checkpoint reached on the current climb. */
+  /** The furthest of the climbs reached, which is also the last one whose bird has had its say. */
   section: number;
   /** Best total time, in seconds, or 0. */
   best: number;
-  /** Seconds spent climbing so far, failed attempts included. Still the finished time throughout the ending. */
+  /** Seconds spent climbing so far, falls included. Still the finished time throughout the ending. */
   time: number;
   falls: number;
-  /** The time and jumps in each of the three climbs so far. */
-  parts: Part[];
+  /** Jumps so far, or null if some of them were before they were counted. */
+  jumps: number | null;
   /** Has the owl explained everything already? */
   met: boolean;
-  /** An attempt that was under way when this was written, or null. */
+  /** Where the player was when this was written, or null if they had not set off. */
   climb: Climb | null;
 }
 
@@ -81,10 +80,17 @@ export interface Climb {
   sim: SimSnapshot;
 }
 
-export const emptySave = (): Save => ({ section: 0, best: 0, time: 0, falls: 0, parts: [0, 1, 2].map(() => ({ seconds: 0, jumps: 0 })), met: false, climb: null });
+export const emptySave = (): Save => ({ section: 0, best: 0, time: 0, falls: 0, jumps: 0, met: false, climb: null });
 
-/** The three climbs, unless they do not add up to the whole because some of it was before they were counted. */
-const partsOf = ({ parts, time }: Save): Part[] | null => (Math.abs(parts.reduce((n, p) => n + p.seconds, 0) - time) < 0.001 ? parts : null);
+/** What was kept in a browser, which may be from when each of the three climbs had its own time and jumps. */
+export function readSave(kept: Partial<Save> & { parts?: { seconds: number; jumps: number }[] }): Save {
+  const { parts, ...rest } = kept;
+  const save = { ...emptySave(), ...rest };
+  if (rest.jumps !== undefined || !save.time) return save;
+  // If they do not add up to the whole time, some of it was before they were counted.
+  const counted = parts && Math.abs(parts.reduce((n, p) => n + p.seconds, 0) - save.time) < 0.001;
+  return { ...save, jumps: counted ? parts.reduce((n, p) => n + p.jumps, 0) : null };
+}
 
 /** The quicker of two times, where 0 means there isn't one. */
 const quicker = (a: number, b: number): number => (a && b ? Math.min(a, b) : a || b);
@@ -104,7 +110,7 @@ const storable = (s: SimSnapshot): SimSnapshot =>
 
 type Mode = 'title' | 'plunge' | 'wake' | 'talk' | 'play' | 'cheer' | 'ending' | 'done';
 
-/** Seconds from the end of the lodger's speech until the bird is beside itself, and from then until it dances. */
+/** Seconds from the lodger budging up until the bird is beside itself, and from then until it dances. */
 const CHEER_AT = 1;
 const DANCE_AT = 1.7;
 
@@ -124,7 +130,7 @@ const MATTRESS_AT = 1;
 const LOST: readonly (readonly [SpriteId, number, number, number, number])[] = [
   ['The sky/Leaf/Blown', 0.9, 46, 70, -95], ['The sky/Kite/Flying', 1.1, -62, 90, -70], ['The sky/Leaf/Blown', 1.5, -34, 120, -110],
   ['The town/Washing/Sheet', 2.3, 58, 110, -120], ['The town/Washing/Shirt', 2.6, -48, 120, -105], ['The town/Washing/Sheet', 3, -70, 130, -130],
-  ['The tree/Hanging nest/Swinging', 2.9, 40, -150, 130], ['The woods/Log/Fallen', 3.6, -56, -150, 170], ['The woods/Chest of drawers/Emptied', 4, 62, -150, 150],
+  ['The tree/Hanging nest/Swinging', 2.9, 40, -150, 130], ['The woods/Chest of drawers/Emptied', 4, 62, -150, 150],
 ];
 /** Before the dive: a look at whoever pressed the button, then a run-up that goes nowhere. */
 const STARE = 0.35;
@@ -134,6 +140,9 @@ const STUCK = 0.95;
 
 /** How far the backdrop and mid ground slide sideways as the egg crosses the field, as a share of how far it is from the middle. */
 const LEAN = 0.12;
+
+/** How far below the floor of the town or the sky a fall has to go before the colours and the music are those of the climb below. */
+const UNDER = 24;
 
 const IDLE: Controls = { x: 0, jump: false, pressed: false };
 
@@ -180,10 +189,10 @@ export class Game {
   /** Stands in for the simulated egg during scripted scenes. */
   private puppet: Egg | null = null;
   private talk: Talk | null = null;
-  /** Where the page being said goes, in the world. */
-  private page: { text: string; spot: Spot } | null = null;
   private toast: { text: string; age: number } | null = null;
   private pal = 2;
+  /** Which climb the player is in, going by height. Falling out of the bottom of one puts them in the one below. */
+  private at = 0;
   private ring: { x: number; y: number; t: number; to: number } | null = null;
   private areaAge = 99;
   private flag = [0, 0];
@@ -193,7 +202,7 @@ export class Game {
   private wasAloft = false;
   /** Whoever is in your nest: how far he sits from the middle of it, and how long since he shoved you. */
   private lodger = { x: SITS, since: 9 };
-  /** The last scene. Step 1 is the lodger's speech, and everything after that is joy. */
+  /** The last scene. Step 2 is keeping it together, and everything after that is joy. */
   private homecoming = { step: 0, t: 0 };
   /** When the tune at home began, so the dance can keep time with it. */
   private tuneAt = 0;
@@ -213,7 +222,6 @@ export class Game {
       this.out.play('flutter');
       for (let i = 0; i < 2; i++) this.dust.add({ x, y: y - 6, vx: Math.random() * 30 - 15, vy: 8, life: 1.6, kind: 'feather', colour: WHITE, drag: 0.6 });
     };
-    this.cast.findRoom = (text, beak) => this.findRoom(text, beak, BUBBLE.bark);
     this.cast.onKnock = () => this.out.play('knock');
     this.resize(384, 240);
     this.toTitle();
@@ -247,7 +255,7 @@ export class Game {
   }
   /** On the title and at the end, when the nest is the middle of the picture. */
   private get atHome(): boolean {
-    return this.mode === 'title' || this.mode === 'ending' || (this.mode === 'talk' && this.homecoming.step > 0);
+    return this.mode === 'title' || this.mode === 'ending';
   }
   private titleCamera(): number {
     if (style.short) return this.framing(this.nestY);
@@ -255,24 +263,20 @@ export class Game {
   }
   /** The page of dialogue on screen, in full. */
   get saying(): string | null {
-    return this.talk && !this.talk.over ? this.talk.text : null;
+    return this.talk?.page?.text ?? null;
   }
   /** How the player would press jump at the moment. */
   private get pressing(): Device | 'click' {
     return this.device === 'keys' && !this.focused ? 'click' : this.device;
   }
-  /** How to turn the owl's pages. By the time the other birds talk, the player knows. */
+  /** How to turn the owl's pages. By the time the others talk, the player knows. */
   get prompt(): string | null {
-    if (this.saying === null || this.talk!.who !== this.cast.owl) return null;
+    if (this.saying === null || this.sim.section > 0) return null;
     return script.turnPage(this.pressing);
   }
   private get egg(): Egg {
     return this.puppet ?? this.sim.egg;
   }
-  private get here(): Section {
-    return this.level.sections[Math.min(this.sim.section, 2)]!;
-  }
-
   private enter(mode: Mode): void {
     this.mode = mode;
     this.modeT = 0;
@@ -282,6 +286,7 @@ export class Game {
 
   private toTitle(): void {
     this.enter('title');
+    this.talk = null;
     this.pal = style.short ? 0 : 2;
     this.ring = null;
     this.lodger = { x: SITS, since: 9 };
@@ -365,7 +370,7 @@ export class Game {
     this.sim.limp = true;
     this.sim.egg.x = target.spawnX;
     this.sim.egg.stun = STUCK;
-    this.pal = this.save.section;
+    this.pal = this.at = this.save.section;
     this.anchor = target.floor;
     this.actor.reset();
     this.actor.act = { pose: stuck(0), face: 1 };
@@ -393,16 +398,13 @@ export class Game {
     }
     if (this.modeT < 1.5) return;
     this.out.tune(this.sim.section + 1);
-    const lines = this.save.met ? script.lines('The owl/Meeting again') : script.introLines(this.device);
-    if (this.sim.section === 0) this.speak(this.cast.owl, lines.map((text) => ({ text })), () => {
+    // The ledges have moved since last time, so it is back to the last floor. Whoever is there has already spoken.
+    if (this.sim.section > 0) return this.play();
+    this.speak(this.cast.owl, this.save.met ? script.lines('The owl/Meeting again') : script.introLines(this.device), () => {
       this.save.met = true;
       this.store();
       this.play();
     });
-    else {
-      this.play();
-      this.greet();
-    }
   }
 
   private play(): void {
@@ -412,20 +414,13 @@ export class Game {
     this.enter('play');
   }
 
-  private speak(who: Speaker, pages: { text: string; then?: () => void }[], done: () => void): void {
+  /** A conversation at the top of the screen. Lines with nothing but dots in them are the player's side of it. */
+  private speak(who: Speaker, lines: string[], done: () => void): void {
     this.enter('talk');
-    this.cast.barks.length = 0;
     this.actor.gaze = { x: who.x };
-    this.page = null;
-    this.talk = new Talk(who, pages, (v, ch) => this.out.chirp(v, ch), done);
-  }
-
-  private greet(): void {
-    const s = this.sim.section;
-    const who = [this.cast.owl, this.cast.mayor, this.cast.rooster][s]!;
-    const lines = script.againLines(s);
-    this.cast.say(lines[Math.floor(Math.random() * lines.length)]!, who.voice, () => Cast.beakOf(who));
-    this.out.chirp(who.voice, 'a');
+    const you: Speaker = { ...this.sim.egg, voice: VOICES.you, portrait: 'Interface/Portrait/Dunnock' };
+    const pages = lines.map((text) => (script.isYours(text) ? { who: you, yours: true, text } : { who, yours: false, text }));
+    this.talk = new Talk(pages, (v, ch) => this.out.chirp(v, ch), done);
   }
 
   private bloom(x: number, y: number, to: number): void {
@@ -433,40 +428,51 @@ export class Game {
     this.out.play('swell');
   }
 
+  /** Somewhere new: whoever is there has something to say about it, once. */
   private cheer(): void {
     if (this.modeT < 0.45) return;
-    const s = this.sim.section;
-    if (s === 0) {
-      const m = this.cast.mayor;
-      this.speak(m, script.lines('The mayor/Welcome').map((text) => ({ text })), () => this.nextSection());
-    } else if (s === 1) {
-      const r = this.cast.rooster;
-      const pages: { text: string; then?: () => void }[] = script.lines('The rooster/Before crowing').map((text) => ({ text }));
-      this.speak(r, pages, () => {
-        // Good morning.
-        this.talk = null;
-        this.cast.crowing = 1.5;
-        this.out.play('crow');
-        this.kickCamera(0.35);
-        this.bloom(r.x, r.y - 16, 2);
-        this.enter('cheer');
-        this.modeT = -99;
-        this.after = { at: this.t + 1.9, run: () => this.speak(r, script.lines('The rooster/After crowing').map((text) => ({ text })), () => this.nextSection()) };
-      });
-    }
+    if (this.sim.section === 1) return this.speak(this.cast.mayor, script.lines('The mayor/Welcome'), () => this.setOff());
+    const r = this.cast.rooster;
+    this.speak(r, script.lines('The rooster/Before crowing'), () => {
+      // Good morning.
+      this.talk = null;
+      this.cast.crowing = 1.5;
+      this.out.play('crow');
+      this.kickCamera(0.35);
+      this.bloom(r.x, r.y - 16, 2);
+      this.enter('cheer');
+      this.modeT = -99;
+      this.after = { at: this.t + 1.9, run: () => this.speak(r, script.lines('The rooster/After crowing'), () => this.setOff()) };
+    });
   }
 
   private after: { at: number; run: () => void } | null = null;
 
-  private nextSection(): void {
+  private setOff(): void {
     if (style.short) {
       this.talk = null;
       this.out.tune(4);
       return this.enter('done');
     }
-    this.sim.advance();
-    this.out.tune(this.sim.section + 1);
+    this.at = this.sim.section;
+    this.out.tune(this.at + 1);
+    this.areaAge = 0;
     this.play();
+  }
+
+  /** The climbs are one climb, so the colours and the music go by where the player is, up or down. */
+  private whereabouts(): void {
+    const { egg, section } = this.sim;
+    const { sections } = this.level;
+    let { at } = this;
+    while (at > 0 && egg.y > sections[at]!.floor + UNDER) at--;
+    // On the way back up it takes a landing, so that a jump that falls short does not flash.
+    while (at < section && egg.ground >= 0 && egg.y <= sections[at + 1]!.floor + 0.5) at++;
+    if (at === this.at) return;
+    this.at = at;
+    this.pal = at;
+    this.ring = null;
+    this.out.tune(at + 1);
   }
 
   /** What flies when there is something to be pleased about. In 8-bit it is feathers, because yellow is for lamps. */
@@ -486,9 +492,9 @@ export class Game {
     if (style.short) return this.out.save({ ...emptySave(), met: true });
     if (section === 0) this.bloom(e.x, e.y - 8, 1);
     if (section === 2) return this.startEnding();
-    // Bank it now: the player may leave before the bird has finished talking.
+    // Write it down now: the player may leave before the bird has finished talking.
     this.save.section = section + 1;
-    this.store();
+    this.keep();
   }
 
   // ------------------------------------------------------------------ home
@@ -518,23 +524,12 @@ export class Game {
     this.lodger.x = lerp(SITS, BUDGED, smoothstep(u));
     if (u < 1) return;
     if (this.homecoming.step === 0) {
-      this.homecoming.step = 1;
+      this.homecoming = { step: 2, t: 0 };
       this.out.play('land', 0.5);
       this.out.tune(4);
       this.tuneAt = this.t + 0.35;
-      const who: Speaker = { x: this.nestX + this.lodger.x + 27, y: this.nestY - 21, voice: VOICES.lodger };
-      const lines = script.lines('The lodger/Welcome home');
-      const at = this.modeT;
-      this.speak(who, lines.map((text) => ({ text })), () => {
-        this.talk = null;
-        this.mode = 'ending';
-        this.modeT = at;
-        this.homecoming = { step: 2, t: 0 };
-      });
-      return;
     }
     const h = this.homecoming;
-    if (h.step < 2) return;
     const was = h.t;
     h.t += DT;
     const passed = (s: number): boolean => was < s && h.t >= s;
@@ -567,8 +562,8 @@ export class Game {
     if (passed(CHEER_AT + 0.55)) this.out.play('home');
     if (h.step === 3 && joy > 1.25) {
       h.step = 4;
-      const { time, falls, best } = this.save;
-      this.finale = new Finale({ seconds: time, falls, parts: partsOf(this.save) }, best, this.out.board ?? null, () => this.out.play('page'), () => {
+      const { time, falls, jumps, best } = this.save;
+      this.finale = new Finale({ seconds: time, falls, jumps }, best, this.out.board ?? null, () => this.out.play('page'), () => {
         this.save = this.out.load();
         this.toTitle();
       });
@@ -618,17 +613,15 @@ export class Game {
     const before = { y: e.y };
     const clockWas = this.sim.clock;
     const running = this.sim.running;
-    const part = this.save.parts[this.sim.section];
     this.sim.step(forSim);
     if (running) {
       const spent = Math.max(0, this.sim.clock - clockWas);
       this.save.time += spent;
-      if (part) part.seconds += spent;
       this.unkept += DT;
     }
     const events = this.sim.events.splice(0);
     // Kicking off a wall is a jump too, as far as whoever pressed the button is concerned.
-    if (part && this.mode === 'play') part.jumps += events.filter((ev) => ev.kind === 'jump' || ev.kind === 'kick').length;
+    if (this.save.jumps !== null && this.mode === 'play') this.save.jumps += events.filter((ev) => ev.kind === 'jump' || ev.kind === 'kick').length;
     for (const ev of events) this.react(ev, before);
 
     switch (this.mode) {
@@ -658,15 +651,15 @@ export class Game {
         this.ring = null;
       }
     }
-    const at = this.sim.section;
-    if (at > 0 || this.mode === 'cheer') for (let i = 0; i < 2; i++) if (at > i || (at === i && this.mode !== 'play' && this.mode !== 'title' && this.mode !== 'plunge' && this.mode !== 'wake' && this.sim.limp)) this.flag[i] = Math.min(1, this.flag[i]! + DT * 1.6);
+    if (this.mode === 'play') this.whereabouts();
+    for (let i = 0; i < 2; i++) if (this.sim.section > i) this.flag[i] = Math.min(1, this.flag[i]! + DT * 1.6);
 
     const scripted = this.puppet !== null && this.mode !== 'plunge';
     this.actor.update(this.egg, DT, scripted);
     this.areaAge += DT;
     this.ambience();
     this.warnings();
-    this.cast.update(DT, this.t, this.egg.x, this.egg.y, this.mode === 'play' && this.sim.egg.ground >= 0);
+    this.cast.update(DT, this.t, this.egg.x, this.egg.y);
     this.dust.update(DT);
     this.moveCamera();
   }
@@ -679,7 +672,7 @@ export class Game {
       case 'jump':
         this.out.play('jump');
         this.puff(ev.x, ev.y, 4);
-        if (this.sim.running && this.sim.clock <= DT * 2) this.areaAge = 0;
+        if (this.sim.clock <= DT * 2) this.areaAge = 0;
         break;
       case 'kick':
         this.out.play('kick');
@@ -852,7 +845,7 @@ export class Game {
       this.camY.vel = 0;
       return;
     }
-    if (this.mode === 'ending' || (this.mode === 'talk' && this.homecoming.step > 0)) {
+    if (this.mode === 'ending') {
       // Leave room above the nest for the score.
       smoothDamp(this.camY, this.nestY - (this.homecoming.step > 2 ? Math.max(h * 0.62, Math.min(h - 30, 210)) : h * 0.62), 0.7, DT);
       return;
@@ -871,55 +864,6 @@ export class Game {
     const { h } = this.view;
     // Never look far below the forest floor, except to keep it clear of on-screen buttons.
     return Math.min(y - h * 0.6 + ahead, this.level.sections[0]!.floor + (this.thumbs ? 64 : 38) - h);
-  }
-
-  // ------------------------------------------------------------------ speech bubbles
-
-  /** What a bubble should not cover: whatever can be stood on, kicked or hurt by, and whoever is about. */
-  inTheWay(view: { x: number; y: number; w: number; h: number }): Patch[] {
-    const { level } = this;
-    const e = this.egg;
-    const out: Patch[] = [];
-    /** From `top` to `bottom`. The nearer it is to being the next jump, the more it matters. */
-    const add = (x: number, top: number, w: number, bottom: number, matters = bottom > e.y - 90 && top < e.y + 30 ? 2 : 1): void => {
-      if (top < view.y + view.h && bottom > view.y) out.push({ x, y: top, w, h: bottom - top, matters });
-    };
-    for (const p of level.plats) {
-      if (p.look === 'floor' || p.look === 'edge') continue;
-      let [x0, x1, y0, y1] = [p.x, p.x + p.w, p.y, p.y + (p.solid ? p.h : 8 + p.sag)];
-      const { path } = p;
-      if (path?.kind === 'sway') [x0, x1, y0, y1] = [x0 - path.ax, x1 + path.ax, y0 - path.ay, y1 + path.ay];
-      else if (path?.kind === 'loop') [x0, x1, y0] = [path.x0, path.x1, y0 - path.climb];
-      else if (path?.kind === 'lift') y0 -= path.rise;
-      else if (path?.kind === 'fall') y1 += path.drop;
-      // And room for somebody to be seen standing on it.
-      add(x0, y0 - 16, x1 - x0, y1);
-    }
-    for (const q of level.hazards) add(q.x, q.y, q.w, q.y + q.h + q.drop);
-    for (const u of level.updrafts) add(u.x0, u.y0, u.x1 - u.x0, u.y1);
-    const picture = (id: SpriteId, x: number, y: number): void => add(x - art(id).w / 2, y - art(id).h, art(id).w, y);
-    for (const d of level.decor) if (d.art.includes('/Signpost/')) picture(d.art as SpriteId, d.x, d.y);
-    picture(NAME_BOARD.art, NAME_BOARD.x, level.sections[1]!.floor - NAME_BOARD.up);
-    // Drawn a good deal smaller in 8-bit.
-    const [wide, tall] = style.bits === 8 ? [16, 18] : [24, 28];
-    add(e.x - wide / 2, e.y - tall, wide, e.y, 8);
-    // At home there is the lodger, with somebody on his head.
-    if (this.homecoming.step > 0) add(this.nestX + this.lodger.x - 32, this.nestY - 44, 64, this.nestY + 10, 8);
-    return out;
-  }
-
-  /** What the camera is about to settle on, which is what will be on the screen for most of the time a bubble is up. */
-  get ahead(): { x: number; y: number; w: number; h: number } {
-    return { x: this.wantX(), y: this.framing(this.anchor), ...this.view };
-  }
-
-  /** Where a bubble for somebody with their beak at `beak` should go, in the world. */
-  private findRoom(text: string, beak: { x: number; y: number }, width: number): Spot {
-    const view = this.ahead;
-    const { w, h } = view;
-    const over: Patch[] = [{ x: view.x + w - 90, y: view.y, w: 90, h: 32, matters: 4 }];
-    if (this.prompt || this.thumbs) over.push({ x: view.x, y: view.y + h - (this.thumbs ? 64 : 29), w, h: 64, matters: 4 });
-    return findSpot(text, Math.min(width, w - 34), beak, view, [...over, ...this.inTheWay(view)]);
   }
 
   private snap(): void {
@@ -977,7 +921,7 @@ export class Game {
     for (const q of near) if (q.look !== 'spark') drawHazard(world, this.level, q, this.sim.t);
     for (const k of this.level.socks) if (k.y < seenBottom && k.y > seenTop) drawSock(world, k, this.level.winds, this.sim.t);
     this.drawFlags(world);
-    this.cast.draw(world, this.t, iy, iy + h, this.talk?.who ?? null, this.talk?.talking ?? false);
+    this.cast.draw(world, this.t, iy, iy + h, this.talk?.page?.who ?? null, this.talk?.talking ?? false);
     drawDust(world, this.dust, false);
     if (!style.short) {
       this.drawMattress(world);
@@ -1022,8 +966,9 @@ export class Game {
 
     L.hud.clear();
     L.hud.at(0, 0);
-    this.drawHud(L.hud, cx, cy);
-    drawCornerButtons(L.hud, this.view.w, this.mode === 'play', this.paused, this.muted);
+    this.drawHud(L.hud);
+    // The box goes where the buttons are. Whoever taps there means to turn the page.
+    if (this.saying === null) drawCornerButtons(L.hud, this.view.w, this.mode === 'play', this.paused, this.muted);
     layers.push({ s: L.hud, x: 0, y: 0 });
     return { layers, tint: this.tint(cx, cy) };
   }
@@ -1086,9 +1031,8 @@ export class Game {
     }
     const noticed = this.finale !== null;
     stand(s, 'The sky/Lamp/Standing', x + LAMP, y + 3, noticed ? { solid: BLUE } : {});
-    const speaking = this.homecoming.step === 1 && this.talk !== null;
-    const open = !speaking && !noticed && idle(this.t) === 'Idle 2';
-    const pose = lodger.since < 0.6 ? 'Heaving' : speaking ? (this.talk!.talking && flicker(this.t) ? 'Talking' : 'Idle 1') : noticed ? 'Idle 1' : idle(this.t);
+    const open = !noticed && idle(this.t) === 'Idle 2';
+    const pose = lodger.since < 0.6 ? 'Heaving' : noticed ? 'Idle 1' : idle(this.t);
     stand(s, `Birds/Lodger/${pose}`, x + lodger.x, y + 10);
     // Up on his head, until the card comes up. Then down to you.
     const u = noticed ? clamp(this.noticedFor / 0.5, 0, 1) : 0;
@@ -1097,32 +1041,20 @@ export class Game {
     stand(s, `Birds/Parent/${feeding ? 'Feeding' : idle(this.t, noticed ? 0 : 2)}`, at.x, at.y, { flip: noticed });
   }
 
-  private drawHud(s: Surface, cx: number, cy: number): void {
+  private drawHud(s: Surface): void {
     const { w, h } = this.view;
     if (this.mode === 'title') return this.drawTitle(s);
-    const climbing = this.mode === 'play' || (this.mode === 'talk' && this.homecoming.step === 0) || this.mode === 'cheer';
+    const climbing = this.mode === 'play' || this.mode === 'talk' || this.mode === 'cheer';
     if (climbing) {
-      drawRail(s, w, h, this.level, this.egg.y, this.sim.section);
-      if (this.mode === 'play') drawAreaName(s, w, h, this.sim.section, this.areaAge);
+      drawRail(s, w, h, this.level, this.egg.y);
+      if (this.mode === 'play') drawAreaName(s, w, h, this.at, this.areaAge);
     }
-    for (const b of this.cast.barks) {
-      const at = b.at();
-      const pop = clamp(b.age / 0.12, 0, 1) * clamp((b.life - b.age) / 0.1, 0, 1);
-      if (pop > 0.1) bubble(s, b.text, 999, at.x - cx, at.y - cy, w, h, pop, false, Math.min(BUBBLE.bark, w - 34), { ...b.spot, x: b.spot.x - cx, y: b.spot.y - cy });
-    }
-    if (this.talk) {
-      const who = this.talk.who;
-      const tip = who.voice === VOICES.lodger ? { x: who.x, y: who.y } : Cast.beakOf(who);
-      const text = this.saying;
-      if (text && this.page?.text !== text) this.page = { text, spot: this.findRoom(text, tip, BUBBLE.talk) };
-      const at = this.page?.spot;
-      this.talk.draw(s, tip.x - cx, tip.y - cy, w, h, this.t, at && { ...at, x: at.x - cx, y: at.y - cy });
-      if (this.prompt) drawPrompt(s, w, h, this.prompt, this.thumbs !== null);
-    }
+    this.talk?.draw(s, w, this.t);
+    if (this.prompt) drawPrompt(s, w, h, this.prompt, this.thumbs !== null);
     this.finale?.draw(s, w, this.nestY - this.camY.pos - 52, this.device, this.t);
-    if (this.mode === 'done') drawCurtain(s, w, h, this.device, { seconds: this.save.time, falls: this.save.falls, jumps: this.save.parts[0]?.jumps ?? 0 }, this.t);
+    if (this.mode === 'done') drawCurtain(s, w, h, this.device, { seconds: this.save.time, falls: this.save.falls, jumps: this.save.jumps ?? 0 }, this.t);
     if (this.thumbs && climbing) drawThumbs(s, w, h, this.thumbs);
-    this.drawToast(s);
+    if (this.saying === null) this.drawToast(s);
     if (this.paused) drawPause(s, w, h, this.device);
   }
 
@@ -1144,7 +1076,7 @@ export class Game {
     const logo = art('Interface/Title/Logo');
     const bob = style.short && style.bits !== 8 ? Math.round(Math.sin(this.t * 1.6) * 1.5) : 0;
     s.blit(logo, w / 2 - logo.w / 2, this.logoY() + bob);
-    drawStart(s, w, h, this.pressing, this.underway ? this.save.section : null, this.save.best, this.t);
+    drawStart(s, w, h, this.pressing, this.underway ? this.reached : null, this.save.best, this.t);
     this.drawToast(s);
   }
 
@@ -1167,6 +1099,10 @@ export class Game {
   private get resumable(): boolean {
     return this.save.climb?.level === this.levelId;
   }
+  /** Which climb there is to carry on from, which is a lower one than they have been to if they have fallen. */
+  private get reached(): number {
+    return this.resumable ? Math.min(this.save.section, this.zone(this.save.climb!.sim.egg.y - 1)) : this.save.section;
+  }
 
   /** Write everything down, keeping any better time another tab has set since. */
   private store(climb: Climb | null = null): void {
@@ -1182,23 +1118,27 @@ export class Game {
 
   /** What to hand to `thaw`, or null when nobody is climbing. */
   snapshot(): Save | null {
-    if (this.mode !== 'play') return null;
-    return { ...this.save, climb: this.sim.running ? { level: this.levelId, sim: storable(this.sim.save()) } : null };
+    const { mode, sim } = this;
+    // Somebody who leaves while they are being spoken to has already arrived, and comes back to play.
+    if (mode !== 'play' && !(sim.running && (mode === 'talk' || mode === 'cheer'))) return null;
+    return { ...this.save, climb: sim.running ? { level: this.levelId, sim: storable({ ...sim.save(), limp: false }) } : null };
   }
   /** Carry on from a snapshot, paused until the player is ready. */
   thaw(s: Save): void {
-    this.save = { ...emptySave(), ...s };
+    this.save = readSave(s);
     if (this.resumable) this.sim.load(this.save.climb!.sim);
     else this.sim.respawn(this.save.section);
     this.save.climb = null;
     const { y } = this.sim.egg;
     this.puppet = null;
     this.actor.reset();
-    this.pal = this.save.section;
+    this.at = this.save.section;
+    while (this.at > 0 && y > this.level.sections[this.at]!.floor + UNDER) this.at--;
+    this.pal = this.at;
     this.flag = [this.save.section > 0 ? 1 : 0, this.save.section > 1 ? 1 : 0];
     this.camY = { pos: this.framing(y), vel: 0 };
     this.camX = { pos: this.wantX(), vel: 0 };
-    this.out.tune(this.save.section + 1);
+    this.out.tune(this.at + 1);
     this.snap();
     this.play();
     this.paused = true;
@@ -1212,17 +1152,5 @@ export class Game {
     this.camX = { pos: this.wantX(), vel: 0 };
     this.snap();
     this.paused = false;
-  }
-
-  /** Give up on this attempt and go back to the last checkpoint. */
-  retry(): void {
-    if (this.mode !== 'play') return;
-    this.sim.respawn(this.sim.section);
-    this.actor.reset();
-    this.anchor = this.here.floor;
-    this.camY = { pos: this.framing(this.here.floor), vel: 0 };
-    this.snap();
-    this.paused = false;
-    this.keep();
   }
 }

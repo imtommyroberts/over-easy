@@ -34,8 +34,8 @@ export const climbName = (section: number): string => say(`The names of the clim
 
 export const introLines = (device: Device): string[] => lines('The owl/First meeting', { 'how to play': say(`The owl/How to play/${WITH[device]}`) });
 
-/** Said at a checkpoint to somebody who has come back to the game there. */
-export const againLines = (section: number): string[] => lines(section === 1 ? 'The mayor/Welcome back' : 'The rooster/Welcome back');
+/** A line with nothing in it but dots is the player's, whoever the rest of them belong to. */
+export const isYours = (line: string): boolean => /^[.\s]+$/.test(line);
 
 /** "2 falls". */
 export const count = (number: number): string => say(`Adding your name/Falls/${number === 1 ? 'One' : 'None or several'}`, { number });

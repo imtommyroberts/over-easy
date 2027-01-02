@@ -9,7 +9,7 @@
  * climbing noticeably faster or slower, and everybody starts again on a fresh leaderboard. The editor does
  * this by itself when asked to.
  */
-export const COURSE = 6;
+export const COURSE = 7;
 
 export const LAYOUT = {
   /**
@@ -20,7 +20,6 @@ export const LAYOUT = {
    */
   woods: `
 # STEP ONE, from about 100 to 600: branches that bend. The tip sinks while you stand on it.
-log x=206 h=14 w=42 tall=14
 stump x=278 h=34 w=42 tall=34
 branch x=196 h=70 w=38 side=l
 branch x=286 h=106 w=34 side=r
@@ -31,7 +30,7 @@ sapling x=278 h=246 w=42 side=r sag=22
 sapling x=196 h=278 w=36 side=l sag=24
 branch x=290 h=312 w=30 side=r
 branch x=196 h=350 w=30 side=l
-shelf x=152 h=388 w=14 seed=8
+peg x=152 h=388 w=14
 # Over to the left, with nothing under you but the ground.
 branch x=86 h=424 w=38 side=r
 sapling x=0 h=460 w=36 side=l sag=24
@@ -49,7 +48,7 @@ sapling x=86 h=710 w=38 side=r sag=18
 branch x=0 h=732 w=44 side=l
 bramble x=35 h=732 w=9 dir=1 seed=11
 twig x=80 h=772 w=44 side=r
-shelf x=152 h=812 w=14 seed=15
+peg x=152 h=812 w=14
 branch x=196 h=848 w=40 side=l
 bramble x=196 h=848 w=12 dir=1 seed=1
 branch x=286 h=886 w=34 side=r
@@ -58,7 +57,7 @@ branch x=276 h=944 w=44 side=r
 bramble x=276 h=944 w=9 dir=-1 seed=2
 sapling x=196 h=984 w=44 side=l sag=24
 # The hollow has no floor. In at the bottom, kick up, out on the left, and in again higher up.
-shelf x=146 h=1016 w=16 seed=20
+peg x=146 h=1016 w=16
 limb x=182 h=1182 w=14 tall=142 side=r
 limb x=124 h=1152 w=14 tall=132 side=l
 
@@ -68,7 +67,7 @@ branch x=0 h=1196 w=44 side=l
 bramble x=35 h=1196 w=9 dir=1 seed=12
 acorn x=18 h=1328 drop=132 period=2.4 phase=0 seed=9
 sapling x=80 h=1234 w=44 side=r sag=20
-shelf x=146 h=1262 w=16 seed=42
+peg x=146 h=1262 w=16
 limb x=124 h=1430 w=14 tall=138 side=l
 limb x=182 h=1396 w=14 tall=126 side=r
 # All three at once, from here to the leaves.
@@ -88,27 +87,22 @@ branch x=280 h=1686 w=40 side=r
 sapling x=196 h=1724 w=34 side=l sag=22
 acorn x=216 h=1862 drop=138 period=2.4 phase=0.1 seed=13
 
-# The canopy, straight up the face of the trunk. Under this is the hollow, and under the hollow is the ground.
-shelf x=174 h=1760 w=14 seed=52
-shelf x=130 h=1796 w=14 seed=53
+# Straight up the face of the trunk. Under this is the hollow, and under the hollow is the ground.
+peg x=174 h=1760 w=14
+peg x=130 h=1796 w=14
 acorn x=137 h=1946 drop=150 period=2.4 phase=0.6 seed=14
 sapling x=86 h=1832 w=38 side=r sag=26
-shelf x=150 h=1870 w=14 seed=54
+peg x=150 h=1870 w=14
 sapling x=196 h=1904 w=42 side=l sag=18
 branch x=276 h=1926 w=44 side=r
 bramble x=276 h=1926 w=9 dir=-1 seed=7
 branch x=196 h=1966 w=38 side=l
-shelf x=150 h=2002 w=14 seed=55
+peg x=150 h=2002 w=14
 acorn x=157 h=2134 drop=132 period=2.4 phase=0.3 seed=4
 branch x=88 h=2038 w=36 side=r
 bramble x=88 h=2038 w=16 dir=1 seed=8
-shelf x=150 h=2074 w=14 seed=56
+peg x=150 h=2074 w=14
 sapling x=196 h=2104 w=34 side=l sag=22
-
-# A sign where each step begins.
-decor x=298 h=106 art="The tree/Signpost/Watch out" face=1 layer=back
-decor x=14 h=596 art="The tree/Signpost/Watch out" face=1 layer=back
-decor x=94 h=1168 art="The tree/Signpost/Watch out" face=1 layer=back
 
 # Scenery in the other layers: the backdrop and mid ground behind, the foreground in front.
 decor x=-10 h=-22 art="The woods/Fern/Large" face=1 layer=foreground
@@ -123,8 +117,8 @@ decor x=351 h=1777 art="The tree/Leafy bough/Overhanging" face=-1 layer=foregrou
 `,
 
   /**
-   * Upper Perching, which is built on the same tree. The trunk has front doors in it, and everything else
-   * is fixed to the trunk or to the houses at the edges. Nobody here needs stairs, so there are none. Three
+   * Upper Perching, which is built on the same tree. Everything in it is fixed to the trunk or
+   * to the houses at the edges. Nobody here needs stairs, so there are none. Three
    * steps, each on top of what came before: washing lines that run on pulleys, then shutters that open and
    * close, then cuckoos behind little doors. The last 40% needs all three.
    */
@@ -138,7 +132,7 @@ sill x=292 h=182 w=28 side=r seed=70
 washing x=196 h=216 w=60 sag=8 run=50 seed=69
 balcony x=288 h=252 w=32 side=r
 wire x=196 h=288 w=60 sag=7 run=-52
-# Round the trunk, to the other side. There is nothing here to catch you but the square.
+# Round the trunk, to the other side. There is nothing here to catch you but the square, and that has an end.
 sill x=144 h=324 w=20 side=l seed=72
 balcony x=84 h=360 w=40 side=r
 washing x=0 h=396 w=60 sag=8 run=54 seed=73
@@ -163,7 +157,7 @@ sign x=236 h=1018 w=20 seed=91
 sill x=168 h=1052 w=20 side=l seed=79
 wire x=60 h=1088 w=64 sag=7 run=-56
 shutter x=0 h=1122 w=32 side=l open=2.2 period=3.6 phase=0.6
-roof x=66 h=1156 w=24 seed=99
+lamp x=66 h=1156 w=24
 shutter x=0 h=1190 w=30 side=l open=2.1 period=3.5 phase=0.1
 washing x=64 h=1226 w=60 sag=8 run=-62 seed=80
 
@@ -188,7 +182,7 @@ sill x=150 h=1620 w=16 side=l seed=85
 balcony x=88 h=1656 w=36 side=r
 cuckoo x=124 h=1656 side=r period=2.6 phase=0.6
 shutter x=0 h=1690 w=36 side=l open=2 period=3.4 phase=0
-roof x=72 h=1726 w=22 seed=101
+lamp x=72 h=1726 w=22
 shutter x=0 h=1760 w=32 side=l open=2 period=3.4 phase=0.5
 cuckoo x=0 h=1760 side=l period=3.4 phase=0
 wire x=62 h=1796 w=62 sag=7 run=-64
@@ -209,21 +203,16 @@ shutter x=196 h=2116 w=26 side=l open=2 period=3.4 phase=0
 shutter x=292 h=2194 w=28 side=r open=2 period=3.4 phase=0.4
 wire x=196 h=2230 w=62 sag=7 run=60
 sill x=296 h=2264 w=24 side=r seed=89
-roof x=236 h=2300 w=20 seed=103
+lamp x=236 h=2300 w=20
 sill x=172 h=2334 w=18 side=l seed=90
 shutter x=92 h=2368 w=32 side=r open=2 period=3.4 phase=0.5
 
-# Who lives here, and what they say.
-bird x=200 h=16 face=-1 hat=chef say="Please don't bounce on my awning. I've only just ironed it."
-bird x=308 h=252 face=-1 hat=cap say="Some of that washing is mine, so please wipe your feet."
-bird x=308 h=780 face=-1 hat=cap say="My lunch went up in that bucket an hour ago."
-bird x=78 h=1156 face=1 hat=bonnet say="If they look up, tell them I'm the chimney."
-bird x=308 h=2264 face=-1 hat=bonnet say="Could you keep your voice down? I've told everybody I'm out."
-
-# A sign where each step begins.
-decor x=304 h=112 art="The tree/Signpost/Watch out" face=1 layer=back
-decor x=100 h=676 art="The tree/Signpost/Watch out" face=1 layer=back
-decor x=14 h=1262 art="The tree/Signpost/Watch out" face=1 layer=back
+# Who lives here.
+bird x=200 h=16 face=-1 hat=chef
+bird x=308 h=252 face=-1 hat=cap
+bird x=308 h=780 face=-1 hat=cap
+bird x=78 h=1156 face=1 hat=bonnet
+bird x=308 h=2264 face=-1 hat=bonnet
 
 # Scenery in the other layers: the backdrop and mid ground behind, the foreground in front.
 decor x=344 h=288 art="The tree/Leafy bough/Overhanging" face=-1 layer=foreground
@@ -241,7 +230,7 @@ decor x=-24 h=2064 art="The tree/Leafy bough/Overhanging" face=1 layer=foregroun
    * feathers. The last 40% needs all three.
    */
   sky: `
-# STEP ONE, from the rooster to about 600: warm air. Jump in and it carries you up; steer out at the top.
+# STEP ONE, from the weathercock to about 600: warm air. Jump in and it carries you up; steer out at the top.
 cloud x=232 h=32 w=36
 updraft x=278 h=20 w=36 tall=106
 cloud x=232 h=116 w=22
@@ -322,13 +311,8 @@ cloud x=292 h=2220 w=18
 cloud x=257 h=2250 w=14
 cloud x=222 h=2280 w=14
 
-# Who lives here, and what they say.
-bird x=22 h=2150 face=1 hat=none say="Your nest is just up there. I think you left a light on."
-
-# A sign where each step begins.
-decor x=258 h=32 art="The tree/Signpost/Watch out" face=1 layer=back
-decor x=140 h=630 art="The tree/Signpost/Watch out" face=1 layer=back
-decor x=100 h=1230 art="The tree/Signpost/Watch out" face=1 layer=back
+# Who lives here.
+bird x=22 h=2150 face=1 hat=none
 
 # Socks that got away from the washing lines below. There should always be one in sight where it is windy.
 sock x=22 h=700

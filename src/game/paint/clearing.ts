@@ -3,7 +3,7 @@ import type { Surface } from '../../engine/surface.ts';
 import { art, column, row, stand, taper } from '../art/art.ts';
 import { style } from '../art/style.ts';
 import type { Level } from '../level/types.ts';
-import { trunkAt } from './tree.ts';
+import { paintDeck, trunkAt } from './tree.ts';
 import { paintForestEdges } from './understory.ts';
 
 /** How much there is to see above the canopy. */
@@ -16,9 +16,7 @@ export function paintClearing(s: Surface, level: Level, margin: number, field: n
   const edge = { ...next!, floor: y, top: y - OVER };
   taper(s, 'The tree/Trunk/Bark', edge.top, y, (at) => trunkAt(level, at));
   paintForestEdges(s, edge, margin, field);
-  stand(s, 'The tree/Front door/Shut', field / 2 + 19, y);
-  const deck = 'The town/Boardwalk/Repeats sideways';
-  row(s, deck, -margin, field + margin, y + art(deck).h);
+  paintDeck(s, level, next!);
 }
 
 /** A moon, and a few stars around it. */

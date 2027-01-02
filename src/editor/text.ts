@@ -1,5 +1,4 @@
 /** The text editor's page: everything a player can read, beside a picture of where they read it. */
-import { CLIMBS } from '../game/level/index.ts';
 import { coloursOf } from '../game/palettes.ts';
 import { el, paint } from './paper.ts';
 import { button, Publisher } from './publish.ts';
@@ -10,8 +9,6 @@ import type { Entry } from './textstore.ts';
 
 const store = new TextStore();
 const page = document.querySelector<HTMLElement>('#page')!;
-/** Whose place each climb's own birds come after. */
-const AFTER = ['The owl', 'The mayor', 'The rooster'];
 
 const desk = new Publisher(store, {
   things: (n) => `${n} changed text${n === 1 ? '' : 's'}`,
@@ -48,7 +45,7 @@ class View {
     this.entry = entry;
     this.n = n;
     const text = store.text(entry.id);
-    const shot = picture(entry.id, text, n, entry.bird);
+    const shot = picture(entry.id, n);
     this.root.replaceChildren(shot ? this.canvas : el('p', { class: 'note' }, 'This is not part of the picture.'));
     if (!shot) return;
     paint(this.canvas, shot.picture, { name: '', colours: coloursOf(shot.climb) });
@@ -72,7 +69,7 @@ function fit(all: readonly HTMLTextAreaElement[]): void {
   all.forEach((t, i) => (t.style.height = `${tall[i]! + 2}px`));
 }
 
-const heading = (e: Entry): string => (e.bird ? `At height ${e.bird.height}${e.bird.hat === 'none' ? '' : `, in a ${e.bird.hat === 'chef' ? 'chef\u2019s hat' : e.bird.hat}`}` : e.id.split('/').slice(2).join(', '));
+const heading = (e: Entry): string => e.id.split('/').slice(2).join(', ');
 
 /** The boxes to type in for one text. It is made again whenever it gains or loses a line. */
 function writing(entry: Entry, view: View, note: boolean): HTMLElement {
@@ -97,7 +94,6 @@ function writing(entry: Entry, view: View, note: boolean): HTMLElement {
     const tag = edited ? 'Edited' : store.waiting.has(id) ? 'In pull request' : '';
     label.replaceChildren(...[
       heading(entry) && el('span', {}, heading(entry)), tag && el('span', { class: 'tag' }, tag),
-      entry.bird && el('a', { href: `../levels/#${CLIMBS[entry.bird.climb]!.key}@${entry.bird.height}` }, 'Show in the level'),
     ].filter((x): x is HTMLElement => !!x));
     const faults = store.faults(id);
     rows.forEach((r, n) => {
@@ -240,20 +236,10 @@ function goTo(id: string): void {
 /** Everything in the order a player comes across it. */
 function places(): Map<string, Entry[]> {
   const out = new Map<string, Entry[]>();
-  const birds = store.entries.filter((e) => e.bird).sort((a, b) => a.bird!.height - b.bird!.height);
-  const add = (e: Entry): void => {
+  for (const e of store.entries) {
     const place = e.id.split('/')[0]!;
     out.set(place, [...(out.get(place) ?? []), e]);
-  };
-  const words = store.entries.filter((e) => !e.bird);
-  words.forEach((e, i) => {
-    add(e);
-    const place = e.id.split('/')[0]!;
-    if (words[i + 1]?.id.startsWith(`${place}/`)) return;
-    const climb = AFTER.indexOf(place);
-    for (const b of birds.filter((x) => x.bird!.climb === climb)) add(b);
-  });
-  for (const b of birds) if (!out.get(b.id.split('/')[0]!)?.includes(b)) add(b);
+  }
   return out;
 }
 
@@ -272,18 +258,15 @@ function show(): void {
     views.push(view);
     const groups = new Map<string, Entry[]>();
     for (const e of entries) {
-      const name = e.bird ? '' : e.id.split('/')[1]!;
+      const name = e.id.split('/')[1]!;
       groups.set(name, [...(groups.get(name) ?? []), e]);
     }
     const words = el('div', { class: 'words' }, ...[...groups].flatMap(([name, all]) => {
-      // Each bird is a thing of its own; the ways of saying one thing belong together.
-      if (!name) return all.map((e) => el('div', { class: 'group-of' }, writing(e, view, true)));
       return [el('div', { class: 'group-of' }, el('h3', {}, name), all[0]!.note && el('p', { class: 'note' }, all[0]!.note),
         el('div', { class: all.length > 1 && all.every((e) => e.text.length < 30) ? 'short' : '' }, ...all.map((e, i) => writing(e, view, i > 0))))];
     }));
     view.look();
-    const climb = entries[0]!.bird?.climb;
-    const section = el('section', { class: climb === undefined ? 'place' : 'place birds' }, el('h2', {}, climb === undefined ? place : `${place}: birds along the way`), words, view.root);
+    const section = el('section', { class: 'place' }, el('h2', {}, place), words, view.root);
     jumps.append(button(place, () => section.scrollIntoView({ behavior: 'smooth' }), 'link'));
     return section;
   });

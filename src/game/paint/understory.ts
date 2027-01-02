@@ -1,6 +1,6 @@
 import { Rng } from '../../engine/math.ts';
 import type { Surface } from '../../engine/surface.ts';
-import { art, column, fill, ledge, row, slab, stand } from '../art/art.ts';
+import { art, column, fill, row, slab, stand } from '../art/art.ts';
 import type { RepeatId } from '../art/art.ts';
 import { style } from '../art/style.ts';
 import type { Plat, Section } from '../level/types.ts';
@@ -23,12 +23,6 @@ export function paintForestFloor(s: Surface, front: Surface, sec: Section, margi
   slab(s, 'The tree/Limb/Bark', 99, y - 10, 26, 11);
 }
 
-/** The leafy ceiling that is also the floor of the town. */
-export function paintCanopy(s: Surface, sec: Section, margin: number, field: number): void {
-  const id = 'The woods/Canopy/Repeats sideways';
-  row(s, id, -margin, field + margin, sec.top + 8 + art(id).h);
-}
-
 /** Distant trunks, drawn into the slow parallax layers. */
 export function paintFarForest(far: Surface, near: Surface, y0f: number, y1f: number, y0n: number, y1n: number, ground: number): void {
   const rng = new Rng(3);
@@ -45,7 +39,6 @@ export function paintFarForest(far: Surface, near: Surface, y0f: number, y1f: nu
 export function paintForestPieces(s: Surface, plats: readonly Plat[]): void {
   for (const p of plats) {
     if (p.look === 'nestbox') slab(s, 'The town/Crate/Wooden', p.x, p.y, p.w, 20);
-    else if (p.look === 'log') ledge(s, 'The woods/Log/Fallen', p.x, p.y, p.w);
     else if (p.look === 'stump' && style.bits === 8) stand(s, 'The woods/Chest of drawers/Emptied', p.x + p.w / 2, p.y + p.h);
     else if (p.look === 'stump') slab(s, 'The tree/Limb/Bark', p.x, p.y, p.w, p.h);
   }

@@ -94,7 +94,7 @@ const sway = (n: Record<string, number>) => ({ kind: 'sway', ax: n.ax!, ay: n.ay
 
 add(-1, 'Ledges', 'branch', 'Branch', [X, H, W(52), SIDE], (b, n, s) => b.ledge('branch', n.x!, n.h!, n.w!, side(s)), strip(14, 6));
 add(-1, 'Ledges', 'limb', 'Thick limb', [X, H, W(24, 10, 100), number('tall', 'Tall', 100, 20, 500), SIDE], (b, n, s) => b.block('limb', n.x!, n.h!, n.w!, n.tall!, side(s)), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
-add(-1, 'Ledges', 'shelf', 'Bracket fungus', [X, H, W(26), SEED], (b, n) => (b.ledge('shelf', n.x!, n.h!, n.w!).seed = n.seed!), strip(16));
+add(-1, 'Ledges', 'peg', 'Small plank', [X, H, W(16, 8)], (b, n) => b.ledge('peg', n.x!, n.h!, n.w!), strip(6, 4));
 add(-1, 'Ledges', 'sapling', 'Bending branch', [X, H, W(48), SIDE, number('sag', 'Bends by', 18, 0, 40)], (b, n, s) => b.bendy('sapling', n.x!, n.h!, n.w!, side(s), n.sag!), strip(12));
 add(-1, 'Ledges', 'twig', 'Crumbling twig', [X, H, W(34), SIDE], (b, n, s) => b.crumbly('twig', n.x!, n.h!, n.w!, side(s)), strip(10));
 add(-1, 'Ledges', 'cap', 'Small bouncy awning', [X, H, W(26, 18, 60), RISE(92)], (b, n) => b.bouncy('cap', n.x!, n.h!, n.w!, n.rise!), strip(12), { foot: (n) => n.h! - 11, firm: false });
@@ -106,17 +106,14 @@ add(-1, 'Dangers', 'acorn', 'Jay with acorns', [X, H, number('drop', 'Acorns fal
 // ---------------------------------------------------------------- the woods
 
 add(0, 'Ledges', 'nestbox', 'Small box', [X, H, W(24, 18, 40)], (b, n) => b.ledge('nestbox', n.x!, n.h!, n.w!), strip(24));
-add(0, 'Ledges', 'log', 'Log', [X, H, W(42, 24, 90), number('tall', 'Tall', 14, 8, 40)], (b, n) => b.block('log', n.x!, n.h!, n.w!, n.tall!), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
 add(0, 'Ledges', 'stump', 'Tree stump', [X, H, W(42, 24, 90), number('tall', 'Tall', 34, 8, 60)], (b, n) => b.block('stump', n.x!, n.h!, n.w!, n.tall!), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
 
 // ---------------------------------------------------------------- the town
 
 add(1, 'Ledges', 'balcony', 'Balcony', [X, H, W(40, 18), WALL], (b, n, s) => b.ledge('balcony', n.x!, n.h!, n.w!, side(s)), strip(14, 13));
 add(1, 'Ledges', 'sill', 'Window sill', [X, H, W(24), WALL, SEED], (b, n, s) => (b.ledge('sill', n.x!, n.h!, n.w!, side(s)).seed = n.seed!), strip(12, 5));
-add(1, 'Ledges', 'peg', 'Peg', [X, H, W(16, 8, 40)], (b, n) => b.ledge('peg', n.x!, n.h!, n.w!, 'l'), strip(6, 4));
 add(1, 'Ledges', 'bridge', 'Footbridge', [X, H, W(60, 38)], (b, n) => b.ledge('bridge', n.x!, n.h!, n.w!), strip(18));
-add(1, 'Ledges', 'roof', 'Rooftop', [X, H, W(28), SEED], (b, n) => (b.ledge('roof', n.x!, n.h!, n.w!).seed = n.seed!), strip(18, 8));
-add(1, 'Ledges', 'lamp', 'Plank on a post', [X, H, W(18, 12, 30)], (b, n) => b.ledge('lamp', n.x!, n.h!, n.w!), strip(14));
+add(1, 'Ledges', 'lamp', 'Plank on a post', [X, H, W(18, 12)], (b, n) => b.ledge('lamp', n.x!, n.h!, n.w!), strip(14));
 add(1, 'Ledges', 'sign', 'Shop sign', [X, H, W(24, 18, 40), SEED], (b, n) => (b.ledge('sign', n.x!, n.h!, n.w!).seed = n.seed!), strip(19));
 add(1, 'Ledges', 'crate', 'Crate', [X, H, W(24, 16, 60), number('tall', 'Tall', 20, 8, 60)], (b, n) => b.block('crate', n.x!, n.h!, n.w!, n.tall!), (n) => ({ x: n.x!, top: n.h!, w: n.w!, tall: n.tall! }));
 add(1, 'Ledges', 'tile', 'Crumbling tiles', [X, H, W(24)], (b, n) => b.crumbly('tile', n.x!, n.h!, n.w!), strip(8));
@@ -151,8 +148,8 @@ add(2, 'Air', 'sock', 'Sock that shows the wind', [X, H], (b, n) => b.sock(n.x!,
 
 // ---------------------------------------------------------------- anywhere
 
-add(-1, 'Birds', 'bird', 'Bird with something to say', [X, H, choice('face', 'Looks', [[1, 'right'], [-1, 'left']]), choice('hat', 'Hat', [['none', 'none'], ['cap', 'cap'], ['bonnet', 'bonnet'], ['bowler', 'bowler'], ['chef', 'chef']]), words('say', 'Says', 'Nice day for it.')],
-  (b, n, s) => b.bird(n.x!, n.h!, n.face!, s.hat!, s.say!), (n) => ({ x: n.x! - 7, top: n.h! + 14, w: 14, tall: 14 }), { foot: (n) => n.h! });
+add(-1, 'Birds', 'bird', 'Bird', [X, H, choice('face', 'Looks', [[1, 'right'], [-1, 'left']]), choice('hat', 'Hat', [['none', 'none'], ['cap', 'cap'], ['bonnet', 'bonnet'], ['bowler', 'bowler'], ['chef', 'chef']])],
+  (b, n, s) => b.bird(n.x!, n.h!, n.face!, s.hat!), (n) => ({ x: n.x! - 7, top: n.h! + 14, w: 14, tall: 14 }), { foot: (n) => n.h! });
 /** How far outside the field a decoration may be, to lean in from the edge. */
 export const SIDE_ROOM = 60;
 const LAYER: Field = {
@@ -162,7 +159,7 @@ const LAYER: Field = {
   start: 'back',
 };
 /** The size of a decoration depends on its picture, which only whoever draws it knows. */
-add(-1, 'Decoration', 'decor', 'Decoration', [{ ...X, min: -SIDE_ROOM, max: FIELD + SIDE_ROOM }, { ...H, min: -SIDE_ROOM }, words('art', 'Sprite', 'The tree/Signpost/Watch out'), choice('face', 'Faces', [[1, 'as drawn'], [-1, 'the other way']]), LAYER],
+add(-1, 'Decoration', 'decor', 'Decoration', [{ ...X, min: -SIDE_ROOM, max: FIELD + SIDE_ROOM }, { ...H, min: -SIDE_ROOM }, words('art', 'Sprite', 'The tree/Leafy bough/Overhanging'), choice('face', 'Faces', [[1, 'as drawn'], [-1, 'the other way']]), LAYER],
   (b, n, s) => b.decorate(s.art!, n.x!, n.h!, n.face! < 0, s.layer as DecorLayer), (n) => ({ x: n.x! - 8, top: n.h! + 16, w: 16, tall: 16 }), // Only what is in the same layer as a ledge can be standing on it.
   { foot: (n, s) => (s.layer === 'back' || s.layer === 'front' ? n.h! : -Infinity) });
 
@@ -178,7 +175,7 @@ export type Line = Thing | string;
 export const isThing = (l: Line): l is Thing => typeof l !== 'string';
 
 const PART_OF_LINE = /\s+(\w+)=(?:"([^"]*)"|([^\s"]+))/y;
-/** Longest thing a bird may say. Any more and the bubble covers the climb. */
+/** Plenty for the name of a sprite, which is all the words a piece can have. */
 export const LONGEST = 90;
 /** What words may be made of, given that they end up inside a file of code. */
 const PLAIN = /^[ !#%-[\]_a-z{|}~]*$/;
@@ -187,12 +184,18 @@ export const plain = (text: string): string => [...text].filter((c) => PLAIN.tes
 /** Pieces that have gone, and what behaves most like each, so that edits kept in a browser from before still open. */
 const RENAMED: Record<string, string> = {
   bell: 'awning', hen: 'awning', bark: 'limb', house: 'limb', tower: 'limb', beam: 'sill', bough: 'branch', plank: 'tile', pendulum: 'nest', gear: 'nest', wheel: 'nest', geese: 'leaves',
+  shelf: 'peg', log: 'stump', roof: 'lamp',
 };
+/** Decorations whose pictures have gone leave a gap. */
+const NO_PICTURE = /^decor .*art="(?:The tree\/(?:Bracket fungus|Front door|Signpost)|The woods\/(?:Log|Canopy)|The town\/(?:Treehouse|Window)|The sky\/Cloud floor)\//;
+/** Settings that pieces used to have. */
+const DROPPED: Record<string, readonly string[]> = { bird: ['say'] };
 
 /** Throws, saying which line, if anything is not as it should be. */
 export function readClimb(text: string, climb: number): Line[] {
   return text.replace(/^\n|\n$/g, '').split('\n').map((line, i) => {
     if (!line.trim() || line.startsWith('#')) return line;
+    if (NO_PICTURE.test(line)) return '';
     const wrong = (why: string): Error => new Error(`Line ${i + 1} of climb ${climb + 1}, "${line}": ${why}`);
     const word = /^\w+/.exec(line)?.[0] ?? '';
     const look = RENAMED[word] ?? word;
@@ -206,7 +209,7 @@ export function readClimb(text: string, climb: number): Line[] {
       const value = m[2] ?? m[3]!;
       const f = kind.fields.find((x) => x.key === key);
       // What it used to be may have had more to set, or less.
-      if (!f && look !== word) continue;
+      if (!f && (look !== word || DROPPED[word]?.includes(key))) continue;
       if (!f) throw wrong(`it has no ${key}`);
       if (typeof f.start === 'number') {
         const v = Number(value);

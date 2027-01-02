@@ -44,6 +44,8 @@ const spots = new Map<string, { n: number; px: number }>();
 const GIVE_UP = 900;
 const times: number[] = [];
 const falls: number[] = [];
+/** Times it missed the boards and fell into the climb below, and how far. */
+const drops: number[] = [];
 /** Times something knocked the egg off its feet, over all the runs. */
 let knocks = 0;
 const { drive } = bot;
@@ -79,6 +81,8 @@ for (let r = 0; r < runs; r++) {
       spot.px += sim.egg.y - y;
       spots.set(key, spot);
     }
+    if (sim.egg.y > sec.floor + 1) drops.push(sim.egg.y - sec.floor);
+    t += climber.recover();
   }
   times.push(t);
   falls.push(fell);
@@ -102,6 +106,7 @@ if (stuck.size) {
   console.log('  ROBOT STUCK, ignore the numbers above. Stuck on', [...stuck].map(([k, n]) => `${k} x${n}`).join('  '));
   process.exitCode = 1;
 }
+if (drops.length) console.log(`  fell into the climb below: ${(drops.length / runs).toFixed(2)} times a run, by ${Math.round(drops.reduce((a, b) => a + b, 0) / drops.length)} on average and ${Math.round(Math.max(...drops))} at most`);
 console.log('  falls from', [...spots].sort((a, b) => b[1].n - a[1].n).slice(0, 7).map(([k, v]) => `${k} x${v.n} (-${Math.round(v.px / v.n)}px)`).join('  '));
 
 if (verbose) {

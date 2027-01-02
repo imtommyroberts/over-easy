@@ -9,16 +9,15 @@ import type { IdlePose } from './art/motion.ts';
 import { style } from './art/style.ts';
 import type { Level } from './level/types.ts';
 import { cloudy, COVER } from './paint/kit.ts';
-import { say } from './script.ts';
 import type { Sim } from './sim.ts';
-import type { Speaker, Spot, Voice } from './talk.ts';
+import type { Speaker, Voice } from './talk.ts';
 
 export const VOICES = {
   owl: { pitch: 300, spread: 60, wave: 'triangle' },
   mayor: { pitch: 430, spread: 90, wave: 'triangle' },
   rooster: { pitch: 560, spread: 140, wave: 'square' },
-  lodger: { pitch: 240, spread: 40, wave: 'square' },
-  small: { pitch: 980, spread: 320, wave: 'triangle' },
+  /** Yours, for if you ever have anything to say. */
+  you: { pitch: 980, spread: 320, wave: 'triangle' },
 } satisfies Record<string, Voice>;
 
 interface Townsbird {
@@ -28,9 +27,6 @@ interface Townsbird {
   on: number;
   face: number;
   hat: Hat | null;
-  line: string;
-  /** Seconds until it may speak again. */
-  quiet: number;
 }
 
 interface Flitter {
@@ -45,23 +41,12 @@ interface Flitter {
   seed: number;
 }
 
-export interface Bark {
-  text: string;
-  voice: Voice;
-  age: number;
-  life: number;
-  at: () => { x: number; y: number };
-  /** Where its bubble goes, in the world. */
-  spot: Spot;
-}
-
 /** Everyone who lives here. */
 export class Cast {
   owl: Speaker & { face: number };
   mayor: Speaker & { face: number };
   rooster: Speaker & { face: number };
   crowing = 0;
-  barks: Bark[] = [];
   private town: Townsbird[] = [];
   private flock: Flitter[] = [];
   private pecker: { x: number; y: number };
@@ -69,8 +54,6 @@ export class Cast {
   /** Set when a timid bird takes off, so the game can make a noise about it. */
   onFlutter: (x: number, y: number) => void = () => {};
   onKnock: (x: number, y: number) => void = () => {};
-  /** Finds room for a remark. Set by the game, which knows what is on the screen. */
-  findRoom: (text: string, beak: { x: number; y: number }) => Spot = (_text, { x, y }) => ({ x, y, room: 0 });
   private knock = false;
 
   constructor(level: Level, sim: Sim) {
@@ -79,16 +62,16 @@ export class Cast {
     const y1 = s1!.floor;
     const y2 = s2!.floor;
     const y3 = s3!.floor;
-    this.owl = { x: 112, y: y1 - 10, face: 1, voice: VOICES.owl };
-    this.mayor = { x: 112, y: y2, face: 1, voice: VOICES.mayor };
-    this.rooster = { x: 160, y: y3 - 25, face: 1, voice: VOICES.rooster };
+    this.owl = { x: 112, y: y1 - 10, face: 1, voice: VOICES.owl, portrait: 'Interface/Portrait/Owl' };
+    this.mayor = { x: 112, y: y2, face: 1, voice: VOICES.mayor, portrait: 'Interface/Portrait/Mayor' };
+    this.rooster = { x: 160, y: y3 - 25, face: 1, voice: VOICES.rooster, portrait: 'Interface/Portrait/Weathercock' };
     this.pecker = { x: 191, y: y1 - 318 };
 
     // Birds are light, and do not sink into a cloud as far as an egg does.
     const above = (x: number, y: number): number => (level.plats.some((p) => cloudy(p) && p.y === y && x >= p.x && x <= p.x + p.w) ? COVER - 2 : 0);
-    for (const b of level.birds) this.town.push({ x: b.x, y: b.y - above(b.x, b.y), on: -1, face: b.face, hat: b.hat in HATS ? b.hat as Hat : null, line: b.line, quiet: 0 });
+    for (const b of level.birds) this.town.push({ x: b.x, y: b.y - above(b.x, b.y), on: -1, face: b.face, hat: b.hat in HATS ? b.hat as Hat : null });
     const basket = level.plats.find((p) => p.look === 'basket');
-    if (basket) this.town.push({ x: 24, y: 0, on: basket.id, face: -1, hat: 'cap', line: say('Birds in passing/Sparrow in the balloon'), quiet: 0 });
+    if (basket) this.town.push({ x: 24, y: 0, on: basket.id, face: -1, hat: 'cap' });
 
     const rng = new Rng(404);
     const roost = (section: number, look: string, chance: number): void => {
@@ -106,42 +89,27 @@ export class Cast {
       }
     };
     roost(0, 'branch', 0.32);
-    roost(1, 'roof', 0.8);
+    roost(1, 'lamp', 0.8);
     roost(1, 'wire', 1);
     roost(1, 'balcony', 0.25);
     roost(2, 'branch', 0.35);
 
   }
 
-  say(text: string, voice: Voice, at: Bark['at'], life = 2.4): void {
-    this.barks = this.barks.filter((b) => b.age < b.life - 0.3).slice(-1);
-    this.barks.push({ text, voice, age: 0, life, at, spot: this.findRoom(text, at()) });
-  }
-
   private spot(b: Townsbird): { x: number; y: number } {
     return b.on < 0 ? { x: b.x, y: b.y } : { x: this.sim.px[b.on]! + b.x, y: this.sim.py[b.on]! + b.y };
   }
 
-  update(dt: number, t: number, eggX: number, eggY: number, chatty: boolean): void {
-    for (const b of this.barks) b.age += dt;
-    this.barks = this.barks.filter((b) => b.age < b.life);
+  update(dt: number, t: number, eggX: number, eggY: number): void {
     this.crowing = Math.max(0, this.crowing - dt);
     this.owl.face = eggX < this.owl.x ? -1 : 1;
     this.mayor.face = eggX < this.mayor.x ? -1 : 1;
     this.rooster.face = eggX < this.rooster.x ? -1 : 1;
 
     for (const b of this.town) {
-      b.quiet = Math.max(0, b.quiet - dt);
       const p = this.spot(b);
       if (Math.abs(p.y - eggY) > 200) continue;
       if (Math.abs(p.x - eggX) > 12) b.face = eggX < p.x ? -1 : 1;
-      if (chatty && !b.quiet && Math.abs(p.x - eggX) < 64 && Math.abs(p.y - eggY) < 34) {
-        b.quiet = 16;
-        this.say(b.line, VOICES.small, () => {
-          const q = this.spot(b);
-          return { x: q.x, y: q.y - 12 };
-        });
-      }
     }
 
     for (const f of this.flock) {
@@ -206,10 +174,5 @@ export class Cast {
       if (f.away > 0) stand(s, `Birds/Sparrow/Flying ${flicker(t + f.seed) ? 1 : 2}`, f.x, f.y, { flip: f.face < 0 });
       else drawSparrow(s, f.x, f.y, f.face, null, idle(t, f.seed * 4));
     }
-  }
-
-  /** Where a speaking bird's beak is. */
-  static beakOf(who: Speaker): { x: number; y: number } {
-    return { x: who.x, y: who.y - 24 };
   }
 }

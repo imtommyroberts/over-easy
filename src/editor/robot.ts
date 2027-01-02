@@ -51,7 +51,7 @@ function* attempt(level: Level, section: number): Generator<void, Verdict> {
       const on = level.plats[sim.egg.ground];
       if (on && on.y < highest.y) highest = on;
       const r = climber.hop();
-      t = r ? t + r.time : GIVE_UP;
+      t = r ? t + r.time + climber.recover() : GIVE_UP;
     }
     times.push(t);
     yield;

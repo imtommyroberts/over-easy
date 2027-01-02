@@ -15,12 +15,12 @@ const LAYOUT = {
    */
   woods: `
 # Forest floor. One new idea at a time, with room to be clumsy.
-log x=206 h=14 w=42 tall=14
+stump x=206 h=14 w=42 tall=14
 stump x=278 h=34 w=42 tall=34
 branch x=192 h=66 w=60 side=l
 branch x=262 h=98 w=58 side=r
 branch x=192 h=130 w=42 side=l
-shelf x=141 h=160 w=36 seed=8
+peg x=141 h=160 w=36
 # First new thing: saplings. The tip sinks while you stand on it, so do not settle in.
 sapling x=76 h=190 w=52 side=r sag=18
 branch x=0 h=222 w=40 side=l
@@ -30,14 +30,14 @@ sapling x=80 h=254 w=48 side=r sag=18
 branch x=0 h=284 w=52 side=l
 cap x=6 h=295 w=26 rise=92
 branch x=74 h=366 w=54 side=r
-shelf x=146 h=396 w=30 seed=15
+peg x=146 h=396 w=30
 sapling x=192 h=424 w=48 side=l sag=20
 branch x=262 h=452 w=58 side=r
 cap x=290 h=463 w=26 rise=92
 
 # The hollow: kick from wall to wall, or go round by the twigs.
 branch x=192 h=532 w=50 side=l
-shelf x=128 h=512 w=64 seed=20
+peg x=128 h=512 w=64
 limb x=128 h=732 w=14 tall=220 side=l
 limb x=178 h=732 w=14 tall=172 side=r
 twig x=290 h=564 w=30 side=r
@@ -53,12 +53,12 @@ bramble x=102 h=760 w=8 dir=0 seed=0
 twig x=0 h=792 w=36 side=l
 bramble x=0 h=792 w=9 dir=1 seed=1
 twig x=92 h=825 w=36 side=r
-shelf x=148 h=860 w=26 seed=32
+peg x=148 h=860 w=26
 twig x=192 h=892 w=30 side=l
 branch x=270 h=920 w=50 side=r
 cap x=294 h=931 w=24 rise=104
 branch x=192 h=1012 w=38 side=l
-shelf x=144 h=1044 w=24 seed=37
+peg x=144 h=1044 w=24
 branch x=90 h=1076 w=38 side=r
 branch x=0 h=1108 w=38 side=l
 bramble x=0 h=1108 w=13 dir=1 seed=2
@@ -66,7 +66,7 @@ bramble x=0 h=1108 w=13 dir=1 seed=2
 # Canopy. Longer leaps, a long way down, and the third new thing: somebody dropping acorns.
 nestbox x=58 h=1140 w=22
 twig x=98 h=1172 w=30 side=r
-shelf x=150 h=1204 w=22 seed=42
+peg x=150 h=1204 w=22
 # Something to land on while you learn about the acorns.
 branch x=258 h=1080 w=62 side=r
 branch x=192 h=1238 w=32 side=l
@@ -76,25 +76,25 @@ branch x=281 h=1304 w=39 side=r
 bramble x=309 h=1304 w=11 dir=-1 seed=4
 twig x=192 h=1334 w=38 side=l
 acorn x=217 h=1476 drop=142 period=2.6 phase=0.4 seed=5
-shelf x=146 h=1366 w=22 seed=48
+peg x=146 h=1366 w=22
 sapling x=88 h=1398 w=40 side=r sag=18
 branch x=0 h=1430 w=34 side=l
 
 # Hanging nests, then one last mushroom up through the leaves.
 nest x=68 h=1462 w=24 ax=18 ay=2 period=3.8 phase=0
-shelf x=144 h=1492 w=24 seed=52
+peg x=144 h=1492 w=24
 nest x=218 h=1524 w=24 ax=20 ay=2 period=4.2 phase=0.25
 branch x=280 h=1556 w=40 side=r
 twig x=192 h=1586 w=40 side=l
 acorn x=216 h=1700 drop=114 period=2.4 phase=0.7 seed=6
-shelf x=144 h=1616 w=24 seed=56
+peg x=144 h=1616 w=24
 branch x=66 h=1644 w=62 side=r
 cap x=70 h=1656 w=30 rise=112
 
-# Who lives here, and what they say.
-bird x=172 h=160 face=-1 hat=none say="Young branches bend. Keep moving."
-bird x=225 h=724 face=-1 hat=none say="Brambles across the way. Hop over."
-bird x=63 h=1140 face=-1 hat=none say="Jays up there. They drop acorns. They are not sorry."
+# Who lives here.
+bird x=172 h=160 face=-1 hat=none
+bird x=225 h=724 face=-1 hat=none
+bird x=63 h=1140 face=-1 hat=none
 `,
 
   /**
@@ -146,17 +146,17 @@ bridge x=92 h=900 w=38
 balcony x=0 h=930 w=40 side=l
 
 # Rooftops. Loose tiles, narrow ridges, a wire.
-roof x=76 h=962 w=30 seed=97
+lamp x=76 h=962 w=30
 wire x=122 h=992 w=98 sag=7 run=0
-roof x=242 h=1022 w=28 seed=99
+lamp x=242 h=1022 w=28
 shutter x=294 h=1054 w=26 side=r open=2.1 period=3.6 phase=0.3
-roof x=236 h=1086 w=26 seed=101
+lamp x=236 h=1086 w=26
 tile x=182 h=1118 w=24
-roof x=120 h=1148 w=28 seed=103
-roof x=64 h=1180 w=24 seed=104
+lamp x=120 h=1148 w=28
+lamp x=64 h=1180 w=24
 shutter x=0 h=1212 w=28 side=l open=2 period=3.4 phase=0.6
 awning x=46 h=1228 w=34 rise=104
-roof x=106 h=1306 w=26 seed=107
+lamp x=106 h=1306 w=26
 wire x=152 h=1336 w=104 sag=7 run=-30
 shutter x=292 h=1366 w=28 side=r open=2.2 period=3.6 phase=0.1
 lamp x=252 h=1398 w=18
@@ -184,17 +184,17 @@ cuckoo x=100 h=1816 side=l period=2.4 phase=0.2
 sill x=188 h=1846 w=32 side=r seed=126
 awning x=134 h=1868 w=38 rise=170
 
-# Who lives here, and what they say.
-bird x=200 h=16 face=-1 hat=chef say="That awning is not a trampoline."
-bird x=10 h=122 face=1 hat=bonnet say="Mind the washing."
-bird x=308 h=290 face=-1 hat=cap say="Stairs? What are stairs?"
-bird x=124 h=474 face=1 hat=bowler say="Most of us just fly."
-bird x=82 h=716 face=1 hat=cap say="Bucket goes up. Bucket comes down."
-bird x=10 h=930 face=1 hat=bonnet say="Those roofs are older than they look."
-bird x=168 h=1430 face=1 hat=bonnet say="Everybody is asleep. Do not wake the hen."
-bird x=10 h=192 face=-1 hat=bonnet say="This line runs. So should you."
-bird x=230 h=746 face=-1 hat=bowler say="Shutters rattle just before they shut."
-bird x=226 h=1430 face=-1 hat=cap say="Cuckoos upstairs. Mind the little doors."
+# Who lives here.
+bird x=200 h=16 face=-1 hat=chef
+bird x=10 h=122 face=1 hat=bonnet
+bird x=308 h=290 face=-1 hat=cap
+bird x=124 h=474 face=1 hat=bowler
+bird x=82 h=716 face=1 hat=cap
+bird x=10 h=930 face=1 hat=bonnet
+bird x=168 h=1430 face=1 hat=bonnet
+bird x=10 h=192 face=-1 hat=bonnet
+bird x=230 h=746 face=-1 hat=bowler
+bird x=226 h=1430 face=-1 hat=cap
 `,
 
   /**
@@ -280,10 +280,10 @@ branch x=136 h=2004 w=22 side=r
 branch x=162 h=2038 w=26 side=l
 branch x=136 h=2068 w=22 side=r
 
-# Who lives here, and what they say.
-bird x=128 h=126 face=-1 hat=none say="Warm air, that. Jump in, then lean out at the top."
-bird x=126 h=740 face=-1 hat=none say="Black clouds crackle. Then they bite."
-bird x=247 h=1424 face=-1 hat=none say="Feathers only go down. Do not stay for the ride."
+# Who lives here.
+bird x=128 h=126 face=-1 hat=none
+bird x=126 h=740 face=-1 hat=none
+bird x=247 h=1424 face=-1 hat=none
 `,
 };
 

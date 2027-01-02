@@ -17,8 +17,8 @@ After that, a push to `main` updates the service as well as the game.
 
 ## Time and jumps in each climb
 
-These are kept for every entry, but they are private: the service never sends them out and the game does
-not show them. To read them, open the `over-easy-leaderboard` D1 database in the Cloudflare dashboard, then
+The game used to have three separate climbs, and up to course 6 the time and jumps in each were kept. Nothing is
+added to them any more. What was kept is private: the service never sends it out. To read it, open the `over-easy-leaderboard` D1 database in the Cloudflare dashboard, then
 its console:
 
 ```sql
@@ -27,7 +27,7 @@ SELECT s.name, s.ms / 1000.0 AS seconds, s.jumps,
   c.town_ms / 1000.0 AS town_seconds, c.town_jumps,
   c.sky_ms / 1000.0 AS sky_seconds, c.sky_jumps
 FROM scores s JOIN climbs c USING (course, player)
-WHERE s.course = (SELECT MAX(course) FROM scores WHERE course < 999) ORDER BY s.ms;
+WHERE s.course < 7 ORDER BY s.course, s.ms;
 ```
 
 `course` goes up by one each time the levels change enough to start a fresh board, and 999 is for testing.
@@ -38,6 +38,7 @@ In the same console:
 
 ```sql
 SELECT rowid, name, ms / 1000 AS seconds, falls, rides, jumps FROM scores ORDER BY ms LIMIT 50;
+-- Only for entries on course 6 or before.
 DELETE FROM climbs WHERE (course, player) IN (SELECT course, player FROM scores WHERE rowid = 12);
 DELETE FROM scores WHERE rowid = 12;
 ```
@@ -46,5 +47,5 @@ DELETE FROM scores WHERE rowid = 12;
 
 Names go through the filter again here, times under a minute or shorter than their stork rides allow are
 refused, and at most 30 climbs a minute are accepted. A determined cheat can still send a believable time.
-It stores a name, a time, falls, stork rides, jumps, the time and jumps in each climb, the date and a random id for the climb, and
+It stores a name, a time, falls, stork rides, jumps, the date and a random id for the climb, and
 no addresses or accounts.

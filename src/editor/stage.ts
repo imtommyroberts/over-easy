@@ -8,18 +8,15 @@ import { SKY } from '../engine/palette.ts';
 import { Surface } from '../engine/surface.ts';
 import { row, stand } from '../game/art/art.ts';
 import type { SpriteId } from '../game/art/art.ts';
-import { drawSparrow, HATS } from '../game/art/birds.ts';
-import type { Hat } from '../game/art/birds.ts';
 import { style } from '../game/art/style.ts';
 import { critic, drawable } from '../game/art/font.ts';
 import type { Tight } from '../game/art/font.ts';
 import type { Refusal } from '../game/board.ts';
 import { Finale } from '../game/finale.ts';
 import { drawAreaName, drawCurtain, drawNote, drawPause, drawPrompt, drawStart } from '../game/hud.ts';
-import { LONGEST, plain } from '../game/level/things.ts';
-import { audience, introLines, lines, say, turnPage, wording } from '../game/script.ts';
+import { audience, introLines, isYours, lines, say, turnPage, wording } from '../game/script.ts';
 import type { Device, TextId } from '../game/script.ts';
-import { BUBBLE, bubble } from '../game/talk.ts';
+import { drawTalk } from '../game/talk.ts';
 import { linesOf } from './textfile.ts';
 
 const WIDE = style.view?.w ?? MIN_W;
@@ -36,16 +33,6 @@ export interface Shot {
 
 // ---------------------------------------------------------------- somebody talking
 
-/** Who is speaking, drawn standing on the ground at `x`. Gives back how far above it the beak is. */
-type Actor = (s: Surface, x: number, ground: number) => number;
-const standing = (id: SpriteId, beak = 24): Actor => (s, x, ground) => {
-  stand(s, id, x, ground);
-  return beak;
-};
-const sparrow = (hat = 'none'): Actor => (s, x, ground) => {
-  drawSparrow(s, x, ground, 1, hat in HATS ? hat as Hat : null);
-  return 12;
-};
 const BEHIND: readonly (readonly [SpriteId, number, number])[][] = [
   [['The woods/Distant tree/Far', 120, 4], ['The woods/Distant tree/Near', 196, 8]],
   [['The town/Distant house/Wall', 212, 14], ['The town/Distant house/Roof', 212, -58]],
@@ -53,7 +40,7 @@ const BEHIND: readonly (readonly [SpriteId, number, number])[][] = [
 ];
 /** What there is to stand on, and how far down it goes. */
 const GROUND: readonly (readonly [Parameters<typeof row>[1], number])[][] = [
-  [['The woods/Forest floor/Repeats sideways', 120], ['The woods/Grass/In front', 2]], [['The town/Boardwalk/Repeats sideways', 20]], [['The sky/Cloud floor/Repeats sideways', 51]],
+  [['The woods/Forest floor/Repeats sideways', 120], ['The woods/Grass/In front', 2]], [['The town/Boardwalk/Repeats sideways', 20]], [['The town/Boardwalk/Repeats sideways', 20]],
 ];
 
 function scenery(s: Surface, climb: number, ground: number): void {
@@ -61,16 +48,21 @@ function scenery(s: Surface, climb: number, ground: number): void {
   for (const [id, below] of GROUND[climb]!) row(s, id, 0, s.w, ground + below);
 }
 
-const SPEECH_TALL = 128;
-function speech(s: Surface, climb: number, who: Actor, text: string, width: number, ground = SPEECH_TALL - 20): void {
+type Who = 'Owl' | 'Mayor' | 'Rooster';
+const TALK_TALL = 150;
+/** The player and whoever it has met, with the box along the top. */
+function conversation(s: Surface, climb: number, who: Who, text: string): void {
+  const ground = TALK_TALL - 20;
   scenery(s, climb, ground);
-  const x = 60;
-  const beak = who(s, x, ground);
-  bubble(s, text, 999, x, ground - beak, s.w, s.h, 1, false, width);
+  stand(s, 'The bird/Idle/Idle 1', 96, ground);
+  stand(s, `Birds/${who}/Talking`, 148, ground, { flip: true });
+  const yours = isYours(text);
+  const portrait = yours ? 'Interface/Portrait/Dunnock' : `Interface/Portrait/${who === 'Rooster' ? 'Weathercock' : who}` as const;
+  drawTalk(s, s.w, { who: { x: 0, y: 0, voice: { pitch: 0, spread: 0, wave: 'sine' }, portrait }, yours, text }, text.length, true);
 }
 
-const talk = (of: TextId, climb: number, who: Actor, said: () => string[], width = BUBBLE.talk): Shot => ({
-  climb, tall: SPEECH_TALL, of, draw: (s, n) => speech(s, climb, who, said()[n] ?? '', width),
+const talk = (of: TextId, climb: number, who: Who, said: () => string[]): Shot => ({
+  climb, tall: TALK_TALL, of, draw: (s, n) => conversation(s, climb, who, said()[n] ?? ''),
 });
 
 // ---------------------------------------------------------------- everything else
@@ -81,7 +73,7 @@ const never = new Promise<Refusal>(() => {});
 const card = (device: Device, set: (f: Finale, n: number) => void, more: { falls?: number; of?: TextId; alone?: boolean } = {}): Shot => ({
   climb: 2, tall: 150, ...(more.of && { of: more.of }),
   draw: (s, n) => {
-    const climb = { seconds: 754, falls: more.falls ?? 88, parts: [{ seconds: 754, jumps: 1204 }] };
+    const climb = { seconds: 754, falls: more.falls ?? 88, jumps: 1204 };
     const f = new Finale(climb, 698, more.alone ? null : { name: '', look: () => never, add: () => never }, () => {}, () => {});
     f.update(2, still);
     set(f, n);
@@ -99,23 +91,19 @@ const start = (device: Device | 'click', climb: number | null, best = 0): Shot =
 const DEVICES = ['keys', 'touch', 'pad'] as const;
 /** Each text is shown in the first of these that it turns up in, and has to fit in all of them. */
 const SHOTS: readonly Shot[] = [
-  talk('The owl/First meeting', 0, standing('Birds/Owl/Talking'), () => introLines('keys')),
-  ...(['The owl/How to play/On a keyboard', 'The owl/How to play/On a phone', 'The owl/How to play/With a gamepad'] as const).map((id) => talk(id, 0, standing('Birds/Owl/Talking'), () => [say(id)])),
+  talk('The owl/First meeting', 0, 'Owl', () => introLines('keys')),
+  ...(['The owl/How to play/On a keyboard', 'The owl/How to play/On a phone', 'The owl/How to play/With a gamepad'] as const).map((id) => talk(id, 0, 'Owl', () => [say(id)])),
   ...([...DEVICES, 'click'] as const).map((d): Shot => ({
     climb: 0, tall: 156,
     draw: (s) => {
-      speech(s, 0, standing('Birds/Owl/Talking'), introLines('keys')[0] ?? '', BUBBLE.talk, 108);
+      conversation(s, 0, 'Owl', introLines('keys')[0] ?? '');
       drawPrompt(s, s.w, s.h, turnPage(d), false);
     },
   })),
-  talk('The owl/Meeting again', 0, standing('Birds/Owl/Talking'), () => lines('The owl/Meeting again')),
-  talk('The mayor/Welcome', 1, standing('Birds/Mayor/Talking'), () => lines('The mayor/Welcome')),
-  talk('The mayor/Welcome back', 1, standing('Birds/Mayor/Talking'), () => lines('The mayor/Welcome back'), BUBBLE.bark),
-  talk('The rooster/Before crowing', 1, standing('Birds/Rooster/Talking'), () => lines('The rooster/Before crowing')),
-  talk('The rooster/After crowing', 2, standing('Birds/Rooster/Talking'), () => lines('The rooster/After crowing')),
-  talk('The rooster/Welcome back', 2, standing('Birds/Rooster/Talking'), () => lines('The rooster/Welcome back'), BUBBLE.bark),
-  talk('The lodger/Welcome home', 2, standing('Birds/Lodger/Talking', 31), () => lines('The lodger/Welcome home')),
-  talk('Birds in passing/Sparrow in the balloon', 2, sparrow('cap'), () => [say('Birds in passing/Sparrow in the balloon')], BUBBLE.bark),
+  talk('The owl/Meeting again', 0, 'Owl', () => lines('The owl/Meeting again')),
+  talk('The mayor/Welcome', 1, 'Mayor', () => lines('The mayor/Welcome')),
+  talk('The rooster/Before crowing', 1, 'Rooster', () => lines('The rooster/Before crowing')),
+  talk('The rooster/After crowing', 2, 'Rooster', () => lines('The rooster/After crowing')),
   ...[0, 1, 2].map((i): Shot => ({ climb: i, tall: 100, draw: (s) => {
     scenery(s, i, 84);
     drawAreaName(s, s.w, 400, i, 2);
@@ -180,18 +168,9 @@ export const rehearse = (id: string, text: string): void => void (wording[id] = 
 /** What the game fills in here, with an example of each. */
 export const filledIn = (id: string): Record<string, string | number> => blanks.get(id) ?? {};
 
-/** What a bird in a climb says is not in the list of texts, so it brings its own. */
-export interface Local {
-  climb: number;
-  hat: string;
-}
-const remark = (b: Local, text: string): Shot => ({ climb: b.climb, tall: SPEECH_TALL, draw: (s) => speech(s, b.climb, sparrow(b.hat), text, BUBBLE.bark) });
-
-const shotsOf = (id: string, text: string, bird?: Local): readonly Shot[] => (bird ? [remark(bird, text)] : uses.get(id) ?? []);
-
 /** Line `n` of a text as players see it, or null if it is not part of the picture. */
-export function picture(id: string, text: string, n: number, bird?: Local): { picture: Surface; climb: number } | null {
-  const [shot] = shotsOf(id, text, bird);
+export function picture(id: string, n: number): { picture: Surface; climb: number } | null {
+  const [shot] = uses.get(id) ?? [];
   return shot ? { picture: shoot(shot, n).picture, climb: shot.climb } : null;
 }
 
@@ -203,13 +182,13 @@ const listed = (all: readonly string[]): string => (all.length < 2 ? all.join(''
 const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 function tooBig(t: Tight, own: boolean): string {
-  if (t.unit === 'lines') return `Too long: it takes ${t.size} lines, and a bubble has room for ${t.room}.`;
+  if (t.unit === 'lines') return `Too long: it takes ${t.size} lines, and the box has room for ${t.room}.`;
   const letters = plural(Math.max(1, Math.ceil((t.size - t.room) / (t.size / t.text.length))), 'letter');
   return own ? `Too wide for its place by about ${letters}.` : `Too wide by about ${letters}, together with what is around it.`;
 }
 
 /** What is wrong with each line of a text, if anything. Expects it to have been rehearsed. */
-export function faults(id: string, text: string, bird?: Local): string[] {
+export function faults(id: string, text: string): string[] {
   const all = linesOf(text);
   const known = Object.keys(filledIn(id));
   return all.map((line, n) => {
@@ -220,17 +199,14 @@ export function faults(id: string, text: string, bird?: Local): string[] {
     const letters = [...new Set(line.replace(/\{[^{}]*\}/g, ''))];
     const strange = letters.filter((ch) => (unseen(id) ? /[`\\{}]/.test(ch) : !drawable(ch)));
     if (strange.length) return unseen(id) ? `This cannot have ${listed(strange)} in it.` : `The game has no letter for ${listed(strange)}, so players would see a question mark.`;
-    // These have to fit on one line of the level file, between two of these.
-    if (bird && letters.some((ch) => !plain(ch))) return `The birds in the climbs cannot use ${listed(letters.filter((ch) => !plain(ch)))}.`;
-    if (bird && line.length > LONGEST) return `Too long by ${plural(line.length - LONGEST, 'letter')}. The birds in the climbs can say ${LONGEST}.`;
     if (id === 'Adding your name/Suggested names') {
       if (line.length > NAME_LENGTH) return `Too long by ${plural(line.length - NAME_LENGTH, 'letter')}. Names can have ${NAME_LENGTH}.`;
       if (tidyName(line) !== line || 'problem' in checkName(line)) return 'The leaderboard would not accept this name.';
     }
-    for (const shot of shotsOf(id, text, bird)) {
+    for (const shot of uses.get(id) ?? []) {
       if (shot.of !== id && n > 0) continue;
       const { heard, tight } = shoot(shot, n);
-      const said = bird ? line : linesOf(heard.find((h) => h.id === id)?.said ?? '')[n] ?? '';
+      const said = linesOf(heard.find((h) => h.id === id)?.said ?? '')[n] ?? '';
       for (const t of tight) {
         if (t.text === said) return tooBig(t, true);
         // Side by side with others, or filled in as part of something longer.

@@ -4,7 +4,7 @@ import { TextField } from './engine/textfield.ts';
 import { MUSIC_LEVEL, Synth } from './engine/synth.ts';
 import { BOARD_URL, OnlineBoard } from './game/board.ts';
 import { style } from './game/art/style.ts';
-import { emptySave, Game } from './game/game.ts';
+import { emptySave, Game, readSave } from './game/game.ts';
 import type { Outside, Save } from './game/game.ts';
 import { cornerButtonAt, THUMB_SPLIT } from './game/hud.ts';
 import type { CornerButton } from './game/hud.ts';
@@ -101,7 +101,7 @@ class Speakers implements Outside {
 
   load(): Save {
     try {
-      return { ...emptySave(), ...this.last, ...(JSON.parse(recall(KEY) ?? '{}') as Partial<Save>) };
+      return readSave({ ...this.last, ...(JSON.parse(recall(KEY) ?? '{}') as Partial<Save>) });
     } catch {
       return emptySave();
     }
@@ -139,7 +139,7 @@ const toggle = (half: keyof Muted): void => {
   game.note(say(`Notes in the corner/${half === 'music' ? 'Music' : 'Game sounds'}/${off ? 'Off' : 'On'}`));
 };
 /** The corner button under a point given as fractions of the screen. */
-const buttonAt = (x: number, y: number): CornerButton | null => cornerButtonAt(display.view.w, x * display.view.w, y * display.view.h, game.mode === 'play');
+const buttonAt = (x: number, y: number): CornerButton | null => (game.saying !== null ? null : cornerButtonAt(display.view.w, x * display.view.w, y * display.view.h, game.mode === 'play'));
 
 input.onWake = () => speakers.wake();
 input.onKey = (code) => {
@@ -147,10 +147,7 @@ input.onKey = (code) => {
   else if (code === 'KeyG') toggle('sounds');
   else if (code === 'Escape' || code === 'KeyP') pause(!game.paused);
   else if (game.paused && (code === 'Space' || code === 'Enter')) pause(false);
-  else if (code === 'KeyR' && game.paused) {
-    game.retry();
-    pause(false);
-  } else if (code === 'KeyN' && game.mode === 'title') game.begin(true);
+  else if (code === 'KeyN' && game.mode === 'title') game.begin(true);
 };
 
 /** Typing a name on the leaderboard. */

@@ -41,7 +41,7 @@ export interface Plat {
   /** When a `timed` platform is there to stand on. */
   beat: Beat | null;
   path: Path | null;
-  /** Reaching this platform completes section `goal`. */
+  /** Landing this high up, or higher, is the end of climb `goal`. */
   goal: number;
   /** Picks between the ways it can look. Nothing to do with how it behaves. */
   seed: number;
@@ -86,6 +86,7 @@ export interface Updraft {
   y1: number;
 }
 
+/** One stretch of the climb. Nothing stops anybody falling out of the bottom of it. */
 export interface Section {
   /** Floor and finish heights, y down (so `top` is smaller). */
   floor: number;
@@ -101,7 +102,6 @@ export interface Bird {
   face: number;
   /** 'none' for bareheaded. */
   hat: string;
-  line: string;
 }
 
 /** Which layer a decoration is in. Those in the gameplay layer are behind the egg (`back`) or in front of it. */
