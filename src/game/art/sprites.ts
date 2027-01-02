@@ -1,6 +1,6 @@
 /**
- * Every picture in the game, by category, name and pose. The sprite editor (editor/) shows whatever is
- * in this list and rewrites the pictures in place, so a new sprite only has to be added here.
+ * Every picture in 32-bit, by category, name and pose. The game's own are in `sprites8.ts`, under the same names,
+ * and the names come from here. The editor at /editor/32-bit/ shows this list and rewrites the pictures in place.
  *
  * Each letter is a colour slot. Ramps go from dark to light.
  *

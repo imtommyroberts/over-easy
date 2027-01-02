@@ -1,5 +1,5 @@
 import { mod } from '../../engine/math.ts';
-import { RED, WHITE, WHITE_1, WINE } from '../../engine/palette.ts';
+import { BLACK, RED, WHITE, WHITE_1, WINE } from '../../engine/palette.ts';
 import { sprite } from '../../engine/sprite.ts';
 import { CLEAR, Surface } from '../../engine/surface.ts';
 import type { BlitOptions } from '../../engine/surface.ts';
@@ -110,19 +110,24 @@ export function lengthened(a: Surface, by: number): Surface {
   let out = kept.get(by);
   if (out) return out;
   // Never more than a third at a time, so that both ends survive.
-  const k = Math.min(Math.abs(by), Math.max(1, Math.floor(a.w / 3)));
+  const most = Math.min(Math.abs(by), Math.max(1, Math.floor(a.w / 3)));
   const unlike = (i: number, j: number): number => {
     let n = 0;
     for (let y = 0; y < a.h; y++) if (a.get(i, y) !== a.get(j, y)) n++;
     return n;
   };
+  /** Rather a wider post than a wider gap. */
+  const empty = (i: number): number => (style.tile ? Array.from({ length: a.h }, (_, y) => a.get(i, y)).filter((c) => c === BLACK).length * 0.05 : 0);
   let cut = 1;
+  let k = most;
   let least = Infinity;
-  for (let x = Math.max(1, Math.floor(a.w * 0.22)); x + k < a.w * 0.8; x++) {
-    const cost = unlike(x, x + k) + unlike(x - 1, x + k - 1) + Math.abs(x + k / 2 - a.w / 2) * 0.05;
+  // Flat colours and even patterns show a bad cut, so those may be cut in several places.
+  for (let n = most; n >= (style.tile ? 1 : most); n--) for (let x = Math.max(1, Math.floor(a.w * 0.22)); x + n < a.w * 0.8; x++) {
+    const cost = unlike(x, x + n) + unlike(x - 1, x + n - 1) + Math.abs(x + n / 2 - a.w / 2) * 0.05 + (most - n) * 0.6 + empty(x);
     if (cost < least) {
       least = cost;
       cut = x;
+      k = n;
     }
   }
   out = new Surface(a.w + (by < 0 ? -k : k), a.h);

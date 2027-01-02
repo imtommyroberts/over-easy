@@ -26,7 +26,8 @@ export function drawRail(s: Surface, viewW: number, viewH: number, level: Level,
   climbs.forEach((sec, i) => {
     const y = bottom - i * (seg + gap) - seg;
     const u = clamp((sec.floor - eggY) / (sec.floor - sec.top), 0, 1);
-    stand(s, 'Interface/Height bar/To climb', x + 1, y + seg + 1);
+    const empty = art('Interface/Height bar/To climb');
+    stand(s, 'Interface/Height bar/To climb', x + 1, y + seg / 2 + empty.h / 2);
     const done = i < section ? 1 : i === section ? u : 0;
     const h = Math.round(seg * done);
     const full = art('Interface/Height bar/Climbed');
@@ -110,18 +111,24 @@ export function drawPrompt(s: Surface, viewW: number, viewH: number, text: strin
 
 /** Under the logo. `climb` is the one to carry on with, if there is one, and `best` is the best time, or 0. */
 export function drawStart(s: Surface, viewW: number, viewH: number, device: Device | 'click', climb: number | null, best: number, t: number): void {
-  const base = Math.round(viewH - 34);
-  const line = (text: string, y: number): void => drawText(s, text, viewW / 2, y, WHITE, { align: 'center', edge: BLACK, room: viewW - 8 });
+  const room = viewW - 8;
+  const carry = climb === null ? '' : say('The first screen/Carry on', { climb: climbName(climb) });
+  // Wide letters may need a second line for the longest of these.
+  const [first = '', second] = style.capitals ? wrapText(carry, room) : [carry];
+  const base = Math.round(viewH - (second ? 45 : 34));
+  const line = (text: string, y: number): void => drawText(s, text, viewW / 2, y, WHITE, { align: 'center', edge: BLACK, room });
   if (t % 1.1 < 0.75) line(pressStart(device), base);
   if (climb !== null) {
-    line(say('The first screen/Carry on', { climb: climbName(climb) }), base + 11);
-    line(say(device === 'touch' ? 'The first screen/Start over/On a phone' : 'The first screen/Start over/With keys'), base + 22);
+    if (second) measure(carry, textWidth(carry), room * 1.7);
+    line(first, base + 11);
+    if (second) line(second, base + 22);
+    line(say(device === 'touch' ? 'The first screen/Start over/On a phone' : 'The first screen/Start over/With keys'), Math.round(viewH) - 12);
   } else if (best > 0) line(say('The first screen/Best time', { time: clockText(best) }), base + 14);
 }
 
 /** A word in the corner, for things like the sound being switched off. */
 export function drawNote(s: Surface, viewW: number, text: string): void {
-  drawText(s, text, 10, 9, WHITE, { edge: BLACK, room: viewW / 2 - 25 - 14 });
+  drawText(s, text, 10, 9, WHITE, { edge: BLACK, room: style.capitals ? viewW - 102 : viewW / 2 - 25 - 14 });
 }
 
 export function drawPause(s: Surface, viewW: number, viewH: number, device: Device): void {

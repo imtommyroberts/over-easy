@@ -21,7 +21,7 @@ createServer(async (req, res) => {
     req.on('close', () => listeners.delete(res));
     return;
   }
-  if (['/editor', '/editor/levels', '/editor/text', '/editor/8-bit', '/editor/16-bit', '/8-bit', '/16-bit', '/32-bit'].includes(url)) return void res.writeHead(302, { location: `${url}/` }).end();
+  if (['/editor', '/editor/levels', '/editor/text', '/editor/8-bit', '/editor/16-bit', '/editor/32-bit', '/8-bit', '/16-bit', '/32-bit'].includes(url)) return void res.writeHead(302, { location: `${url}/` }).end();
   const path = join(root, normalize(url.endsWith('/') ? `${url}index.html` : url));
   if (!path.startsWith(root)) return void res.writeHead(403).end();
   try {

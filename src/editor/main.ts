@@ -1,6 +1,6 @@
 import { repaint } from '../game/art/art.ts';
 import type { SpriteId } from '../game/art/art.ts';
-import { layerOf, LAYERS } from '../game/art/layers.ts';
+import { layerOf, layersNow } from '../game/art/layers.ts';
 import { style } from '../game/art/style.ts';
 import type { LayerKey } from '../game/art/layers.ts';
 import { Easel } from './easel.ts';
@@ -62,7 +62,7 @@ function shelf(): HTMLElement {
   const edited = new Set(store.edited);
   const entries = store.entries.filter((e) => !only || layerOf(e.id) === only);
   const categories = [...new Set(entries.map((e) => parts(e.id).category))];
-  const layers = el('div', { class: 'layers' }, 'Layer', ...[{ key: null, name: 'All', about: '' }, ...LAYERS].map(({ key, name, about }) => {
+  const layers = el('div', { class: 'layers' }, 'Layer', ...[{ key: null, name: 'All', about: '' }, ...layersNow()].map(({ key, name, about }) => {
     const b = button(name, () => {
       only = key;
       show();
@@ -70,13 +70,13 @@ function shelf(): HTMLElement {
     b.title = about;
     b.setAttribute('aria-pressed', String(only === key));
     return b;
-  }), el('span', {}, LAYERS.find((l) => l.key === only)?.about ?? ''));
-  const up = style.bits === 32 ? '' : '../';
-  const styles = el('div', { class: 'layers' }, 'Style', ...([32, 16, 8] as const).map((bits) => {
-    const a = el('a', { href: `${up}${bits === 32 ? '' : `${bits}-bit/`}` || '#' }, `${bits}-bit`);
+  }), el('span', {}, layersNow().find((l) => l.key === only)?.about ?? ''));
+  const up = style.bits === 8 ? '' : '../';
+  const styles = el('div', { class: 'layers' }, 'Style', ...([8, 16, 32] as const).map((bits) => {
+    const a = el('a', { href: `${up}${bits === 8 ? '' : `${bits}-bit/`}` || '#' }, `${bits}-bit`);
     if (bits === style.bits) a.setAttribute('aria-current', 'true');
     return a;
-  }), el('span', {}, style.bits === 32 ? 'The real game.' : 'The first climb only, at its own address.'));
+  }), el('span', {}, style.bits === 8 ? 'The real game.' : 'The first climb only, at its own address.'));
   // Ways down a long page.
   const jumps = el('nav', { class: 'jumps' });
   main.append(styles, layers, jumps);

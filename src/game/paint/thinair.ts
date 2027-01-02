@@ -25,6 +25,19 @@ export function paintFarSky(far: Surface, near: Surface, f1: number, n1: number,
   }
 }
 
+/** The same on the climb's own layer, and fewer of them, so that there is never any doubt about which clouds to stand on. */
+export function paintSkyBehind(s: Surface, sec: Section): void {
+  const rng = new Rng(90);
+  stand(s, 'The sky/Sun/Rising', 262, sec.top - 20);
+  let left = true;
+  for (let y = sec.floor - 130; y > sec.top - 260; y -= rng.int(88, 120)) {
+    const x = left ? rng.int(40, 84) : rng.int(236, 280);
+    if (Math.abs(y - sec.top + 30) > 80) stand(s, 'The sky/Distant cloud/Drifting', x, y, { flip: !left });
+    ledge(s, 'The sky/High cloud/Streak', left ? rng.int(190, 230) : rng.int(0, 40), y + rng.int(20, 50), 96, left);
+    left = !left;
+  }
+}
+
 /** How far the banks of cloud draw back towards the top: there is only open sky around the nest. */
 const OPENS = { below: 170, over: 260, by: 170 };
 

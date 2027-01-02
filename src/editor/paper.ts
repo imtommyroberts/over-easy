@@ -4,7 +4,7 @@ import type { Palette } from '../engine/palette.ts';
 import { CLEAR } from '../engine/surface.ts';
 import type { Surface } from '../engine/surface.ts';
 import { style } from '../game/art/style.ts';
-import { PALETTES } from '../game/palettes.ts';
+import { coloursOf } from '../game/palettes.ts';
 
 export interface Scene {
   name: string;
@@ -12,10 +12,12 @@ export interface Scene {
 }
 
 /** The woods' own colours, apart from the distance, which would hardly show on a white page. */
-/** An old style has the one set of colours. */
-const old = style.colours?.(60, 100);
 const onPage = (): Palette => {
-  const p = PALETTES[0]!.slice();
+  const p = coloursOf(0).slice();
+  if (style.colours) {
+    p[SKY] = 0xffffffff;
+    return p;
+  }
   const grey = (v: number): number => (0xff000000 | (v << 16) | (v << 8) | v) >>> 0;
   p[SKY] = grey(255);
   p[FAR] = grey(222);
@@ -24,11 +26,11 @@ const onPage = (): Palette => {
   p[GLOW] = grey(234);
   return p;
 };
-export const SCENES: readonly Scene[] = old ? [{ name: 'Page', colours: old.map((c, i) => (i === SKY ? 0xffffffff : c)) }, { name: 'Woods', colours: old }] : [
+/** Only the woods are drawn in every style. */
+export const SCENES: readonly Scene[] = [
   { name: 'Page', colours: onPage() },
-  { name: 'Woods', colours: PALETTES[0]! },
-  { name: 'Town', colours: PALETTES[1]! },
-  { name: 'Sky', colours: PALETTES[2]! },
+  { name: 'Woods', colours: coloursOf(0) },
+  ...(style.bits === 16 ? [] : [{ name: 'Town', colours: coloursOf(1) }, { name: 'Sky', colours: coloursOf(2) }]),
 ];
 
 export const css = (p: Palette, slot: number): string => {

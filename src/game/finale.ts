@@ -2,7 +2,8 @@ import { clamp } from '../engine/math.ts';
 import { BLACK, WHITE } from '../engine/palette.ts';
 import type { Surface } from '../engine/surface.ts';
 import { box, stand } from './art/art.ts';
-import { drawText, measure, textWidth } from './art/font.ts';
+import { drawText, LINE_HEIGHT, measure, textWidth, wrapText } from './art/font.ts';
+import { style } from './art/style.ts';
 import type { Box } from '../engine/textfield.ts';
 import { checkName, tidyName } from '../../leaderboard/names.ts';
 import { jumpsOf } from './board.ts';
@@ -19,8 +20,10 @@ interface Button {
   act: () => void;
 }
 
-const WIDTH = 200;
 const ROW = 11;
+/** Capitals are wide, so they need a wider card, with less room around the words. */
+const sizes = (): { WIDTH: number; pad: number; gap: number } => (style.capitals ? { WIDTH: 240, pad: 4, gap: 4 } : { WIDTH: 200, pad: 6, gap: 6 });
+const ink = (): number => (style.dark ? WHITE : BLACK);
 
 /** The card at the end: how the climb went, then the leaderboard for anybody who wants it. */
 export class Finale {
@@ -180,18 +183,21 @@ export class Finale {
   /** The bottom edge of the card stays clear of `below`. */
   draw(s: Surface, viewW: number, below: number, device: Device, t: number): void {
     this.hits = [];
-    const room = Math.max(3, Math.min(10, Math.floor((below - 5 - 45) / ROW)));
+    const { WIDTH } = sizes();
+    // A wide card has to stay below the buttons in the corner.
+    const over = style.capitals ? 28 : 5;
+    const room = Math.max(3, Math.min(10, Math.floor((below - over - 45) / ROW)));
     const lines = this.page === 'stats' ? this.stats.length : this.page === 'name' ? 4 : clamp(this.standings ? this.standings.top.length + 1 : 4, 4, room);
     const h = 47 + lines * ROW;
     const x = Math.round((viewW - WIDTH) / 2);
-    const y = Math.max(5, Math.round(below - h));
+    const y = Math.max(over, Math.round(below - h));
     const open = clamp(this.age / 0.22, 0, 1);
     const hh = Math.max(4, Math.round(h * open));
     box(s, 'Interface/Box/Light', x - 1, y - 1, WIDTH + 2, hh + 2);
     if (open < 1) return;
     const mid = x + WIDTH / 2;
     const title = say(this.page === 'stats' ? 'The card at the end/Title' : this.page === 'name' ? 'Adding your name/Title' : 'The leaderboard/Title');
-    drawText(s, title, mid, y + 6, BLACK, { scale: 2, align: 'center', room: WIDTH - 16 });
+    drawText(s, title, mid, y + (style.capitals ? 9 : 6), ink(), { scale: style.capitals ? 1 : 2, align: 'center', room: WIDTH - 16 });
     if (this.page === 'stats') this.drawStats(s, x, y + 27);
     else if (this.page === 'name') this.drawName(s, x, y + 27, t);
     else this.drawBoard(s, x, y + 27, lines);
@@ -210,14 +216,16 @@ export class Finale {
   }
 
   private drawStats(s: Surface, x: number, y: number): void {
+    const { WIDTH } = sizes();
     this.stats.forEach(([k, v], i) => {
       if (this.age < 0.4 + i * 0.18) return;
-      drawText(s, k, x + 12, y + i * ROW, BLACK, { room: WIDTH - 24 - 40 });
-      drawText(s, v, x + WIDTH - 12, y + i * ROW, BLACK, { align: 'right' });
+      drawText(s, k, x + 12, y + i * ROW, ink(), { room: WIDTH - 24 - 40 });
+      drawText(s, v, x + WIDTH - 12, y + i * ROW, ink(), { align: 'right' });
     });
   }
 
   private drawName(s: Surface, x: number, y: number, t: number): void {
+    const { WIDTH } = sizes();
     const { seconds, falls } = this.climb;
     const field = { x: x + 12, y, w: WIDTH - 24, h: 17 };
     this.box = field;
@@ -225,15 +233,22 @@ export class Finale {
     const [from, to] = this.selected;
     const marked = !this.busy && to > from;
     if (marked) box(s, 'Interface/Leaderboard/Your row', this.typedAt(from) - 2, field.y + 3, this.typedAt(to) - this.typedAt(from) + 3, 12);
-    drawText(s, this.text, this.typedAt(0), field.y + 5, BLACK);
+    drawText(s, this.text, this.typedAt(0), field.y + 5, ink());
     if (!this.busy && !marked && t % 1 < 0.6) stand(s, 'Interface/Name box/Cursor', this.typedAt(this.caret ?? this.text.length) + 0.5, field.y + 13);
     const note = this.busy ? say('Adding your name/Please wait') : this.problem ? refused(this.problem)
       : say('Adding your name/Your climb', { time: clockText(seconds), falls: count(falls) });
-    drawText(s, note, x + WIDTH / 2, y + 26, BLACK, { align: 'center', room: WIDTH - 16 });
+    this.remark(s, note, x + WIDTH / 2, y + 26);
+  }
+
+  private remark(s: Surface, text: string, x: number, y: number): void {
+    const room = sizes().WIDTH - 16;
+    const all = style.capitals ? wrapText(text, room) : [text];
+    all.forEach((line, i) => drawText(s, line, x, y + i * LINE_HEIGHT - (all.length - 1) * 5, ink(), { align: 'center', room }));
   }
 
   private drawBoard(s: Surface, x: number, y: number, lines: number): void {
-    const only = (text: string): void => drawText(s, text, x + WIDTH / 2, y + 14, BLACK, { align: 'center', room: WIDTH - 16 });
+    const { WIDTH } = sizes();
+    const only = (text: string): void => this.remark(s, text, x + WIDTH / 2, y + 14);
     if (this.problem) return only(refused(this.problem));
     if (!this.standings) return only(say('The leaderboard/Please wait'));
     const { top, you } = this.standings;
@@ -242,30 +257,30 @@ export class Finale {
     const rows: Entry[] = top.slice(0, lines - 1);
     if (you && you.rank > rows.length) rows[rows.length - 1] = you;
     const [jumps, time] = [x + WIDTH - 54, x + WIDTH - 12];
-    drawText(s, say('The leaderboard/Above the jumps'), jumps, y, BLACK, { align: 'right', room: 40 });
-    drawText(s, say('The leaderboard/Above the times'), time, y, BLACK, { align: 'right', room: 36 });
+    drawText(s, say('The leaderboard/Above the jumps'), jumps, y, ink(), { align: 'right', room: 46 });
+    drawText(s, say('The leaderboard/Above the times'), time, y, ink(), { align: 'right', room: 36 });
     rows.forEach((r, i) => {
       const ry = y + (i + 1) * ROW;
       if (r.you) box(s, 'Interface/Leaderboard/Your row', x + 6, ry - 2, WIDTH - 12, ROW);
-      drawText(s, String(r.rank), x + 24, ry, BLACK, { align: 'right' });
-      drawText(s, tidyName(r.name), x + 32, ry, BLACK);
-      drawText(s, r.jumps == null ? '-' : String(r.jumps), jumps, ry, BLACK, { align: 'right' });
-      drawText(s, clockText(r.ms / 1000), time, ry, BLACK, { align: 'right' });
+      drawText(s, String(r.rank), x + 24, ry, ink(), { align: 'right' });
+      drawText(s, tidyName(r.name), x + 32, ry, ink());
+      drawText(s, r.jumps == null ? '-' : String(r.jumps), jumps, ry, ink(), { align: 'right' });
+      drawText(s, clockText(r.ms / 1000), time, ry, ink(), { align: 'right' });
     });
   }
 
   private drawButtons(s: Surface, mid: number, y: number, device: Device): void {
     const { buttons } = this;
-    const gap = 6;
-    const wide = buttons.map((b) => textWidth(b.label) + 12);
+    const { WIDTH, pad, gap } = sizes();
+    const wide = buttons.map((b) => textWidth(b.label) + pad * 2);
     const all = wide.reduce((a, w) => a + w, 0) + gap * (buttons.length - 1);
-    measure(buttons.map((b) => b.label).join('  '), all, WIDTH - 12);
+    measure(buttons.map((b) => b.label).join('  '), all, WIDTH - pad * 2);
     let x = Math.round(mid - all / 2);
     buttons.forEach((b, i) => {
       const w = wide[i]!;
       const on = i === Math.min(this.pick, buttons.length - 1);
       box(s, on ? 'Interface/Choice/Picked' : 'Interface/Choice/Waiting', x, y, w, 13);
-      drawText(s, b.label, x + 6, y + 3, on ? WHITE : BLACK);
+      drawText(s, b.label, x + pad, y + 3, on ? WHITE : ink());
       // Thumbs are bigger than buttons.
       this.hits.push({ box: { x: x - gap / 2, y: y - 6, w: w + gap, h: 30 }, act: b.act });
       x += w + gap;

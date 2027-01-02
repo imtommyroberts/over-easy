@@ -3,6 +3,7 @@ import { CLEAR, Surface } from '../../engine/surface.ts';
 import { ALARM, art, emerge, faded, heightened, ledge, LEDGES, lengthened, row, stand } from '../art/art.ts';
 import type { LedgeId } from '../art/art.ts';
 import { idle } from '../art/motion.ts';
+import { style } from '../art/style.ts';
 import type { Hazard, Level, Plat, Updraft } from '../level/types.ts';
 import { beatAt, threat } from '../sim.ts';
 import { CUCKOO_WARN } from '../tuning.ts';
@@ -14,6 +15,9 @@ const until = (h: Hazard, t: number): number => {
   const u = beatAt(h.beat!, t);
   return u < h.beat!.on ? 0 : (1 - u) * h.beat!.period;
 };
+
+/** How much there is of something that is not there yet: some of its dots, or all of it every other moment. */
+const ghostly = (dots: number, t: number): number => (style.dots ? dots : mod(t * 12, 2) < 1 ? 1 : 0);
 
 /** `t` must be the simulation's own clock, or what you see is not what hits you. */
 export function drawHazard(s: Surface, level: Level, h: Hazard, t: number): void {
@@ -76,7 +80,7 @@ function cuckoo(s: Surface, h: Hazard, t: number): void {
     emerge(s, 'Birds/Cuckoo/Out of its door', wall - d * 10, h.y + 11 + shaking, d, 4 + 6 * clamp(warned / 0.5, 0, 1));
     if (wait < 0.45 || (t * 7) % 1 < 0.6) {
       const bird = art('Birds/Cuckoo/Out of its door');
-      faded(s, bird, d > 0 ? wall + h.w - bird.w : wall - h.w, h.y + 11 - bird.h, 0.3, d < 0);
+      faded(s, bird, d > 0 ? wall + h.w - bird.w : wall - h.w, h.y + 11 - bird.h, ghostly(0.3, t), d < 0);
     }
     return;
   }
@@ -96,6 +100,14 @@ function spark(s: Surface, h: Hazard, t: number): void {
   ledge(s, 'The sky/Storm cloud/About to strike', h.x - 1, base, h.w + 2);
   const id = live ? 'The sky/Lightning/Striking' : 'The sky/Lightning/Crackling';
   const half = art(id).w / 2;
+  // Two bolts that take turns, as a machine that cannot draw any more of them would.
+  if (!style.dots) {
+    const first = Math.floor(t * 10) % 2 === 0;
+    for (const left of live ? [true, false] : [first]) {
+      stand(s, live && left !== first ? 'The sky/Lightning/Crackling' : id, Math.round(h.x + h.w / 2 + (left ? -8 : 8)), base + 2);
+    }
+    return;
+  }
   const rng = new Rng(h.id * 31 + Math.floor(t * (live ? 20 : 10)));
   for (let k = 0; k < (live ? 3 : 1); k++) stand(s, id, clamp(h.x + rng.range(0, h.w), h.x + half, h.x + h.w - half), base + 2, { flip: rng.chance(0.5) });
 }
@@ -159,7 +171,7 @@ export function drawShutter(s: Surface, p: Plat, t: number): void {
   s.blit(shut, (right ? x + w - shut.w : x) + rattle, y + 4 - shut.h, { flip: right });
   // Where it will be.
   const ghost = lengthened(art(leaf), w - LEDGES[leaf][0]);
-  faded(s, ghost, x + w / 2 - ghost.w / 2, y, 0.25, right);
+  faded(s, ghost, x + w / 2 - ghost.w / 2, y, wait < 0.6 || style.dots ? ghostly(0.25, t) : 0, right);
 }
 
 export function drawFeather(s: Surface, p: Plat, x: number, y: number, t: number): void {

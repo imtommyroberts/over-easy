@@ -1,3 +1,3 @@
-/** The first climb in 8-bit. The style has to be on before the game looks at it. */
-import {} from './game/art/eight.ts';
+/** The first climb by itself, in the style of the game. */
+import {} from './game/art/woods.ts';
 import {} from './main.ts';

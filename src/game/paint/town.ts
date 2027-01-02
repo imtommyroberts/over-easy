@@ -6,7 +6,7 @@ import { looksOf } from './kit.ts';
 import { paintStrut, paintTreePieces, paintTrunk, wallBy } from './tree.ts';
 
 /** The town's name, and how far up from the square it hangs. */
-export const NAME_BOARD = { art: 'The town/Name board/Upper Perching', x: 136.5, up: 93 } as const;
+export const NAME_BOARD = { art: 'The town/Name board/Upper Perching', x: 136.5, up: 105 } as const;
 
 /** Rows of roofs in the distance, and the sky above them. */
 export function paintFarTown(far: Surface, near: Surface, f0: number, f1: number, n0: number, n1: number): void {
@@ -25,6 +25,24 @@ export function paintFarTown(far: Surface, near: Surface, f0: number, f1: number
     column(near, 'The town/Distant house/Wall', x, eaves, eaves + Math.ceil((n1 + 110 - eaves) / storey) * storey);
     stand(near, 'The town/Distant house/Roof', x, eaves);
   }
+}
+
+/** The houses over the road, when they are on the same layer as the climb: where each is, and how much of the climb it reaches up. */
+const OVER_THE_ROAD = [[26, 0.7], [84, 0.36], [234, 0.5], [292, 0.84]] as const;
+
+export function paintTownBehind(s: Surface, sec: Section): void {
+  const tall = sec.floor - sec.top;
+  const rng = new Rng(12);
+  for (let i = 0; i < 70; i++) stand(s, 'The town/Star/Twinkling', rng.int(4, 316) + 0.5, rng.int(sec.top + 20, sec.floor - Math.round(tall * 0.3)));
+  stand(s, 'The town/Moon/Full', 236, sec.top + Math.round(tall * 0.3));
+  const wall = 'The town/Distant house/Wall';
+  OVER_THE_ROAD.forEach(([x, up], i) => {
+    // Whole storeys, so that the top one has its windows. Their floors are not level with each other.
+    const down = [0, 32, 64, 16][i]!;
+    const eaves = sec.floor - Math.round((tall * up) / art(wall).h) * art(wall).h + down;
+    fill(s, wall, x - art(wall).w / 2, eaves, art(wall).w, sec.floor - eaves, 0, -down);
+    stand(s, 'The town/Distant house/Roof', x, eaves, { flip: i % 2 === 1 });
+  });
 }
 
 /** The houses at either side. They can be kicked, so they have an outline. */
@@ -70,6 +88,8 @@ export function paintLamp(s: Surface, level: Level, p: Plat, foot: number): void
 /** What holds up something flat that is fixed to the trunk or a house at one end. */
 function paintShelf(s: Surface, level: Level, p: Plat): void {
   const wall = wallBy(level, p.x + p.w / 2, p.y);
+  // A sign has nothing behind its chains to hide the end of a prop.
+  if (p.look === 'sign' && (wall <= p.x || wall >= p.x + p.w)) return paintStrut(s, level, wall <= p.x ? p.x : p.x + p.w, p.y + 9, wall);
   if (wall <= p.x) paintStrut(s, level, p.x + p.w * 0.7, p.y + 5, wall);
   else if (wall >= p.x + p.w) paintStrut(s, level, p.x + p.w * 0.3, p.y + 5, wall);
 }

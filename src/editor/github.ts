@@ -17,7 +17,7 @@ export const SPRITE_WORK: Work = {
   files: [SPRITES_FILE], branch: 'sprites-',
   body: 'Drawn in the sprite editor. Later edits are added here until this is merged.',
 };
-/** The same for the 8-bit and 16-bit woods, which have lists of their own. */
+/** The same for 8-bit, which is the game's own style, and for the 16-bit woods. */
 export const spriteWork = (bits: number): Work => (bits === 32 ? SPRITE_WORK : { ...SPRITE_WORK, files: [`src/game/art/sprites${bits}.ts`], branch: `sprites${bits}-` });
 export const LEVEL_WORK: Work = {
   files: [LAYOUT_FILE], branch: 'levels-',

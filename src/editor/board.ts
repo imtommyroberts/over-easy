@@ -1,12 +1,12 @@
 /** The desk a climb is edited on: pieces to add on the left, the climb itself, and what is picked on the right. */
-import { PALETTES } from '../game/palettes.ts';
+import { coloursOf } from '../game/palettes.ts';
 import { buildLevel, CLIMBS } from '../game/level/index.ts';
 import { FIELD } from '../game/level/types.ts';
 import type { Level } from '../game/level/types.ts';
 import { isThing, KINDS, layerOfThing, LONGEST, newThing, plain, readClimb, SIDE_ROOM, writeClimb } from '../game/level/things.ts';
 import type { Box, Field, Group, Line, Thing } from '../game/level/things.ts';
 import { REPEATS } from '../game/art/art.ts';
-import { layerOf, LAYERS } from '../game/art/layers.ts';
+import { layerOf, layersNow } from '../game/art/layers.ts';
 import type { LayerKey } from '../game/art/layers.ts';
 import { SPRITES } from '../game/art/sprites.ts';
 import { trunkAt } from '../game/paint/tree.ts';
@@ -26,7 +26,7 @@ const BARE = buildLevel(CLIMBS.map(() => []));
 const NOT_SCENERY = /^(Interface|Lettering|Effects)\//;
 const CATEGORIES = ['The woods', 'The town', 'The sky'];
 /** Layers being shown. Kept from one climb to the next. */
-const shown = new Set<LayerKey>(LAYERS.map((l) => l.key));
+const shown = new Set<LayerKey>(layersNow().map((l) => l.key));
 
 interface Drag {
   /** What is moving, and where each one started. */
@@ -159,7 +159,7 @@ export class Board {
 
   /** A switch for each layer. What is hidden cannot be picked either. */
   private offerLayers(): void {
-    this.layers.replaceChildren('Layers', ...LAYERS.map(({ key, name, about }) => {
+    this.layers.replaceChildren('Layers', ...layersNow().map(({ key, name, about }) => {
       const b = button(name, () => {
         if (!shown.delete(key)) shown.add(key);
         this.picked = new Set([...this.picked].filter((t) => shown.has(layerOfThing(t))));
@@ -189,7 +189,7 @@ export class Board {
       const pieces = el('div', { class: 'pieces' });
       for (const k of kinds) {
         if (k.look === 'decor') {
-          pieces.append(...LAYERS.map((l) => this.scenery(l.key, l.name)));
+          pieces.append(...layersNow().map((l) => this.scenery(l.key, l.name)));
           continue;
         }
         const b = this.piece(newThing(k.look), k.name);
@@ -272,7 +272,7 @@ export class Board {
     // Those that belong in this climb first, and the player last.
     const own = CATEGORIES[this.climb]!;
     const rank = (c: string): number => (c === own ? 0 : c === 'The bird' ? 2 : 1);
-    const { name: layerName } = LAYERS.find((l) => l.key === layer)!;
+    const { name: layerName } = layersNow().find((l) => l.key === layer)!;
     const categories = [...new Set(ids.map((id) => id.split('/')[0]!))].sort((a, b) => rank(a) - rank(b));
     // What was made for this layer, and then everything else, since anything can go anywhere.
     const sort = (made: boolean): { heading: string; some: string[] }[] => categories.map((c) => ({
@@ -559,7 +559,7 @@ export class Board {
     const g = this.canvas.getContext('2d')!;
     const image = g.createImageData(s.w, s.h);
     const px = new Uint32Array(image.data.buffer);
-    const colours = PALETTES[this.climb]!;
+    const colours = coloursOf(this.climb);
     for (let k = 0; k < px.length; k++) px[k] = colours[s.data[k]!] || colours[0]!;
     g.putImageData(image, 0, 0);
     this.mark();

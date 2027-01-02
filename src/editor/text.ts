@@ -1,6 +1,6 @@
 /** The text editor's page: everything a player can read, beside a picture of where they read it. */
 import { CLIMBS } from '../game/level/index.ts';
-import { PALETTES } from '../game/palettes.ts';
+import { coloursOf } from '../game/palettes.ts';
 import { el, paint } from './paper.ts';
 import { button, Publisher } from './publish.ts';
 import { filledIn, picture } from './stage.ts';
@@ -51,7 +51,7 @@ class View {
     const shot = picture(entry.id, text, n, entry.bird);
     this.root.replaceChildren(shot ? this.canvas : el('p', { class: 'note' }, 'This is not part of the picture.'));
     if (!shot) return;
-    paint(this.canvas, shot.picture, { name: '', colours: PALETTES[shot.climb]! });
+    paint(this.canvas, shot.picture, { name: '', colours: coloursOf(shot.climb) });
     this.canvas.setAttribute('aria-label', `In the game: ${linesOf(text)[n] ?? ''}`);
   }
 }

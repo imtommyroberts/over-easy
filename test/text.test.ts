@@ -59,7 +59,7 @@ test('the editor says what is wrong with a text', () => {
     rehearse(id, was);
     return out;
   };
-  assert.match(wrong(NAME, 'The Very Long Name of a Wood')[0]!, /^Too wide for its place by about \d+ letters/);
+  assert.match(wrong(NAME, 'The Very Long Name of a Particular Wood')[0]!, /^Too wide for its place by about \d+ letters/);
   assert.match(wrong(NAME, 'Café')[0]!, /no letter for é/);
   assert.match(wrong(NAME, ' ')[0]!, /cannot be empty/);
   assert.match(wrong('The first screen/Carry on', 'and carry on, if you would be so very kind, from {climb}')[0]!, /Too wide/);
