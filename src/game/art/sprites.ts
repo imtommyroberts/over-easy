@@ -4626,19 +4626,19 @@ a
 a
 `,
   'Interface/Leaderboard/Your row': `
-.hhhhhhhhhhh.
-hhhhhhhhhhhhh
-hhhhhhhhhhhhh
-hhhhhhhhhhhhh
-hhhhhhhhhhhhh
-hhhhhhhhhhhhh
-hhhhhhhhhhhhh
-hhhhhhhhhhhhh
-hhhhhhhhhhhhh
-hhhhhhhhhhhhh
-hhhhhhhhhhhhh
-hhhhhhhhhhhhh
 .yyyyyyyyyyy.
+yyyyyyyyyyyyy
+yyyyyyyyyyyyy
+yyyyyyyyyyyyy
+yyyyyyyyyyyyy
+yyyyyyyyyyyyy
+yyyyyyyyyyyyy
+yyyyyyyyyyyyy
+yyyyyyyyyyyyy
+yyyyyyyyyyyyy
+yyyyyyyyyyyyy
+yyyyyyyyyyyyy
+.aaaaaaaaaaa.
 `,
   'Interface/Pause/Shade': `
 #.
