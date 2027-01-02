@@ -93,11 +93,13 @@ export class Cast {
     const roost = (section: number, look: string, chance: number): void => {
       for (const p of level.plats) {
         if (p.section !== section || p.look !== look || p.path || !rng.chance(chance)) continue;
-        const n = rng.int(1, look === 'wire' ? 4 : 2);
+        const n = Math.min(rng.int(1, look === 'wire' ? 4 : 2), Math.max(1, Math.floor((p.w - 10) / 16)));
         for (let i = 0; i < n; i++) {
-          const x = p.x + 5 + rng.next() * (p.w - 10);
+          // Each has a stretch of it, so that two never look like one.
+          const x = p.x + 5 + ((i + 0.4 + rng.next() * 0.2) / n) * (p.w - 10);
           const u = (x - p.x) / p.w;
           const y = p.y + p.sag * 4 * u * (1 - u);
+          if (this.town.some((b) => b.on < 0 && Math.abs(b.y - y) < 12 && Math.abs(b.x - x) < 16)) continue;
           this.flock.push({ homeX: x, homeY: y, x, y, vx: 0, vy: 0, away: 0, face: rng.pick([-1, 1]), seed: rng.next() * 9 });
         }
       }

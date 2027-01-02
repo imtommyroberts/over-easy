@@ -874,7 +874,9 @@ export class Game {
     const picture = (id: SpriteId, x: number, y: number): void => add(x - art(id).w / 2, y - art(id).h, art(id).w, y);
     for (const d of level.decor) if (d.art.includes('/Signpost/')) picture(d.art as SpriteId, d.x, d.y);
     picture(NAME_BOARD.art, NAME_BOARD.x, level.sections[1]!.floor - NAME_BOARD.up);
-    add(e.x - 12, e.y - 28, 24, e.y, 8);
+    // Drawn a good deal smaller in 8-bit.
+    const [wide, tall] = style.bits === 8 ? [16, 18] : [24, 28];
+    add(e.x - wide / 2, e.y - tall, wide, e.y, 8);
     return out;
   }
 
@@ -999,6 +1001,9 @@ export class Game {
     const tall = this.view.h;
     const falling = this.mode === 'plunge';
     let ring: Tint['ring'] = null;
+    // The oldest machines changed every colour at once.
+    const changed = this.ring && !style.dots ? (this.ring.t > 0.35 ? this.ring.to : this.pal) : null;
+    if (changed !== null) return { row: (y) => coloursAt(changed, y, tall), ring };
     if (this.ring) {
       const k = clamp(this.ring.t / 1.1, 0, 1);
       const { to } = this.ring;

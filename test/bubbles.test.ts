@@ -11,17 +11,17 @@ type Area = Omit<Patch, 'matters'>;
 const overlap = (a: Area, b: Area): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 test('a bubble goes above the speaker, and moves over when there is something there', () => {
-  const view = { x: 0, y: 0, w: 384, h: 240 };
-  const beak = { x: 190, y: 150 };
+  const view = { x: 0, y: 0, w: 256, h: 240 };
+  const beak = { x: 150, y: 150 };
   const plain = findSpot('Hello there.', 128, beak, view, []);
   assert.ok(plain.y + LINE_HEIGHT < beak.y && plain.x < beak.x);
-  const ledge = { x: 150, y: 115, w: 80, h: 20, matters: 1 };
+  const ledge = { x: 110, y: 115, w: 80, h: 20, matters: 1 };
   const spot = findSpot('Hello there.', 128, beak, view, [ledge]);
   assert.ok(!overlap(ledge, { ...spot, ...sizeOf(wrapText('Hello there.', spot.room)) }));
 });
 
 // The owner can move birds and ledges, and give a bird more to say, so this looks at the real climbs.
-for (const [w, h] of [[384, 240], [230, 400]] as const) {
+for (const [w, h] of [[256, 240], [256, 455]] as const) {
   test(`nothing a bird says covers a ledge, a danger, a sign or the player (${w} x ${h})`, () => {
     const level = buildLevel();
     for (const b of level.birds) {

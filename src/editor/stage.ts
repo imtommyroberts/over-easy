@@ -10,6 +10,7 @@ import { row, stand } from '../game/art/art.ts';
 import type { SpriteId } from '../game/art/art.ts';
 import { drawSparrow, HATS } from '../game/art/birds.ts';
 import type { Hat } from '../game/art/birds.ts';
+import { style } from '../game/art/style.ts';
 import { critic, drawable } from '../game/art/font.ts';
 import type { Tight } from '../game/art/font.ts';
 import type { Refusal } from '../game/board.ts';
@@ -21,7 +22,7 @@ import type { Device, TextId } from '../game/script.ts';
 import { BUBBLE, bubble } from '../game/talk.ts';
 import { linesOf } from './textfile.ts';
 
-const WIDE = MIN_W;
+const WIDE = style.view?.w ?? MIN_W;
 
 export interface Shot {
   /** Whose colours it is in. */
@@ -78,13 +79,13 @@ const still = { x: 0, jump: false, pressed: false };
 const never = new Promise<Refusal>(() => {});
 /** The card at the end, on one of its pages. */
 const card = (device: Device, set: (f: Finale, n: number) => void, more: { falls?: number; of?: TextId; alone?: boolean } = {}): Shot => ({
-  climb: 2, tall: 122, ...(more.of && { of: more.of }),
+  climb: 2, tall: 150, ...(more.of && { of: more.of }),
   draw: (s, n) => {
     const climb = { seconds: 754, falls: more.falls ?? 88, parts: [{ seconds: 754, jumps: 1204 }] };
     const f = new Finale(climb, 698, more.alone ? null : { name: '', look: () => never, add: () => never }, () => {}, () => {});
     f.update(2, still);
     set(f, n);
-    f.draw(s, s.w, 100, device, 0);
+    f.draw(s, s.w, 128, device, 0);
   },
 });
 const page = (name: Finale['page'], problem: Refusal | null = null) => (f: Finale): void => void Object.assign(f, { page: name, problem });
@@ -121,7 +122,7 @@ const SHOTS: readonly Shot[] = [
   } })),
   start('touch', null), start('pad', null), start('click', null), start('keys', null),
   start('touch', 0), start('pad', 1), start('keys', 2), start('keys', null, 698),
-  { climb: 1, tall: 140, draw: (s) => drawPause(s, s.w, s.h, 'keys') },
+  { climb: 1, tall: 170, draw: (s) => drawPause(s, s.w, s.h, 'keys') },
   { climb: 1, tall: 90, draw: (s) => drawPause(s, s.w, s.h, 'touch') },
   ...(['Music/On', 'Music/Off', 'Game sounds/On', 'Game sounds/Off'] as const).map((which): Shot => ({ climb: 0, tall: 60, draw: (s) => {
     drawNote(s, s.w, say(`Notes in the corner/${which}`));

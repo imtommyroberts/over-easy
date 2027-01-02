@@ -216,7 +216,7 @@ shutter x=92 h=2368 w=32 side=r open=2 period=3.4 phase=0.5
 # Who lives here, and what they say.
 bird x=200 h=16 face=-1 hat=chef say="Please don't bounce on my awning. I've only just ironed it."
 bird x=308 h=252 face=-1 hat=cap say="Some of that washing is mine, so please wipe your feet."
-bird x=308 h=780 face=-1 hat=cap say="I sent my lunch up in that bucket an hour ago and nobody's sent it back."
+bird x=308 h=780 face=-1 hat=cap say="My lunch went up in that bucket an hour ago."
 bird x=78 h=1156 face=1 hat=bonnet say="If they look up, tell them I'm the chimney."
 bird x=308 h=2264 face=-1 hat=bonnet say="Could you keep your voice down? I've told everybody I'm out."
 

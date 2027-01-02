@@ -89,7 +89,7 @@ test('the player is the same size of picture in every pose, standing where its f
   assert.ok(poses.length > 10);
   for (const id of poses) {
     const a = art(id);
-    assert.deepEqual([a.w, a.h], [32, 32], id);
+    assert.deepEqual([a.w, a.h], [16, 16], id);
     const foot = Array.from({ length: a.w }, (_, x) => a.get(x, a.h - 1)).filter((c) => c !== CLEAR).length;
     // Except in the middle of a somersault, or hanging on to a wall.
     assert.ok(foot > 0 || id.includes('/Tumbling/') || id.includes('/Holding on/'), `${id} does not reach the ground`);

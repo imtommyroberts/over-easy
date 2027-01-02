@@ -11,7 +11,7 @@ import type { Level } from '../src/game/level/types.ts';
 import type { Controls } from '../src/game/sim.ts';
 
 /** The size of the picture when nobody asks for another. */
-export const SIZE = bits === 8 ? [256, 240] : bits === 16 ? [320, 224] : [384, 240];
+export const SIZE = bits === 32 ? [384, 240] : bits === 16 ? [320, 224] : [256, 240];
 
 export const still: Controls = { x: 0, jump: false, pressed: false };
 export const press: Controls = { x: 0, jump: true, pressed: true };

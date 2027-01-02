@@ -3,18 +3,19 @@ import type { Palette } from '../../engine/palette.ts';
 import { CLEAR } from '../../engine/surface.ts';
 import type { Surface } from '../../engine/surface.ts';
 import type { SpriteId } from './art.ts';
+import { STYLE_8 } from './eight.ts';
 
 /**
- * How the game looks. It starts out as the real, 32-bit game. The pages that show the first climb as an older
- * machine would have drawn it (`8-bit/` and `16-bit/`) put on another style before anything else is loaded.
+ * How the game looks, which is as a Nintendo Entertainment System would have drawn it. The pages that show the
+ * first climb by itself (`8-bit/`, `16-bit/` and `32-bit/`) change that before anything else is loaded.
  */
 export interface Style {
   /** How many bits, which is also the name of its page. */
   bits: 8 | 16 | 32;
-  /** Its own drawings. Anything left out is drawn as in the 32-bit game. */
+  /** Its own drawings. Anything left out is taken from the 32-bit ones. */
   sprites: Partial<Record<SpriteId, string>>;
-  /** Its colours on one row of the screen, or null for the real game's, which change from climb to climb. */
-  colours: ((y: number, tall: number) => Palette) | null;
+  /** The colours of a climb on one row of the screen, or null for the 32-bit ones. */
+  colours: ((climb: number, y: number, tall: number) => Palette) | null;
   /** The size of the machine's picture, or null to fill the window. */
   view: { w: number; h: number } | null;
   /** Only the first climb, with a title and an ending of its own, and no leaderboard. */
@@ -33,8 +34,9 @@ export interface Style {
   tile: number;
 }
 
-export const REAL: Style = { bits: 32, sprites: {}, colours: null, view: null, short: false, planes: 2, dots: true, capitals: false, dark: false, sets: {}, tile: 0 };
-export const style: Style = { ...REAL };
+/** The look the game had before, kept for the first climb. */
+export const STYLE_32: Style = { bits: 32, sprites: {}, colours: null, view: null, short: true, planes: 2, dots: true, capitals: false, dark: false, sets: {}, tile: 0 };
+export const style: Style = { ...STYLE_8 };
 
 /** The top left corner of every square that mixes colours the machine could not have shown together. */
 export function broken(s: Surface, { sets, tile, bits }: Pick<Style, 'sets' | 'tile' | 'bits'> = style): { x: number; y: number }[] {
@@ -57,6 +59,6 @@ const watching: (() => void)[] = [];
 export const onWear = (act: () => void): void => void watching.push(act);
 
 export function wear(s: Partial<Style>): void {
-  Object.assign(style, REAL, s);
+  Object.assign(style, STYLE_8, s);
   for (const act of watching) act();
 }

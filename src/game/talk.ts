@@ -195,5 +195,5 @@ export function bubble(
     if (left > 0) drawText(s, line.slice(0, left), x + 7, y + 6 + i * LINE_HEIGHT, style.dark ? WHITE : BLACK);
     left -= line.length + 1;
   });
-  if (more) stand(s, 'Interface/Speech bubble/More to come', x + w - 7.5, y + h - 3);
+  if (more) stand(s, 'Interface/Speech bubble/More to come', x + w - (style.capitals ? 4.5 : 7.5), y + h - (style.capitals ? 2 : 3));
 }

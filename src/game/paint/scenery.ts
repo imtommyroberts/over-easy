@@ -7,8 +7,8 @@ import { RATES } from '../art/layers.ts';
 import { style } from '../art/style.ts';
 import { paintClearing, paintForestBehind, paintMoon } from './clearing.ts';
 import { paintDecor } from './decor.ts';
-import { paintFarSky, paintThinAir } from './thinair.ts';
-import { paintFarTown, paintTown } from './town.ts';
+import { paintFarSky, paintSkyBehind, paintThinAir } from './thinair.ts';
+import { paintFarTown, paintTown, paintTownBehind } from './town.ts';
 import { paintTreePieces, paintTrunk, trunkAt } from './tree.ts';
 import { paintCanopy, paintFarForest, paintForestEdges, paintForestFloor, paintForestPieces } from './understory.ts';
 
@@ -51,14 +51,25 @@ export function paintScenery(level: Level): Scenery {
 
   const row = (y: number, rate: number): number => Math.round((y - top) * rate);
   const [s1, s2] = level.sections;
-  if (style.short) {
-    // One layer behind the climb at the most, as the old machines had.
-    const ground = (y: number): number => Math.round(inSlow(y, top, RATES.midground));
-    if (style.planes) paintForestBehind(near, ground(s1!.top + 40), deep.near, ground(s1!.floor), ground(s1!.top - 60));
-    else {
-      paintMoon(world, FIELD - 62, s1!.top - 62);
-      paintForestBehind(world, s1!.top + 20, s1!.floor, s1!.floor - 40, null, trunkAt(level, s1!.floor - 400));
+  if (!style.planes) {
+    // What is far away is on the same layer as the climb, as the oldest machines had it.
+    if (style.short) paintMoon(world, FIELD - 62, s1!.top - 62);
+    paintForestBehind(world, s1!.top + 20, s1!.floor, s1!.floor - 40, null, trunkAt(level, s1!.floor - 400));
+    if (!style.short) {
+      paintTownBehind(world, s2!);
+      paintSkyBehind(world, last);
     }
+    level.sections.forEach((_sec, i) => {
+      if (style.short && i > 0) return;
+      for (const layer of ['backdrop', 'midground'] as const) paintDecor(level, i, layer, world);
+      paintSection(level, i, world, front);
+    });
+    if (style.short) paintClearing(world, level, MARGIN, FIELD);
+    return { top, world, front, backdrop: far, midground: near };
+  }
+  if (style.short) {
+    const ground = (y: number): number => Math.round(inSlow(y, top, RATES.midground));
+    paintForestBehind(near, ground(s1!.top + 40), deep.near, ground(s1!.floor), ground(s1!.top - 60));
     paintSection(level, 0, world, front);
     paintClearing(world, level, MARGIN, FIELD);
     return { top, world, front, backdrop: far, midground: near };

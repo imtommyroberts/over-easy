@@ -7,7 +7,7 @@ import { emptySave } from '../src/game/game.ts';
 import type { Game } from '../src/game/game.ts';
 import { photograph, press, quiet, run, still, strip } from './shot.ts';
 
-const [, , dir = '.', vw = '384', vh = '240', zoom = '2'] = process.argv;
+const [, , dir = '.', vw = '256', vh = '240', zoom = '3'] = process.argv;
 const [w, h, z] = [Number(vw), Number(vh), Number(zoom)];
 type Shot = ReturnType<typeof photograph>;
 const snap = (g: Game): Shot => photograph(g, w, h, z);

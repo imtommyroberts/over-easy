@@ -63,7 +63,10 @@ bundle('src/eight.ts', '8-bit/index.html');
 bundle('src/sixteen.ts', '16-bit/index.html');
 bundle('src/first.ts', '32-bit/index.html');
 bundle('src/editor/main.ts', 'editor/index.html');
-bundle('src/editor/eight.ts', 'editor/8-bit/index.html');
+bundle('src/editor/first.ts', 'editor/32-bit/index.html');
 bundle('src/editor/sixteen.ts', 'editor/16-bit/index.html');
 bundle('src/editor/levels.ts', 'editor/levels/index.html');
 bundle('src/editor/text.ts', 'editor/text/index.html');
+// The 8-bit sprites had a page of their own before they were the game's.
+mkdirSync(join(root, 'dist/editor/8-bit'), { recursive: true });
+writeFileSync(join(root, 'dist/editor/8-bit/index.html'), readFileSync(join(root, 'editor/8-bit/index.html')));

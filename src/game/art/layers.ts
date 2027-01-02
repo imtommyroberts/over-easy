@@ -3,6 +3,7 @@
  * further from the player a layer is, the more its scrolling differs from the climb's.
  */
 import type { SpriteId } from './art.ts';
+import { style } from './style.ts';
 
 export type LayerKey = 'backdrop' | 'midground' | 'gameplay' | 'foreground';
 
@@ -12,6 +13,11 @@ export const LAYERS: readonly { key: LayerKey; name: string; about: string }[] =
   { key: 'gameplay', name: 'Gameplay', about: 'The climb itself: the player, everything it can touch, and whatever is fixed to that.' },
   { key: 'foreground', name: 'Foreground', about: 'Nearer than the player, and moving faster than the climb. It thins out where the player is behind it.' },
 ];
+
+/** The layers of the style that is on. With nothing behind the climb that scrolls by itself, the first two only say what is drawn first, and there is no foreground. */
+export const layersNow = (): typeof LAYERS => (style.planes ? LAYERS : LAYERS.filter((l) => l.key !== 'foreground').map((l) => ({
+  ...l, about: l.key === 'backdrop' ? 'The sky and whatever is furthest away.' : l.key === 'midground' ? 'Behind the climb, and in front of the backdrop.' : l.about,
+})));
 
 /** How fast each layer scrolls compared with the climb. */
 export const RATES: Record<LayerKey, number> = { backdrop: 0.22, midground: 0.5, gameplay: 1, foreground: 1.3 };

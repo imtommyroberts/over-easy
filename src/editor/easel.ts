@@ -3,7 +3,7 @@ import * as slot from '../engine/palette.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
 import { LEDGES, repaint } from '../game/art/art.ts';
 import type { LedgeId, SpriteId } from '../game/art/art.ts';
-import { layerOf, LAYERS } from '../game/art/layers.ts';
+import { layerOf, layersNow } from '../game/art/layers.ts';
 import { broken, style } from '../game/art/style.ts';
 import { written } from './format.ts';
 import { inUse, showing, thingOf } from './motion.ts';
@@ -84,7 +84,7 @@ export class Easel {
     this.send = send;
     const { category, name, pose } = parts(id);
     const note = store.entry(id)?.note;
-    const layerName = LAYERS.find((l) => l.key === layerOf(id))?.name;
+    const layerName = layersNow().find((l) => l.key === layerOf(id))?.name;
     this.root = el('main', { class: 'studio' },
       el('div', { class: 'studio-head' },
         el('div', {}, el('a', { class: 'back', href: '#' }, '\u2190 All sprites'), el('h1', {}, name, el('span', {}, pose)), el('p', { class: 'note' }, [[note || category, layerName && `${layerName} layer`].filter(Boolean).join(note ? ' ' : ', '), id in LEDGES && 'The pink line is where feet go.'].filter(Boolean).join(id in LEDGES && !note ? '. ' : ' '))),

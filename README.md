@@ -40,22 +40,24 @@ Click one to draw on it. Edits stay in your browser until you press Push change,
 pull request; Merge, once its tests pass, puts them in the live game. Anybody can look, but pushing asks for
 a GitHub access key with write access to this repository.
 
-The sprites live in `src/game/art/sprites.ts`, and the editor shows whatever is in there.
+The sprites live in `src/game/art/sprites8.ts`, and the editor shows whatever is in there.
 
-### The woods in 8-bit and 16-bit
+### 8-bit, and the other two styles
 
-The first climb can be played by itself as a NES or a Mega Drive would have drawn it, at `/8-bit/` and `/16-bit/`
-on the live site or the dev server. `/32-bit/` is the same climb as it looks in the game. None of them sends
-anything to the leaderboard or touches the progress kept for the real game.
+The game is drawn as a NES would have drawn it: 256 by 240, in the machine's own colours, with black and three
+colours to each 8x8 square. `src/game/art/eight.ts` has the rules and the colours of each climb.
 
-They have sprites of their own, in `sprites8.ts` and `sprites16.ts` beside `sprites.ts`. The buttons at the top of
-the sprite editor go from one style to another.
+It was 32-bit before, and the woods were drawn in 16-bit as well. The first climb can still be played by itself in
+each, at `/8-bit/`, `/16-bit/` and `/32-bit/` on the live site or the dev server. None of them sends anything to the
+leaderboard or touches the progress kept for the real game. Their sprites are in `sprites16.ts` and `sprites.ts`
+beside `sprites8.ts`, and the buttons at the top of the sprite editor go from one style to another.
 
-### The four layers
+### The layers
 
-From the back: the backdrop, the mid ground, gameplay and the foreground. The backdrop hardly moves as you climb,
-the mid ground goes at half speed, and the foreground a little faster than the climb. `src/game/art/layers.ts` has
-the speeds, and says which layer each sprite was made for.
+Everything belongs to a layer: the backdrop, the mid ground, gameplay or the foreground. In 8-bit they all move
+together, and nothing is drawn in the foreground. In the other styles the backdrop hardly moves as you climb, the mid
+ground goes at half speed, and the foreground a little faster than the climb. `src/game/art/layers.ts` has the speeds,
+and says which layer each sprite was made for.
 
 The sprite editor can show one layer at a time. In the level editor, the buttons above the climb show and hide
 layers, and Decoration on the left adds a sprite to whichever layer you choose.
@@ -85,7 +87,7 @@ the birds. The level editor changes those as well.
 - `src/engine/` knows nothing about birds: indexed-colour drawing, layers, input, sound synthesis.
 - `src/game/tuning.ts` is every number that decides how it feels. Start here.
 - `src/game/level/layout.ts` is the three climbs, as text. Heights are measured up from the section floor.
-- `src/game/art/sprites.ts` is every sprite, as text. `art.ts` beside it draws them, and `motion.ts`
+- `src/game/art/sprites8.ts` is every sprite, as text. `art.ts` beside it draws them, and `motion.ts`
   beside that keeps every bird to the same beat.
 - `src/editor/` is the three editors: `easel.ts` is where sprites are drawn, `motion.ts` is how the overview plays them, `board.ts` where levels are arranged, `text.ts` where words are written, `github.ts` does the pushing.
 - `src/game/sim.ts` is the physics: a fixed 120 steps a second, no drawing, fully deterministic.
@@ -95,7 +97,7 @@ the birds. The level editor changes those as well.
 - `src/game/finale.ts` is the card at the end: stats, adding your name, the leaderboard.
 - `src/game/dance.ts` is the dance behind it.
 - `leaderboard/` is the service that keeps the shared scores, and the name filter. It has its own README.
-- `src/game/palettes.ts` is the colours: 39 slots, each with its own colour in every climb, swapped as you arrive.
+- `src/game/art/eight.ts` is the colours. Each climb has its own for what is far away and for the leaves, swapped as you arrive.
 
 ### One tree
 

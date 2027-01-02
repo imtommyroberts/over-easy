@@ -1,3 +1,3 @@
-import { wear } from './style.ts';
+import { STYLE_32, wear } from './style.ts';
 
-wear({ short: true });
+wear(STYLE_32);

@@ -33,7 +33,7 @@ function glyph(given: string): Surface | null {
 /** Is there a sprite for this character? */
 export const drawable = (ch: string): boolean => /^[ A-Za-z0-9]$/.test(ch) || ch in MARKS;
 
-export const LINE_HEIGHT = 11;
+export const LINE_HEIGHT = 10;
 
 export function textWidth(text: string, scale = 1): number {
   let w = 0;

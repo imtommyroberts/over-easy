@@ -1,4 +1,4 @@
-/** The 8-bit and 16-bit pages: the same first climb, with what the old machines could show. */
+/** The 8-bit game, and the pages with the first climb in 16-bit and by itself: whether they keep to what the old machines could show. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,10 +7,11 @@ import { colourize } from '../src/engine/frame.ts';
 import { LETTERS } from '../src/engine/palette.ts';
 import { sprite } from '../src/engine/sprite.ts';
 import { readSprites } from '../src/editor/format.ts';
-import { PALETTE_8, SETS_8, STYLE_8 } from '../src/game/art/eight.ts';
+import { PALETTES_8, SETS_8, STYLE_8 } from '../src/game/art/eight.ts';
 import { PALETTE_16, SETS_16, STYLE_16 } from '../src/game/art/sixteen.ts';
+import { layerOf } from '../src/game/art/layers.ts';
 import { SPRITES } from '../src/game/art/sprites.ts';
-import { broken, wear } from '../src/game/art/style.ts';
+import { broken, STYLE_32, wear } from '../src/game/art/style.ts';
 import { emptySave, Game } from '../src/game/game.ts';
 import { buildLevel, firstClimb } from '../src/game/level/index.ts';
 import { press, run, still } from '../tools/shot.ts';
@@ -35,17 +36,24 @@ test('their colours are ones the machines had, in as many sets as there was room
   }
 });
 
+test('everything in the game is drawn in 8-bit, apart from what only the 32-bit woods use', () => {
+  const unused = Object.keys(SPRITES).filter((id) => !(id in STYLE_8.sprites) && !id.startsWith('Lettering/Small letters/'));
+  // There is no foreground.
+  assert.deepEqual(unused.filter((id) => layerOf(id) !== 'foreground'), []);
+});
+
 test('a square that mixes sets is found', () => {
   assert.equal(broken(sprite('oaoa\n####'), STYLE_8).length, 0);
   assert.deepEqual(broken(sprite('........oaoa7\n'), STYLE_8), [{ x: 8, y: 0 }]);
   assert.equal(broken(sprite('o9\n'), STYLE_16).length, 1);
 });
 
-for (const style of [STYLE_8, STYLE_16]) {
+for (const style of [{ ...STYLE_8, short: true }, STYLE_16, STYLE_32]) {
   test(`the first climb in ${style.bits}-bit goes from the title to the mayor and back`, () => {
     wear(style);
+    const view = style.view ?? { w: 384, h: 240 };
     const g = game();
-    g.resize(style.view.w, style.view.h);
+    g.resize(view.w, view.h);
     const colours = new Set<number>();
     const look = (at = g): void => {
       const { layers, tint } = at.draw(1);
@@ -72,22 +80,38 @@ for (const style of [STYLE_8, STYLE_16]) {
     look();
     // Here and there on the way up.
     const way = game();
-    way.resize(style.view.w, style.view.h);
+    way.resize(view.w, view.h);
     for (const up of [400, 900, 1400, 1900]) {
       way.startAt(0, 160, sec!.floor - up);
       look(way);
     }
     // The backdrop, and every set that fits.
-    assert.ok(colours.size <= (style.bits === 8 ? 25 : 64 + 8), `${colours.size} colours`);
+    if (style.bits < 32) assert.ok(colours.size <= (style.bits === 8 ? 25 : 64 + 8), `${colours.size} colours`);
     run(g, 1);
     g.update(press);
     assert.equal(g.mode, 'title');
   });
 }
 
+test('no part of the whole game has more than 25 colours on the screen', () => {
+  const g = game();
+  g.resize(256, 240);
+  for (let section = 0; section < 3; section++) for (const up of [0, 400, 900, 1400, 1900]) {
+    g.startAt(section, 160, g.level.sections[section]!.floor - up);
+    const { layers, tint } = g.draw(1);
+    const colours = new Set<number>();
+    for (const l of layers) {
+      const out = new Uint32Array(l.s.w * l.s.h);
+      colourize(l, tint, out);
+      for (const c of out) if (c) colours.add(c);
+    }
+    assert.ok(colours.size > 4 && colours.size <= 25, `${colours.size} colours in climb ${section + 1}`);
+  }
+});
+
 test('the first climb by itself is the same climb', () => {
   const [a, b] = [buildLevel(), firstClimb()];
   const only = (l: typeof a): unknown => ({ plats: l.plats.filter((p) => p.section === 0), hazards: l.hazards.filter((h) => h.section === 0), at: l.sections });
   assert.deepEqual(only(b), only(a));
-  assert.ok(PALETTE_8.length);
+  assert.equal(PALETTES_8.length, 3);
 });

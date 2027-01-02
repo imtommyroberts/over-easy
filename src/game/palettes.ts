@@ -40,6 +40,9 @@ const SKIES = [
   skies(PALETTES[2]!, ['#3f97d8', '#7cc8ec', '#d3eee6'], BANDS),
 ];
 
+/** The colours of one climb for showing single things in, wherever they would be on the screen. */
+export const coloursOf = (climb: number): Palette => style.colours?.(climb, 60, 100) ?? PALETTES[climb]!;
+
 /** The colours of one climb on one row of the screen. */
 export const coloursAt = (climb: number, y: number, tall: number): Palette =>
-  style.colours?.(y, tall) ?? SKIES[climb]![Math.max(0, Math.min(BANDS - 1, Math.floor((y / tall) * BANDS)))]!;
+  style.colours?.(climb, y, tall) ?? SKIES[climb]![Math.max(0, Math.min(BANDS - 1, Math.floor((y / tall) * BANDS)))]!;
