@@ -154,11 +154,14 @@ const field = new TextField(say('Around the game/Read out/The name box'));
 field.onType = (text) => game.finale?.type(text) ?? text;
 field.onEnter = () => game.finale?.submit();
 field.onEscape = () => game.finale?.back();
+field.letterAt = (x) => game.finale?.letterAt((x * (window.devicePixelRatio || 1)) / display.scale) ?? 0;
 const placeField = (): void => {
   const box = game.finale?.field ?? null;
   const k = display.scale / (window.devicePixelRatio || 1);
   field.sync(box && { x: box.x * k, y: box.y * k, w: box.w * k, h: box.h * k }, game.finale?.text ?? '');
-  if (game.finale) game.finale.caret = box ? field.caret : null;
+  if (!game.finale) return;
+  game.finale.caret = box ? field.caret : null;
+  game.finale.selected = box ? field.selected : [0, 0];
 };
 
 input.onTap = (x, y) => {

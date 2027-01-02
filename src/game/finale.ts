@@ -5,6 +5,7 @@ import { box, stand } from './art/art.ts';
 import { drawText, measure, textWidth } from './art/font.ts';
 import type { Box } from '../engine/textfield.ts';
 import { checkName, tidyName } from '../../leaderboard/names.ts';
+import { jumpsOf } from './board.ts';
 import type { Board, Climb, Entry, Refusal, Standings } from './board.ts';
 import { clockText } from './hud.ts';
 import { count, lines, refused, say } from './script.ts';
@@ -18,7 +19,7 @@ interface Button {
   act: () => void;
 }
 
-const WIDTH = 176;
+const WIDTH = 200;
 const ROW = 11;
 
 /** The card at the end: how the climb went, then the leaderboard for anybody who wants it. */
@@ -28,6 +29,8 @@ export class Finale {
   text: string;
   /** Where the typing point is, if somebody is keeping track of it. */
   caret: number | null = null;
+  /** The letters that are selected, from the first to just after the last. */
+  selected: readonly [from: number, to: number] = [0, 0];
   problem: Refusal | null = null;
   busy = false;
   added = false;
@@ -136,6 +139,18 @@ export class Finale {
     return this.page === 'name' && !this.busy ? this.box : null;
   }
 
+  /** The gap between letters nearest to `x`, for pointing at the name. */
+  letterAt(x: number): number {
+    let at = 0;
+    while (at < this.text.length && x > (this.typedAt(at) + this.typedAt(at + 1)) / 2) at++;
+    return at;
+  }
+
+  /** Where letter `n` of the name begins. */
+  private typedAt(n: number): number {
+    return (this.box?.x ?? 0) + 6 + (n ? textWidth(this.text.slice(0, n)) + 1 : 0);
+  }
+
   update(dt: number, pad: Controls): void {
     this.age += dt;
     const { buttons } = this;
@@ -166,7 +181,7 @@ export class Finale {
   draw(s: Surface, viewW: number, below: number, device: Device, t: number): void {
     this.hits = [];
     const room = Math.max(3, Math.min(10, Math.floor((below - 5 - 45) / ROW)));
-    const lines = this.page === 'stats' ? 3 : this.page === 'name' ? 4 : clamp(this.standings ? this.standings.top.length : 4, 4, room);
+    const lines = this.page === 'stats' ? this.stats.length : this.page === 'name' ? 4 : clamp(this.standings ? this.standings.top.length + 1 : 4, 4, room);
     const h = 47 + lines * ROW;
     const x = Math.round((viewW - WIDTH) / 2);
     const y = Math.max(5, Math.round(below - h));
@@ -183,13 +198,19 @@ export class Finale {
     if (this.page !== 'stats' || this.age > 1.2) this.drawButtons(s, mid, y + h - 17, device);
   }
 
-  private drawStats(s: Surface, x: number, y: number): void {
+  private get stats(): (readonly [what: string, much: string])[] {
     const { seconds, falls } = this.climb;
-    const rows = [
-      [say('The card at the end/Your time'), clockText(seconds)], [say('The card at the end/Your falls'), String(falls)],
+    const jumps = jumpsOf(this.climb);
+    return [
+      [say('The card at the end/Your time'), clockText(seconds)],
+      ...(jumps === null ? [] : [[say('The card at the end/Your jumps'), String(jumps)] as const]),
+      [say('The card at the end/Your falls'), String(falls)],
       [say('The card at the end/Your best time'), clockText(this.best)],
-    ] as const;
-    rows.forEach(([k, v], i) => {
+    ];
+  }
+
+  private drawStats(s: Surface, x: number, y: number): void {
+    this.stats.forEach(([k, v], i) => {
       if (this.age < 0.4 + i * 0.18) return;
       drawText(s, k, x + 12, y + i * ROW, BLACK, { room: WIDTH - 24 - 40 });
       drawText(s, v, x + WIDTH - 12, y + i * ROW, BLACK, { align: 'right' });
@@ -201,11 +222,11 @@ export class Finale {
     const field = { x: x + 12, y, w: WIDTH - 24, h: 17 };
     this.box = field;
     box(s, 'Interface/Name box/Empty', field.x, field.y, field.w, field.h);
-    drawText(s, this.text, field.x + 6, field.y + 5, BLACK);
-    if (!this.busy && t % 1 < 0.6) {
-      const upTo = this.text.slice(0, this.caret ?? this.text.length);
-      stand(s, 'Interface/Name box/Cursor', field.x + 6.5 + (upTo ? textWidth(upTo) + 1 : 0), field.y + 13);
-    }
+    const [from, to] = this.selected;
+    const marked = !this.busy && to > from;
+    if (marked) box(s, 'Interface/Leaderboard/Your row', this.typedAt(from) - 2, field.y + 3, this.typedAt(to) - this.typedAt(from) + 3, 12);
+    drawText(s, this.text, this.typedAt(0), field.y + 5, BLACK);
+    if (!this.busy && !marked && t % 1 < 0.6) stand(s, 'Interface/Name box/Cursor', this.typedAt(this.caret ?? this.text.length) + 0.5, field.y + 13);
     const note = this.busy ? say('Adding your name/Please wait') : this.problem ? refused(this.problem)
       : say('Adding your name/Your climb', { time: clockText(seconds), falls: count(falls) });
     drawText(s, note, x + WIDTH / 2, y + 26, BLACK, { align: 'center', room: WIDTH - 16 });
@@ -218,14 +239,18 @@ export class Finale {
     const { top, you } = this.standings;
     if (!top.length) return only(say('The leaderboard/Empty'));
     // Anybody who is not among the best shown gets the last line to themselves.
-    const rows: Entry[] = top.slice(0, lines);
+    const rows: Entry[] = top.slice(0, lines - 1);
     if (you && you.rank > rows.length) rows[rows.length - 1] = you;
+    const [jumps, time] = [x + WIDTH - 54, x + WIDTH - 12];
+    drawText(s, say('The leaderboard/Above the jumps'), jumps, y, BLACK, { align: 'right', room: 40 });
+    drawText(s, say('The leaderboard/Above the times'), time, y, BLACK, { align: 'right', room: 36 });
     rows.forEach((r, i) => {
-      const ry = y + i * ROW;
+      const ry = y + (i + 1) * ROW;
       if (r.you) box(s, 'Interface/Leaderboard/Your row', x + 6, ry - 2, WIDTH - 12, ROW);
       drawText(s, String(r.rank), x + 24, ry, BLACK, { align: 'right' });
       drawText(s, tidyName(r.name), x + 32, ry, BLACK);
-      drawText(s, clockText(r.ms / 1000), x + WIDTH - 12, ry, BLACK, { align: 'right' });
+      drawText(s, r.jumps == null ? '-' : String(r.jumps), jumps, ry, BLACK, { align: 'right' });
+      drawText(s, clockText(r.ms / 1000), time, ry, BLACK, { align: 'right' });
     });
   }
 

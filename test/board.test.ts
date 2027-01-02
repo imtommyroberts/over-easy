@@ -1,10 +1,13 @@
 /** The last scene, the names it will take, and the service that keeps the scores. */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, test } from 'node:test';
 import { checkName, NAME_LENGTH, tidyName } from '../leaderboard/names.ts';
 import worker from '../leaderboard/worker.ts';
 import type { Database, Env } from '../leaderboard/worker.ts';
+import { BLACK, YOLK } from '../src/engine/palette.ts';
+import { Surface } from '../src/engine/surface.ts';
 import { OnlineBoard } from '../src/game/board.ts';
 import { COURSE } from '../src/game/level/layout.ts';
 import type { Board, Climb, Standings } from '../src/game/board.ts';
@@ -39,9 +42,9 @@ beforeEach(() => {
   sql = new DatabaseSync(':memory:');
   const DB: Database = {
     prepare(text) {
-      let bound: (string | number)[] = [];
+      let bound: (string | number | null)[] = [];
       const st = {
-        bind: (...v: (string | number)[]) => ((bound = v), st),
+        bind: (...v: (string | number | null)[]) => ((bound = v), st),
         first: async <T>() => (sql.prepare(text).get(...bound) as T | undefined) ?? null,
         all: async <T>() => ({ results: sql.prepare(text).all(...bound) as T[] }),
         run: async () => sql.prepare(text).run(...bound),
@@ -71,7 +74,40 @@ test('sending the same entry again changes it, and never makes a second', async 
   await post(entry(1, { ms: 400_000 }));
   await post(entry(1, { ms: 350_000, falls: 1 }));
   const said = (await (await post(entry(1, { ms: 500_000, falls: 9, name: 'Wren' }))).json()) as { top: object[] };
-  assert.deepEqual(said.top, [{ rank: 1, name: 'Wren', ms: 350_000, falls: 1, rides: 0, you: true }]);
+  assert.deepEqual(said.top, [{ rank: 1, name: 'Wren', ms: 350_000, falls: 1, rides: 0, jumps: null, you: true }]);
+});
+
+const parts = [{ ms: 100_000, jumps: 90 }, { ms: 101_000, jumps: 110 }, { ms: 100_000, jumps: 100 }];
+
+test('jumps are on the board, and the three climbs are kept but never sent out', async () => {
+  const said = await (await post(entry(1, { jumps: 300, parts }))).text();
+  const seen = await (await worker.fetch(new Request(`https://board.example/scores?course=1&player=${id(1)}`), env)).text();
+  for (const text of [said, seen]) {
+    const { top, you } = JSON.parse(text) as Standings;
+    assert.equal(top[0]!.jumps, 300);
+    for (const e of [top[0]!, you!]) assert.deepEqual(Object.keys(e).sort(), ['falls', 'jumps', 'ms', 'name', 'rank', 'rides', 'you']);
+  }
+  const kept = (): object => ({ ...sql.prepare('SELECT * FROM climbs').get() });
+  const row = { course: 1, player: id(1), woods_ms: 100_000, woods_jumps: 90, town_ms: 101_000, town_jumps: 110, sky_ms: 100_000, sky_jumps: 100 };
+  assert.deepEqual(kept(), row);
+  // The same climb again, as when a reply is lost.
+  await post(entry(1, { jumps: 300, parts }));
+  assert.deepEqual(kept(), row);
+});
+
+test('the sum in the README for reading the three climbs works', async () => {
+  await post(entry(1, { jumps: 300, parts }));
+  const readme = readFileSync(new URL('../leaderboard/README.md', import.meta.url), 'utf8');
+  const query = /```sql\n(SELECT s\.name[^]*?)```/.exec(readme)![1]!;
+  assert.deepEqual({ ...sql.prepare(query).get() }, { name: 'Bird 1', seconds: 301, jumps: 300, woods_seconds: 100, woods_jumps: 90, town_seconds: 101, town_jumps: 110, sky_seconds: 100, sky_jumps: 100 });
+});
+
+test('a board from before jumps were counted keeps its entries', async () => {
+  sql.exec(`CREATE TABLE scores (course INTEGER NOT NULL, player TEXT NOT NULL, name TEXT NOT NULL, ms INTEGER NOT NULL,
+    falls INTEGER NOT NULL, rides INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (course, player));
+    INSERT INTO scores VALUES (1, '${id(9)}', 'Old', 290000, 1, 0, 5)`);
+  const said = (await (await post(entry(1, { jumps: 300, rides: undefined }))).json()) as Standings;
+  assert.deepEqual(said.top.map((e) => [e.name, e.jumps]), [['Old', null], ['Bird 1', 300]]);
 });
 
 test('a harder set of levels starts a fresh board', async () => {
@@ -90,6 +126,8 @@ test('the service does not take the browser at its word', async () => {
   await refused(entry(1, { ms: 1000 }), 422, 'unlikely');
   await refused(entry(1, { rides: 5 }), 422, 'unlikely');
   await refused(entry(1, { ms: '300000' }), 422, 'unlikely');
+  for (const jumps of [0, 1.5, '300', -1]) await refused(entry(1, { jumps }), 422, 'unlikely');
+  for (const over of [{ jumps: 301 }, { parts: parts.slice(1) }, { parts: [null, 1, 2] }, { parts: 'all' }, { ms: 310_000 }, { jumps: undefined }]) await refused(entry(1, { jumps: 300, parts, ...over }), 422, 'unlikely');
   await refused(entry(1, { player: 'me' }), 400, 'unreadable');
   await refused('null', 400, 'unreadable');
   await refused('{', 400, 'unreadable');
@@ -104,16 +142,17 @@ test('the game and the service understand each other', async (t) => {
     worker.fetch(new Request(url, { ...init, headers: { ...init.headers, origin: 'https://game.example' } }), env));
   let kept: string | null = null;
   const memory = { read: () => kept, write: (v: string) => void (kept = v) };
-  const climb: Climb = { seconds: 401.23, falls: 2, rides: 1 };
+  const climb: Climb = { seconds: 401.23, falls: 2, parts: [{ seconds: 100.0774, jumps: 80 }, { seconds: 150.0774, jumps: 90 }, { seconds: 151.0752, jumps: 99 }] };
   const a = new OnlineBoard('https://board.example', memory);
   assert.equal(await a.add('fuck', climb), 'rude');
   assert.equal(kept, null);
   const said = (await a.add('Wren', climb)) as Standings;
   assert.deepEqual([said.you!.name, said.you!.ms], ['Wren', 401_230]);
+  assert.equal(said.you!.jumps, 269);
   // The reply got lost, so the player tries again, and corrects the name while they are there.
   assert.equal(((await a.add('Wren2', climb)) as Standings).top.length, 1);
   // Another climb is another entry, slower or not, whatever the name.
-  const slower = (await a.add('Wren', { ...climb, seconds: 500 })) as Standings;
+  const slower = (await a.add('Wren', { ...climb, seconds: 500, parts: null })) as Standings;
   assert.deepEqual(slower.top.map((e) => [e.name, e.you]), [['Wren2', false], ['Wren', true]]);
   assert.equal(slower.you!.rank, 2);
   // Next visit.
@@ -184,6 +223,30 @@ test('a name goes on the board, once it is a fit one', async () => {
   assert.equal(sent[0]![1].falls, 3);
   assert.equal(f.page, 'board');
   assert.ok(f.standings);
+});
+
+test('pointing at a name finds the nearest gap between its letters, and selected letters are marked', () => {
+  const g = home({ name: 'Will', look: async () => 'away', add: async () => 'away' });
+  const f = g.finale!;
+  g.update(press);
+  g.draw(1);
+  const { x, y, w, h } = f.field!;
+  assert.deepEqual([f.letterAt(x), f.letterAt(x + w)], [0, 4]);
+  const found = Array.from({ length: w }, (_, i) => f.letterAt(x + i));
+  assert.deepEqual([...new Set(found)], [0, 1, 2, 3, 4], 'every gap, in order');
+  const yellow = (): number => {
+    const s = new Surface(g.view.w, g.view.h, BLACK);
+    f.draw(s, g.view.w, y + 60, 'keys', 0.9);
+    const b = f.field!;
+    let n = 0;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (s.get(b.x + i, b.y + j) === YOLK) n++;
+    return n;
+  };
+  assert.equal(yellow(), 0);
+  f.selected = [0, 2];
+  const two = yellow();
+  f.selected = [0, 4];
+  assert.ok(two > 20 && yellow() > two);
 });
 
 test('when the board does not answer, the player keeps the name and can try again', async () => {

@@ -11,7 +11,7 @@ import { RATES } from './art/layers.ts';
 import { BEAT as DRAWING, flicker, idle } from './art/motion.ts';
 import { DANCE, marching, PLAYER_BOX, stuck } from './art/player.ts';
 import { Actor } from './actor.ts';
-import type { Board } from './board.ts';
+import type { Board, Part } from './board.ts';
 import { Cast, VOICES } from './cast.ts';
 import { BEAT, danceStep } from './dance.ts';
 import { Finale } from './finale.ts';
@@ -66,6 +66,8 @@ export interface Save {
   /** Seconds spent climbing so far, failed attempts included. Still the finished time throughout the ending. */
   time: number;
   falls: number;
+  /** The time and jumps in each of the three climbs so far. */
+  parts: Part[];
   /** Has the owl explained everything already? */
   met: boolean;
   /** An attempt that was under way when this was written, or null. */
@@ -79,7 +81,10 @@ export interface Climb {
   sim: SimSnapshot;
 }
 
-export const emptySave = (): Save => ({ section: 0, best: 0, time: 0, falls: 0, met: false, climb: null });
+export const emptySave = (): Save => ({ section: 0, best: 0, time: 0, falls: 0, parts: [0, 1, 2].map(() => ({ seconds: 0, jumps: 0 })), met: false, climb: null });
+
+/** The three climbs, unless they do not add up to the whole because some of it was before they were counted. */
+const partsOf = ({ parts, time }: Save): Part[] | null => (Math.abs(parts.reduce((n, p) => n + p.seconds, 0) - time) < 0.001 ? parts : null);
 
 /** The quicker of two times, where 0 means there isn't one. */
 const quicker = (a: number, b: number): number => (a && b ? Math.min(a, b) : a || b);
@@ -525,7 +530,7 @@ export class Game {
     if (h.step === 3 && joy > 1.25) {
       h.step = 4;
       const { time, falls, best } = this.save;
-      this.finale = new Finale({ seconds: time, falls }, best, this.out.board ?? null, () => this.out.play('page'), () => {
+      this.finale = new Finale({ seconds: time, falls, parts: partsOf(this.save) }, best, this.out.board ?? null, () => this.out.play('page'), () => {
         this.save = this.out.load();
         this.toTitle();
       });
@@ -571,12 +576,17 @@ export class Game {
     const before = { y: e.y };
     const clockWas = this.sim.clock;
     const running = this.sim.running;
+    const part = this.save.parts[this.sim.section];
     this.sim.step(forSim);
     if (running) {
-      this.save.time += Math.max(0, this.sim.clock - clockWas);
+      const spent = Math.max(0, this.sim.clock - clockWas);
+      this.save.time += spent;
+      if (part) part.seconds += spent;
       this.unkept += DT;
     }
     const events = this.sim.events.splice(0);
+    // Kicking off a wall is a jump too, as far as whoever pressed the button is concerned.
+    if (part && this.mode === 'play') part.jumps += events.filter((ev) => ev.kind === 'jump' || ev.kind === 'kick').length;
     for (const ev of events) this.react(ev, before);
 
     switch (this.mode) {

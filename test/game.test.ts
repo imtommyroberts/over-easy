@@ -11,6 +11,8 @@ import { introLines } from '../src/game/script.ts';
 import { MUTE_KEYS, savedMutes } from '../src/game/sound.ts';
 import type { Muted } from '../src/game/sound.ts';
 import type { Plat } from '../src/game/level/types.ts';
+import { jumpsOf } from '../src/game/board.ts';
+import type { Climb } from '../src/game/board.ts';
 import { lines, turnPage } from '../src/game/script.ts';
 import { course } from './course.ts';
 
@@ -203,6 +205,48 @@ test('a slower climb leaves the best time alone', () => {
   run(g, 0.5);
   finish(g);
   assert.equal(b.kept.best, 400);
+});
+
+test('time and jumps are counted for each climb, across visits, and reach the card at the end', () => {
+  const b = browser();
+  let g = ready(0, b.open());
+  const added: Climb[] = [];
+  for (const section of [0, 1, 2]) {
+    for (let n = 0; n <= section; n++) {
+      g.update(press);
+      run(g, 1.5);
+    }
+    // Close the tab half way up, and come back.
+    g.keep();
+    g = b.open();
+    run(g, 1);
+    g.update(press);
+    g.paused = false;
+    assert.deepEqual(g.save.parts.map((p) => p.jumps), [1, 2, 3].map((n, i) => (i <= section ? n : 0)));
+    if (section === 2) g.out.board = { name: 'Wren', look: async () => 'away', add: async (_, c) => (added.push(c), 'away') };
+    finish(g);
+    if (section < 2) for (let i = 0; i < 120 * 30 && g.mode !== 'play'; i++) g.update(i % 40 === 0 ? press : still);
+  }
+  for (let i = 0; i < 120 * 60 && !g.finale; i++) g.update(i % 40 === 0 ? press : still);
+  g.finale!.page = 'name';
+  g.finale!.submit();
+  const { parts, seconds } = added[0]!;
+  assert.deepEqual(parts!.map((p) => p.jumps), [1, 2, 3]);
+  assert.ok(parts!.every((p, i) => p.seconds > 1.4 * (i + 1)), JSON.stringify(parts));
+  assert.ok(Math.abs(parts!.reduce((n, p) => n + p.seconds, 0) - seconds) < 1e-6);
+  assert.equal(jumpsOf(added[0]!), 6);
+});
+
+test('a climb begun before jumps were counted says so, instead of giving too few', () => {
+  const g = ready(2, browser({ section: 2, time: 200 }).open());
+  g.update(press);
+  run(g, 0.5);
+  finish(g);
+  for (let i = 0; i < 120 * 60 && !g.finale; i++) g.update(i % 40 === 0 ? press : still);
+  const added: Climb[] = [];
+  Object.assign(g.finale!, { page: 'name', board: { add: async (_: string, c: Climb) => (added.push(c), 'away') }, text: 'Wren' });
+  g.finale!.submit();
+  assert.equal(added[0]!.parts, null);
 });
 
 test('reloading mid-climb gives back the same ledge, the same clock and the same total', () => {
