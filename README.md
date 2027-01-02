@@ -3,8 +3,8 @@
 A climbing game about a small, defiant bird. You dived out of the nest. The nest is a very long way up, everybody
 who lives in between can fly, and you cannot.
 
-Three climbs, three minutes each: the woods, the town, the sky. Run out of time and the stork carries
-you back to the last checkpoint. You will also fall a lot without his help.
+Three climbs, with a checkpoint after each: the woods, the town, the sky. Take as long as you like. You will
+fall a lot.
 
 **Play it:** https://imtommyroberts.github.io/over-easy/
 
@@ -18,7 +18,7 @@ you back to the last checkpoint. You will also fall a lot without his help.
 
 The three buttons work with a mouse as well. Pause also offers R, which gives up on the attempt and goes
 back to the checkpoint. Progress and best time are kept in the browser. Close the tab mid-climb and you
-come back to the same ledge with the same time left on the clock.
+come back to the same ledge.
 
 ## Working on it
 
@@ -80,7 +80,7 @@ the birds. The level editor changes those as well.
   beside that keeps every bird to the same beat.
 - `src/editor/` is the three editors: `easel.ts` is where sprites are drawn, `motion.ts` is how the overview plays them, `board.ts` where levels are arranged, `text.ts` where words are written, `github.ts` does the pushing.
 - `src/game/sim.ts` is the physics: a fixed 120 steps a second, no drawing, fully deterministic.
-- `src/game/game.ts` is the running order: title, dive, owl, climb, checkpoint, stork, home.
+- `src/game/game.ts` is the running order: title, dive, owl, climb, checkpoint, home.
 - `src/game/text.ts` is every word on the screen. `script.ts` beside it picks who says which, and when.
 - `src/game/actor.ts` picks the player's drawing from what it is doing. `art/player.ts` has the animations.
 - `src/game/finale.ts` is the card at the end: stats, adding your name, the leaderboard.
@@ -91,7 +91,7 @@ the birds. The level editor changes those as well.
 ### One tree
 
 All three climbs go up the same tree. Its trunk starts on the forest floor, goes through the town, which is
-built on it, and leans over in the sky until it ends at the nest. `paint/tree.ts` draws it, and `trunkAt` there
+built on it, and thins out in the sky until it ends at the nest. `paint/tree.ts` draws it, and `trunkAt` there
 says where it is at any height.
 
 ### What is new where

@@ -1,6 +1,7 @@
 /**
  * Measures difficulty: plans a route for one section at one skill level, plays it many times, and
- * reports how long it takes and how often three minutes is enough.
+ * reports how long it takes and how often three minutes is enough. The game has no time limit any more, but the
+ * share of runs inside three minutes is still a good way to compare one version of a climb with the last.
  *
  *   node tools/playtest.ts <section 0-2> <novice|decent|expert> [samples] [runs] [seed] [-v]
  *

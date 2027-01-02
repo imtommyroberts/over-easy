@@ -9,7 +9,7 @@
  * climbing noticeably faster or slower, and everybody starts again on a fresh leaderboard. The editor does
  * this by itself when asked to.
  */
-export const COURSE = 5;
+export const COURSE = 6;
 
 export const LAYOUT = {
   /**
@@ -256,7 +256,7 @@ decor x=-6 h=1896 art="The town/Ivy/Climbing" face=1 layer=foreground
 `,
 
   /**
-   * Nothing underneath but sky. The trunk leans over to the right as it thins out, and ends at the nest, but
+   * Nothing underneath but sky. The trunk thins out as it goes up and ends at the nest, in the middle, but
    * there is nothing on it to stand on near the top. Miss here and you generally go all the way down. Three
    * steps, each on top of what came before: warm air to ride, then storm clouds and wind, then falling
    * feathers. The last 40% needs all three.
@@ -308,8 +308,8 @@ cloud x=88 h=1230 w=34
 feathers x=142 h=1314 drop=78 count=2 period=5
 cloud x=191 h=1286 w=14
 # All three at once, from here to the nest.
-branch x=217 h=1320 w=28 side=l
-storm x=276 h=1354 w=28 period=2.6 phase=0.1
+branch x=181 h=1320 w=46 side=l
+storm x=262 h=1354 w=28 period=2.6 phase=0.1
 cloud x=231 h=1388 w=14
 # One leaf is going up. Get on.
 leaves h=1342 speed=-46 gap=240 offset=0 climb=270
@@ -333,12 +333,15 @@ storm x=104 h=2084 w=28 period=2.6 phase=0.7
 cloud x=63 h=2118 w=14
 cloud x=12 h=2150 w=22
 
-# The wind drops. One last ride, and there it is, over on the right. Three small jumps, and a very long way down.
+# The wind drops. One last ride, and there it is. Then a leaf takes you right underneath it and out the other side,
+# and it is three small jumps back, with a very long way down.
 # Keep it empty between the last of these and the trunk.
-updraft x=50 h=2138 w=36 tall=90
-cloud x=92 h=2218 w=18
-cloud x=130 h=2249 w=14
-cloud x=162 h=2279 w=14
+updraft x=50 h=2138 w=36 tall=76
+cloud x=92 h=2200 w=18
+leaves h=2206 speed=52 gap=240 offset=0 climb=0
+cloud x=292 h=2220 w=18
+cloud x=257 h=2250 w=14
+cloud x=222 h=2280 w=14
 
 # Who lives here, and what they say.
 bird x=22 h=2150 face=1 hat=none say="Your nest is just up there. I think you left a light on."

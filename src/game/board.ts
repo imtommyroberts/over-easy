@@ -7,7 +7,6 @@ export const BOARD_URL = 'https://over-easy.lovefromtommy.workers.dev';
 export interface Climb {
   seconds: number;
   falls: number;
-  rides: number;
 }
 export interface Entry {
   rank: number;
@@ -82,8 +81,9 @@ export class OnlineBoard implements Board {
     this.climb = climb;
     this.card.name = checked.name;
     this.memory.write(JSON.stringify(this.card));
-    const { seconds, falls, rides } = climb;
-    return this.ask('/scores', { course: COURSE, player: this.card.id, name: checked.name, ms: Math.round(seconds * 1000), falls, rides });
+    const { seconds, falls } = climb;
+    // The service still asks how often the stork had to help, from when he did.
+    return this.ask('/scores', { course: COURSE, player: this.card.id, name: checked.name, ms: Math.round(seconds * 1000), falls, rides: 0 });
   }
 
   private async ask(path: string, body?: object): Promise<Standings | Refusal> {

@@ -1,14 +1,11 @@
 /** Sends the robot that tests the game up an edited climb, a little at a time so the page stays awake. */
 import type { Level } from '../game/level/types.ts';
 import { Sim } from '../game/sim.ts';
-import { SECTION_SECONDS } from '../game/tuning.ts';
 import { Bot, SKILLS } from '../../tools/bot.ts';
 import { Climber, planning, reachable } from '../../tools/planner.ts';
 
 export type Verdict =
   | { kind: 'fine'; seconds: number }
-  /** It gets there, but not always before the clock runs out. */
-  | { kind: 'slow'; seconds: number }
   /** The highest place it found a way to. */
   | { kind: 'stuck'; height: number };
 
@@ -62,5 +59,5 @@ function* attempt(level: Level, section: number): Generator<void, Verdict> {
   times.sort((a, b) => a - b);
   const seconds = times[CLIMBS >> 1]!;
   if (seconds >= GIVE_UP) return { kind: 'stuck', height: sec.floor - highest.y };
-  return { kind: times[CLIMBS - 2]! > SECTION_SECONDS ? 'slow' : 'fine', seconds };
+  return { kind: 'fine', seconds };
 }

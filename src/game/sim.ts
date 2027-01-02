@@ -1,7 +1,7 @@
 import { approach, clamp, mod, smoothstep, TAU } from '../engine/math.ts';
 import type { Beat, Hazard, Level, Path, Plat, Wind } from './level/types.ts';
 import { FIELD } from './level/types.ts';
-import { BEND, BODY, CRUMBLE, DT, FALL, JUMP, KICK, KNOCK, RUN, SECTION_SECONDS, UPDRAFT, WIND } from './tuning.ts';
+import { BEND, BODY, CRUMBLE, DT, FALL, JUMP, KICK, KNOCK, RUN, UPDRAFT, WIND } from './tuning.ts';
 
 export interface Controls {
   /** -1, 0 or 1. */
@@ -22,8 +22,7 @@ export type SimEvent =
   | { kind: 'shake' | 'crumble' | 'mend'; plat: number }
   | { kind: 'open' | 'shut'; plat: number }
   | { kind: 'ouch'; x: number; y: number; hazard: number }
-  | { kind: 'goal'; section: number }
-  | { kind: 'timeout' };
+  | { kind: 'goal'; section: number };
 
 export interface Egg {
   /** Midpoint between the feet. */
@@ -129,7 +128,8 @@ export class Sim {
   egg: Egg = newEgg();
   t = 0;
   section = 0;
-  clock = SECTION_SECONDS;
+  /** Seconds since this attempt at the section set off. Nobody is shown it, and it never runs out. */
+  clock = 0;
   running = false;
   /** Set while a scene is playing: the egg obeys gravity but not the player. */
   limp = false;
@@ -195,11 +195,11 @@ export class Sim {
     this.respawn(0);
   }
 
-  /** Stand the egg at the start of a section with a full, stopped clock. */
+  /** Stand the egg at the start of a section, with the clock stopped at nothing. */
   respawn(section: number): void {
     const s = this.level.sections[section]!;
     this.section = section;
-    this.clock = SECTION_SECONDS;
+    this.clock = 0;
     this.running = false;
     this.limp = false;
     this.egg = newEgg();
@@ -209,10 +209,10 @@ export class Sim {
     this.land(this.floorOf(section), 0, true);
   }
 
-  /** Bank a finished section and wind the clock for the next one, without moving the egg. */
+  /** Bank a finished section and set the clock back for the next one, without moving the egg. */
   advance(): void {
     this.section++;
-    this.clock = SECTION_SECONDS;
+    this.clock = 0;
     this.running = false;
   }
 
@@ -375,15 +375,7 @@ export class Sim {
     this.touchHazards();
 
     // The clock starts the first time the egg leaves the floor, and only then.
-    if (this.running && !this.limp) {
-      this.clock -= DT;
-      if (this.clock <= 0) {
-        this.clock = 0;
-        this.running = false;
-        this.limp = true;
-        this.events.push({ kind: 'timeout' });
-      }
-    }
+    if (this.running && !this.limp) this.clock += DT;
   }
 
   /** True while a bounce is throwing the egg upward: letting go of jump must not cut it short. */

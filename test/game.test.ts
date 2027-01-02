@@ -1,4 +1,4 @@
-/** The rules: three sections, three minutes each, checkpoints, and a very punctual stork. */
+/** The rules: three sections, a checkpoint after each, and as long as you like. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { autoplay } from '../tools/autoplay.ts';
@@ -11,7 +11,6 @@ import { introLines } from '../src/game/script.ts';
 import { MUTE_KEYS, savedMutes } from '../src/game/sound.ts';
 import type { Muted } from '../src/game/sound.ts';
 import type { Plat } from '../src/game/level/types.ts';
-import { SECTION_SECONDS } from '../src/game/tuning.ts';
 import { lines, turnPage } from '../src/game/script.ts';
 import { course } from './course.ts';
 
@@ -47,10 +46,9 @@ function ready(section = 0, g = quiet({ ...emptySave(), section })): Game {
   return g;
 }
 
-test('there are three sections of three minutes', () => {
+test('there are three sections', () => {
   const g = quiet();
   assert.equal(g.level.sections.length, 3);
-  assert.equal(SECTION_SECONDS, 180);
 });
 
 test('the bird marches up and down the nest, and looks at you before it dives', () => {
@@ -117,33 +115,22 @@ test('the clock waits for the first jump, then keeps honest time', () => {
   const g = ready();
   run(g, 3);
   run(g, 0.5, { x: 1, jump: false, pressed: false });
-  assert.equal(g.sim.clock, SECTION_SECONDS);
+  assert.equal(g.sim.clock, 0);
   g.update(press);
   run(g, 10);
-  assert.ok(Math.abs(g.sim.clock - (SECTION_SECONDS - 10)) < 0.05, `clock ${g.sim.clock}`);
+  assert.ok(Math.abs(g.sim.clock - 10) < 0.05, `clock ${g.sim.clock}`);
+  assert.ok(Math.abs(g.save.time - 10) < 0.05, `total ${g.save.time}`);
 });
 
-for (const section of [0, 1, 2]) {
-  test(`running out of time in section ${section + 1} costs that section only`, () => {
-    const g = ready(section);
-    const sec = g.level.sections[section]!;
-    g.update(press);
-    run(g, 0.2);
-    const e = g.sim.egg;
-    e.y = sec.floor - 900;
-    e.x = 100;
-    g.sim.clock = 0.05;
-    run(g, 0.2);
-    assert.equal(g.mode, 'carry');
-    for (let i = 0; i < 120 * 8 && g.mode !== 'play'; i++) g.update(still);
-    assert.equal(g.mode, 'play', 'the stork let go');
-    run(g, 0.6);
-    assert.equal(g.sim.section, section);
-    assert.equal(g.sim.clock, SECTION_SECONDS);
-    assert.ok(Math.abs(g.sim.egg.y - sec.floor) < 1, 'back on the floor of the same section');
-    assert.equal(g.save.rides, 1);
-  });
-}
+test('there is no time limit', () => {
+  const g = ready(1);
+  g.update(press);
+  run(g, 0.2);
+  g.sim.clock = 3600;
+  run(g, 5);
+  assert.equal(g.mode, 'play');
+  assert.ok(g.sim.clock > 3604);
+});
 
 test('falling costs height but never the checkpoint', () => {
   const g = ready(1);
@@ -179,7 +166,7 @@ test('a climb survives the page being replaced underneath it', () => {
   next.paused = false;
   run(next, 1);
   assert.equal(next.mode, 'play');
-  assert.ok(next.sim.clock < g.sim.clock);
+  assert.ok(next.sim.clock > g.sim.clock);
 });
 
 for (const section of [0, 1]) {
@@ -298,7 +285,7 @@ test('a climb on a level that has since changed goes back to the checkpoint, tim
   g.keep();
   b.kept.climb!.level = 'older';
   const again = ready(1, b.open());
-  assert.equal(again.sim.clock, SECTION_SECONDS);
+  assert.equal(again.sim.clock, 0);
   assert.ok(Math.abs(again.save.time - 5) < 0.05);
 });
 
@@ -324,11 +311,11 @@ test('a tab left open does not overwrite a better time from another', () => {
   assert.equal(b.kept.best, 250);
 });
 
-test('the whole game can be finished, in time, by something with no idea what a bird is', () => {
+test('the whole game can be finished by something with no idea what a bird is', () => {
   const r = autoplay(SKILLS.expert!, 1, 10, 6, course());
   assert.equal(r.game.mode, 'ending');
-  assert.equal(r.spare.length, 3);
-  for (const s of r.spare) assert.ok(s > 0, `finished with ${s}s to spare`);
+  assert.equal(r.times.length, 3);
+  assert.ok(Math.abs(r.times.reduce((a, b) => a + b) - r.game.save.time) < 0.1, 'the climbs add up to the total');
   // Compared with the list of texts, because the owner rewrites them in the text editor.
   for (const id of ['The mayor/Welcome', 'The rooster/Before crowing', 'The stork/Welcome home'] as const) assert.ok(r.heard.includes(lines(id)[0]!), `heard ${id}`);
   assert.equal(r.heard.at(-1), lines('The stork/Welcome home').at(-1));
@@ -340,7 +327,7 @@ test('the corner buttons are where they are drawn, and pause is only there mid-c
     assert.equal(cornerButtonAt(w, w - 43, 16, true), 'music');
     assert.equal(cornerButtonAt(w, w - 69, 16, true), 'pause');
     assert.equal(cornerButtonAt(w, w - 69, 16, false), null);
-    assert.equal(cornerButtonAt(w, w / 2 + 25, 16, true), null, 'the clock is not a button');
+    assert.equal(cornerButtonAt(w, w / 2 + 25, 16, true), null, 'the middle is not a button');
     assert.equal(cornerButtonAt(w, w - 17, 60, true), null, 'below the buttons is for jumping');
   }
 });

@@ -6,6 +6,9 @@ import type { Level, Plat, Section } from '../level/types.ts';
 import { looksOf } from './kit.ts';
 import { paintArm, paintTreePieces, paintTrunk, wallBy } from './tree.ts';
 
+/** The town's name, and how far up from the square it hangs. */
+export const NAME_BOARD = { art: 'The town/Name board/Upper Perching', x: 136.5, up: 93 } as const;
+
 /** Head and shoulders of somebody at home, for windows and holes. */
 function resident(s: Surface, x: number, y: number, dir: number): void {
   stand(s, 'The town/Neighbour/At a window', x + dir * 0.5, y + 6, { flip: dir < 0 });
@@ -82,7 +85,7 @@ export function paintBoardwalk(s: Surface, front: Surface, sec: Section, margin:
   // The forest poking through the planks.
   for (let x = -margin; x < field + margin; x += rng.int(18, 50)) stand(rng.chance(0.5) ? front : s, rng.chance(0.5) ? 'The woods/Leaves/Sprig' : 'The woods/Leaves/Tuft', x, y + 2);
   // Name board, strung over the square.
-  stand(s, 'The town/Name board/Upper Perching', 136.5, y - 93);
+  stand(s, NAME_BOARD.art, NAME_BOARD.x, y - NAME_BOARD.up);
 }
 
 /** A house built out in the boughs, with its ridge to stand on. An arm of the tree holds it up. */
