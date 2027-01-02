@@ -27,7 +27,7 @@ export const RATES: Record<LayerKey, number> = { backdrop: 0.22, midground: 0.5,
  * put in any layer by hand: this is where the editors file it, and where a new one goes to begin with.
  */
 const HOME: Record<Exclude<LayerKey, 'gameplay'>, readonly SpriteId[]> = {
-  backdrop: ['The woods/Distant tree/Far', 'The town/Star/Twinkling', 'The town/Moon/Full', 'The sky/Sun/Rising', 'The sky/High cloud/Streak', 'The sky/Far nest/Lit'],
+  backdrop: ['The woods/Distant tree/Far', 'The town/Star/Twinkling', 'The town/Moon/Full', 'The town/Far house/Roof', 'The town/Far house/Wall', 'The sky/Sun/Rising', 'The sky/High cloud/Streak', 'The sky/Far nest/Lit'],
   midground: ['The woods/Distant tree/Near', 'The woods/Bushes/Repeats sideways', 'The town/Distant house/Roof', 'The town/Distant house/Wall', 'The sky/Distant cloud/Drifting'],
   foreground: ['The woods/Fern/Large', 'The tree/Leafy bough/Overhanging', 'The sky/Near cloud/Soft'],
 };

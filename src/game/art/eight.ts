@@ -26,8 +26,8 @@ const SAME = {
 /** A climb changes two of its sets, as a cartridge would: what is far away, and the leaves. */
 export const PALETTES_8: readonly Palette[] = [
   /* The woods, in the morning: 32, 10, 00, 30, 0A and 29 */ palette({ ...SAME, ...set(FAR, '#c4d4fc #bcbcbc #747474 #fcfcfc'), ...set(LEAVES, '#005000 #80d010') }),
-  /* The town, when the lamps come on: 0F, 18, 08, 38, 09 and 18 */ palette({ ...SAME, ...set(FAR, '#000000 #887000 #402c00 #fce4a0'), ...set(LEAVES, '#004400 #887000') }),
-  /* The sky, at night: 0C, 0F, 30, 00, 09 and 10 */ palette({ ...SAME, ...set(FAR, '#183c5c #000000 #fcfcfc #747474'), ...set(LEAVES, '#004400 #bcbcbc') }),
+  /* The town, when the lamps come on: 1C, 0C, 08, 38, 09 and 18 */ palette({ ...SAME, ...set(FAR, '#008088 #183c5c #402c00 #fce4a0'), ...set(LEAVES, '#004400 #887000') }),
+  /* The sky, at night: 0C, 1C, 00, 38, 09 and 10 */ palette({ ...SAME, ...set(FAR, '#183c5c #008088 #747474 #fce4a0'), ...set(LEAVES, '#004400 #bcbcbc') }),
 ];
 
 export const STYLE_8: Style = { bits: 8, sprites: SPRITES_8, colours: (climb) => PALETTES_8[climb]!, view: { w: 256, h: 240 }, short: false, planes: 0, dots: false, capitals: true, dark: true, sets: SETS_8, tile: 8 };
