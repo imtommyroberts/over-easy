@@ -1,7 +1,7 @@
-import { clamp, easeOut, lerp } from '../engine/math.ts';
+import { clamp, easeOut } from '../engine/math.ts';
 import { BLACK, WHITE, YOLK } from '../engine/palette.ts';
 import type { Surface } from '../engine/surface.ts';
-import { art, box, fill, part, stand } from './art/art.ts';
+import { art, box, column, fill, stand } from './art/art.ts';
 import type { SpriteId } from './art/art.ts';
 import { drawText, LINE_HEIGHT, measure, textWidth, wrapText } from './art/font.ts';
 import { style } from './art/style.ts';
@@ -15,31 +15,21 @@ export const clockText = (seconds: number): string => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-/** How far up you are, as three stacked climbs and one small bird. */
-export function drawRail(s: Surface, viewW: number, viewH: number, level: Level, eggY: number, section: number): void {
+/** How far up you are, from the forest floor to the nest, and one small bird. It goes down again when you fall. */
+export function drawRail(s: Surface, viewW: number, viewH: number, level: Level, eggY: number): void {
   const x = Math.round(viewW) - 11;
-  const seg = 34;
-  const gap = 4;
-  const climbs = style.short ? level.sections.slice(0, 1) : level.sections;
-  const total = climbs.length * (seg + gap) - gap;
-  const bottom = Math.round(viewH / 2 + total / 2);
-  climbs.forEach((sec, i) => {
-    const y = bottom - i * (seg + gap) - seg;
-    const u = clamp((sec.floor - eggY) / (sec.floor - sec.top), 0, 1);
-    const empty = art('Interface/Height bar/To climb');
-    stand(s, 'Interface/Height bar/To climb', x + 1, y + seg / 2 + empty.h / 2);
-    const done = i < section ? 1 : i === section ? u : 0;
-    const h = Math.round(seg * done);
-    const full = art('Interface/Height bar/Climbed');
-    part(s, 'Interface/Height bar/Climbed', x + 1 - full.w / 2, y + seg - full.h, full.w, h);
-    if (i === section) {
-      const my = Math.round(lerp(y + seg, y, u));
-      stand(s, 'Interface/Height marker/Bird', x + 1, my + 3);
-    }
-  });
+  const tall = style.short ? 36 : 110;
+  const bottom = Math.round(viewH / 2 + tall / 2);
+  const { sections } = level;
+  const [floor, top] = [sections[0]!.floor, sections[style.short ? 0 : sections.length - 1]!.top];
+  const h = Math.round(tall * clamp((floor - eggY) / (floor - top), 0, 1));
+  const empty = art('Interface/Height bar/To climb');
+  box(s, 'Interface/Height bar/To climb', x + 1 - empty.w / 2, bottom - tall - 1, empty.w, tall + 2);
+  column(s, 'Interface/Height bar/Climbed', x + 1, bottom - h, bottom);
+  stand(s, 'Interface/Height marker/Bird', x + 1, bottom - h + 3);
 }
 
-/** Shown as you set off, so it goes below the floor you are leaving. Where there is not the room, the top of the screen is far enough away. */
+/** The name of where you are, for a moment. It is shown as you set off, so it goes below the floor you are leaving. Where there is not the room, the top of the screen is far enough away. */
 export function drawAreaName(s: Surface, viewW: number, viewH: number, index: number, age: number): void {
   const life = 3;
   if (age > life) return;
@@ -50,12 +40,11 @@ export function drawAreaName(s: Surface, viewW: number, viewH: number, index: nu
   const open = Math.min(easeOut(clamp(age / 0.25, 0, 1)), clamp((life - age) / 0.15, 0, 1));
   const half = Math.round((w / 2 + 9) * open);
   if (half < 4) return;
-  const y = viewH < 300 ? Math.round(viewH) - 37 : 34;
-  box(s, 'Interface/Box/Dark', cx - half - 1, y - 1, half * 2 + 2, 36);
+  const y = viewH < 300 ? Math.round(viewH) - 31 : 34;
+  box(s, 'Interface/Box/Dark', cx - half - 1, y - 1, half * 2 + 2, 24);
   if (open < 1) return;
   measure(name, w, viewW - 26);
-  drawText(s, say('The names of the climbs/Above the name', { number: index + 1 }), cx, y + 4, YOLK, { align: 'center', room: w + 12 });
-  drawText(s, name.slice(0, Math.floor((age - 0.25) * 32)), cx - w / 2, y + (scale > 1 ? 14 : 18), WHITE, { scale });
+  drawText(s, name.slice(0, Math.floor((age - 0.25) * 32)), cx - w / 2, y + (scale > 1 ? 4 : 8), WHITE, { scale });
 }
 
 export type CornerButton = 'pause' | keyof Muted;
@@ -136,7 +125,7 @@ export function drawPause(s: Surface, viewW: number, viewH: number, device: Devi
   const x = Math.round(viewW / 2);
   const rows = device === 'touch'
     ? [[say('Pausing/On a phone/Do this'), say('Pausing/On a phone/To')]] as const
-    : (['Carry on', 'Checkpoint', 'Music', 'Game sounds', 'Run', 'Jump'] as const).map((what) => [say(`Pausing/${what}/Key`), say(`Pausing/${what}/What it does`)] as const);
+    : (['Carry on', 'Music', 'Game sounds', 'Run', 'Jump'] as const).map((what) => [say(`Pausing/${what}/Key`), say(`Pausing/${what}/What it does`)] as const);
   // Wide letters need a wider box, and sometimes a second line.
   const wide = style.capitals ? 238 : 176;
   const split = style.capitals ? 48 : 44;

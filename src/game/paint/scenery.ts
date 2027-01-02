@@ -5,12 +5,12 @@ import type { Level } from '../level/types.ts';
 import { FIELD } from '../level/types.ts';
 import { RATES } from '../art/layers.ts';
 import { style } from '../art/style.ts';
-import { paintClearing, paintForestBehind, paintMoon } from './clearing.ts';
+import { INDOORS, paintClearing, paintForestBehind, paintMoon } from './clearing.ts';
 import { paintDecor } from './decor.ts';
 import { paintFarSky, paintSkyBehind, paintThinAir } from './thinair.ts';
-import { paintFarTown, paintTown, paintTownBehind } from './town.ts';
+import { OVER_THE_ROAD, paintFarTown, paintTown, paintTownBehind } from './town.ts';
 import { paintTreePieces, paintTrunk, trunkAt } from './tree.ts';
-import { paintCanopy, paintFarForest, paintForestEdges, paintForestFloor, paintForestPieces } from './understory.ts';
+import { paintFarForest, paintForestEdges, paintForestFloor, paintForestPieces } from './understory.ts';
 
 /** Room above the summit and below the forest floor. */
 export const HEADROOM = 320;
@@ -54,7 +54,7 @@ export function paintScenery(level: Level): Scenery {
   if (!style.planes) {
     // What is far away is on the same layer as the climb, as the oldest machines had it.
     if (style.short && style.bits !== 8) paintMoon(world, FIELD - 62, s1!.top - 62);
-    paintForestBehind(world, s1!.top + 20, s1!.floor, s1!.floor - 40, null, trunkAt(level, s1!.floor - 400));
+    paintForestBehind(world, s1!.top + (style.short ? 20 : -INDOORS), s1!.floor, s1!.floor - 40, null, trunkAt(level, s1!.floor - 400), style.short ? [] : OVER_THE_ROAD.map(([x]) => x));
     if (!style.short) {
       paintTownBehind(world, s2!);
       paintSkyBehind(world, last);
@@ -95,7 +95,6 @@ export function paintSection(level: Level, index: number, world: Surface, front:
     if (backdrop) {
       paintTrunk(world, level, sec);
       paintForestEdges(world, sec, MARGIN, FIELD);
-      paintCanopy(world, sec, MARGIN, FIELD);
       paintForestFloor(world, front, sec, MARGIN, FIELD);
     }
     paintTreePieces(world, front, level, level.plats.filter((p) => p.section === index));

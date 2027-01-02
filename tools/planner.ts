@@ -76,7 +76,7 @@ export function* planning(sim: Sim, section: number, skill: Skill, samples: numb
       else bot.place(a.id);
       if (laneOf(level.plats, sim.egg.ground) !== a.id) continue;
       const r = bot.hop(o.hop);
-      note(o.ends, landing(sim, { sec, goal }, r.on), r.time);
+      note(o.ends, landing(sim, { sec, goal }, r.on), r.time + dropped(sim, sec, skill));
       o.n++;
     }
   };
@@ -185,7 +185,8 @@ function* rehearse(bot: Bot, plan: Plan, climbs = CLIMBS): Generator<void, { mea
       t += r.time;
       const ends = lived.get(o) ?? new Map();
       lived.set(o, ends);
-      note(ends, landing(sim, plan, r.on), r.time);
+      note(ends, landing(sim, plan, r.on), r.time + dropped(sim, plan.sec, bot.skill));
+      t += climber.recover();
     }
     total += Math.min(t, PATIENT);
     yield;
@@ -200,8 +201,15 @@ function note(ends: Ends, on: number, time: number): void {
   ends.set(on, end);
 }
 
+/**
+ * Seconds to climb back after missing the boards at the foot of a climb and landing in the one below. The plan only
+ * knows one climb, so the rest of the way back is counted at the usual pace.
+ */
+export const dropped = (sim: Sim, sec: Section, skill: Skill): number => Math.max(0, sim.egg.y - sec.floor - 1) * skill.pace;
+
 /** A bounce can carry the egg past the finish line to something in the next section. That is a win. */
 function landing(sim: Sim, { sec, goal }: Pick<Plan, 'sec' | 'goal'>, on: number): number {
+  if (sim.egg.y > sec.floor + 1) return sim.level.plats.find((p) => p.look === 'floor' && p.y === sec.floor)!.id;
   return on >= 0 && sim.egg.y <= sec.top + 0.5 ? goal.id : laneOf(sim.level.plats, on);
 }
 
@@ -241,6 +249,14 @@ export class Climber {
     if (at !== this.at) this.waits = 0;
     this.at = at;
     return this.plan.ranked.get(at)?.[Math.floor(this.waits / PATIENCE)];
+  }
+
+  /** After a fall into the climb below: start again from the boards, and say how long the way back would have taken. */
+  recover(): number {
+    const { sim, skill } = this.bot;
+    const cost = dropped(sim, this.plan.sec, skill);
+    if (cost) this.bot.place(this.plan.floor.id);
+    return cost;
   }
 
   /** One hop. Null means there is nothing left to try from here: the robot is stuck, not slow. */

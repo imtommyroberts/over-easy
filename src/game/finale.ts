@@ -6,7 +6,6 @@ import { drawText, LINE_HEIGHT, measure, textWidth, wrapText } from './art/font.
 import { style } from './art/style.ts';
 import type { Box } from '../engine/textfield.ts';
 import { checkName, tidyName } from '../../leaderboard/names.ts';
-import { jumpsOf } from './board.ts';
 import type { Board, Climb, Entry, Refusal, Standings } from './board.ts';
 import { clockText } from './hud.ts';
 import { count, lines, refused, say } from './script.ts';
@@ -205,8 +204,7 @@ export class Finale {
   }
 
   private get stats(): (readonly [what: string, much: string])[] {
-    const { seconds, falls } = this.climb;
-    const jumps = jumpsOf(this.climb);
+    const { seconds, falls, jumps } = this.climb;
     return [
       [say('The card at the end/Your time'), clockText(seconds)],
       ...(jumps === null ? [] : [[say('The card at the end/Your jumps'), String(jumps)] as const]),

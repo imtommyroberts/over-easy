@@ -1,10 +1,9 @@
 /**
- * Every word a player can read, apart from what the birds in the climbs say, which is with the birds in
- * `level/layout.ts`. The text editor (editor/text/) shows whatever is in this list and in those lines, and
- * rewrites them in place, so a new text only has to be added here and fetched with `say` or `lines`.
+ * Every word a player can read, and nothing else has any. The text editor (editor/text/) shows whatever is
+ * in this list and rewrites it in place, so a new text only has to be added here and fetched with `say` or `lines`.
  *
  * The name says where it turns up: Place/What it is, or Place/What it is/Which one. A comment above a text is
- * shown in the editor. A text that starts on a new line is a list, one line to a speech bubble or a choice.
+ * shown in the editor. A text that starts on a new line is a list, one line to a page of a conversation or a choice.
  * {Things in braces} are filled in by the game. Only letters that have a sprite can be drawn.
  * Keep to this layout: `src/editor/textfile.ts` reads and writes it.
  */
@@ -16,7 +15,7 @@ export const TEXT = {
   'The first screen/Start/With a gamepad': `Press A to jump`,
   // When the browser cannot hear the keys yet.
   'The first screen/Start/Before the page is clicked': `Click to jump`,
-  // Under the line above, for somebody who has reached a checkpoint.
+  // Under the line above, for somebody who is part of the way up.
   'The first screen/Carry on': `and carry on from {climb}`,
   'The first screen/Start over/With keys': `or press N to start again`,
   'The first screen/Start over/On a phone': `or tap here to start again`,
@@ -28,18 +27,23 @@ export const TEXT = {
   'The names of the climbs/First climb': `Lower Perching`,
   'The names of the climbs/Second climb': `Upper Perching`,
   'The names of the climbs/Third climb': `Much Higher`,
-  'The names of the climbs/Above the name': `{number} of 3`,
 
   // ---- The owl
 
+  // The owl, the mayor and the weathercock talk in the box at the top of the screen. A line that is only dots is
+  // said by the player's bird, which never says anything else.
   // After falling out of the nest for the first time.
   'The owl/First meeting': `
 Why did you do that?
+...
 You'll have to climb back up to your nest now...
+...
 You'll have to climb through the forest, the undercity, and the clouds to reach it.
 Take as long as you like. I'm only in because I'm waiting for a parcel.
+...
 {how to play}
 You can jump off walls, too. I don't know why.
+...
 `,
   'The owl/How to play/On a keyboard': `Use the arrow keys to run and space to jump. If you hold space down, you'll jump higher.`,
   'The owl/How to play/On a phone': `Use your left thumb to run and your right thumb to jump. If you hold it down, you'll jump higher.`,
@@ -52,54 +56,35 @@ You can jump off walls, too. I don't know why.
   // For players who have done this before.
   'The owl/Meeting again': `
 Have you jumped out of your nest again? I see you've brought your bed with you.
+...
 `,
   // ---- The mayor
 
-  // At the first checkpoint.
+  // The first time you get to the town.
   'The mayor/Welcome': `
 Well done!
+...
 Welcome to Upper Perching! I'm the mayor, which is why they let me have the hat.
 I'm sorry about the stairs. We did have some, but everybody who lives here can fly.
+...
 It's a long way to the top of the town. I'd come with you, but I have a meeting about a bin.
-`,
-  // One of these, when you come back to the game at the start of the town.
-  'The mayor/Welcome back': `
-Could you try not to land on my begonias?
-I saved you some cake and then I ate it, which I do regret.
-Somebody rang to say a bird fell past their window. I said I'd look into it.
+...
 `,
 
   // ---- The rooster
 
-  // At the second checkpoint.
+  // The first time you get to the sky.
   'The rooster/Before crowing': `
 Well done!
+...
 All that falling over has woken everybody up.
+...
 That's supposed to be my job. I'm going to do it anyway, if you don't mind.
 `,
   'The rooster/After crowing': `
 Right, I feel much better. It's all clouds from here, and the post won't stop for you.
+...
 `,
-  // One of these, when you come back to the game at the start of the sky.
-  'The rooster/Welcome back': `
-Good morning! I have to say that, even in the afternoon.
-Did you see my house from up there? I've just had the roof done.
-One of the sparrows says you trod on him.
-`,
-
-  // ---- The lodger
-
-  // At the nest, once you are home.
-  'The lodger/Welcome home': `
-Well done.
-I could have given you a lift, you know. You only had to ask.
-I'd stay in the nest for a bit now, if I were you.
-`,
-
-  // ---- Birds in passing
-
-  // As you pass the balloon in the sky.
-  'Birds in passing/Sparrow in the balloon': `Excuse me, this is a private balloon!`,
 
   // ---- Pausing
 
@@ -108,8 +93,6 @@ I'd stay in the nest for a bit now, if I were you.
   'Pausing/On a phone/To': `carry on`,
   'Pausing/Carry on/Key': `Space`,
   'Pausing/Carry on/What it does': `carry on`,
-  'Pausing/Checkpoint/Key': `R`,
-  'Pausing/Checkpoint/What it does': `go back to the checkpoint`,
   'Pausing/Music/Key': `M`,
   'Pausing/Music/What it does': `music on or off`,
   'Pausing/Game sounds/Key': `G`,

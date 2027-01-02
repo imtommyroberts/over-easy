@@ -23,9 +23,8 @@ export const LEVEL_WORK: Work = {
   files: [LAYOUT_FILE], branch: 'levels-',
   body: 'Made in the level editor. Later edits are added here until this is merged.',
 };
-/** What the birds in the climbs say is in the level file. */
 export const TEXT_WORK: Work = {
-  files: [TEXT_FILE, LAYOUT_FILE], branch: 'text-',
+  files: [TEXT_FILE], branch: 'text-',
   body: 'Written in the text editor. Later edits are added here until this is merged.',
 };
 

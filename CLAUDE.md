@@ -12,6 +12,8 @@ Everything else was the first agent's choice and is open to change: the owl, may
 
 Since the brief, the owner has dropped the time limit, the clock on the screen, the bird that carries you down, and the sparrow that commented on falls. Time is still counted, unseen, for the card at the end and the leaderboard: `save.time` only goes up while `sim.running`.
 
+Then the owner asked for the sections to go: "make it so you can fall beyond a section if you mess up badly, but still have a 'cutscene' trigger when the player reaches the level of the next section". So there are no checkpoints and the woods, the town and the sky are one climb. They are still three lists in `layout.ts`, and code still calls them climbs or sections.
+
 ## Shipping
 
 - A push to `main` goes live to the owner's friends at https://imtommyroberts.github.io/over-easy/ once tests pass. There is no preview site. Push only when asked.
@@ -28,7 +30,7 @@ The art direction is the owner's own document, [Flying Freehold](https://claude.
 - The wind comes from the left, so bare branches and grass reach to the right and are never mirrored.
 - No more than one household object on a screen, apart from ledges and dangers.
 - No moons, stars, suns, peaks, lanterns, bunting, mushrooms, sparkles or faces on things. No puns on signs, nobody winking at the player, no quotes from *Wuthering Heights*, no joke that could be about newcomers, and never the word "cuckooing".
-- The lodger speaks the stork's old lines. In the game's words he is `The lodger`.
+- Nobody speaks to the player except the owl, the mayor and the weathercock (`The rooster` in the words), at the start of the woods, the town and the sky. The owner asked for that, so the other birds and the lodger are silent.
 
 ## Constraints
 
@@ -52,7 +54,7 @@ The art direction is the owner's own document, [Flying Freehold](https://claude.
   - The owner asked for more atmospheric perspective, so each of the three depths keeps to its own tone, and the further it is the closer it is to the sky (`s`) and the less is drawn on it. What is furthest is flat `m`. The mid ground is `d`, with lines. What can be touched is black with brown or brighter, and never uses `m` or `d`. `g` is for lit windows far away. Only the sky's clouds go the other way and get lighter as they come nearer, because it is night.
   - Nothing behind the climb scrolls by itself, nothing is drawn in front of it in a foreground, and things that fade flicker. The `foreground` lines in `layout.ts` are kept for the 32-bit woods and not drawn.
   - One outline: 1 pixel of `#` (`BLACK`). It only shows properly on the pale sky of the first climb. It is faint in the town and the last climb, so every sprite has to read by its own light edges too. Look at each one in all three palettes.
-  - Two climbs share one palette where they meet, and what is far away changes colour there. So the clouds to stand on and the cloud floor are drawn in `o` and `b`, which never change, and near walls in `1` and black.
+  - Two climbs share one palette where they meet, and what is far away changes colour there. So the clouds to stand on are drawn in `o` and `b`, which never change, and near walls in `1` and black.
   - What can be stood on has the brightest rows in the picture on top: green moss (`9`), cream wood (`5`), white paint (`o`) or a white cloud (`o`). Nothing else may have a light top edge that long. Window sills, eaves and what is far away are kept dark for that reason.
   - Red hurts or warns. Yolk is lamplight, lightning, boards, the interface, and the pegs that show which way a washing line runs. Springy things wear ticking. Beaks and legs are orange (`a`).
   - The player is a 16x16 picture with its feet on the bottom row. The owl, the mayor and the weathercock are 24x24, and the lodger 64x44. All face right, and are coloured only from the sets that are the same in every climb.
@@ -60,6 +62,7 @@ The art direction is the owner's own document, [Flying Freehold](https://claude.
   - The letters are capitals only, 8 wide with the gap, and white on black boxes. Words take nearly twice the room they did: a remark in passing fits about 22 letters to a line.
 - Every character idles, and none more than another: `Idle 1` and `Idle 2`, two beats each, in `art/motion.ts` (a beat is 0.25 s).
 - The great tree is the motif that ties the climbs together (the owner's idea): one trunk, from the forest floor, through the town, to the nest, and never off the screen. `trunkAt` in `paint/tree.ts` says where it is at any height, and everything in the town is fixed to it or to the houses at the edges (`wallBy`). It is the darkest thing behind the climb, and has no outline, because it can't be stood on. `taper` thins it by leaving out columns beside its edges. Limbs (`limb`), which can be kicked, are outlined.
+- There is no bracket fungus, front door, signpost, log, treehouse, window, canopy or cloud floor, because the owner had them removed. `RENAMED` and `NO_PICTURE` in `things.ts` let an old draft in the level editor still open.
 - There are no birdhouses, no clock tower or water tower, no hen and no geese, because the owner asked for them to go. Your post flies where the geese did (`The sky/Leaf/Blown`), and an umbrella is the kite. The owner was shown a black and white look with red, yellow and green for meaning, and turned it down.
 - Random looks in `paint/` go through `looksOf` in `kit.ts`. Painters place everything from the platforms, and must cope with any of them missing.
 - The Codixel skill in `.claude/skills/codixel/` helps with making pixel art. It is a working tool, not part of the game, and the rules here win over it: what it makes is a draft until it is a sprite in `sprites8.ts`, in the palette's slots, and movement is sprites or code in `art.ts`, not its PNG or GIF files. It is a copy of https://github.com/mankidev/codixel at 604a9dc without the example images. Only `package.json` is ours: without it Node reads `pixel.js` as a module and it will not load.
@@ -81,20 +84,20 @@ The owner asked for the first climb in 8-bit and 16-bit, and then for the whole 
 
 ## Text
 
-- The owner rewrites the words at `/editor/text/`, which rewrites `src/game/text.ts` and what birds say in `layout.ts`, and opens a pull request from a `text-` branch. Fetch `main` before touching either, and never undo their wording unless asked.
-- The owner wants every word a player can read to be editable there, including anything added later. So every one is an entry in `text.ts` named `Place/What it is` or `Place/What it is/Which one`, fetched with `say` or `lines` from `script.ts`, or it is a bird's `say` in `layout.ts`. `test/text.test.ts` fails when code outside those has words of its own. `index.html` takes its words from there too, as `{{the name}}`.
+- The owner rewrites the words at `/editor/text/`, which rewrites `src/game/text.ts` and opens a pull request from a `text-` branch. Fetch `main` before touching it, and never undo their wording unless asked.
+- The owner wants every word a player can read to be editable there, including anything added later. So every one is an entry in `text.ts` named `Place/What it is` or `Place/What it is/Which one`, fetched with `say` or `lines` from `script.ts`. `test/text.test.ts` fails when code outside it has words of its own. `index.html` takes its words from there too, as `{{the name}}`.
 - A comment above an entry is shown in the editor, so write it for the owner. An entry that starts on a new line is a list, and the owner may add, remove and reorder its lines.
 - `src/editor/stage.ts` has the pictures. It draws each with the game's own functions on the narrowest screen (256) and notes which entries they ask for. A text shown somewhere new needs a picture there, and the test says so.
 - The voice: RuneScape's deadpan and British understatement. Birds talk in whole, ordinary sentences, each with a small concern of their own (the mayor's begonias, the owl's parcel). The owner reads a lot and dislikes anything that sounds like AI: strings of clipped fragments ("Three minutes. Same stork."), "not X but Y", sayings, neat threes, a knowing last line. The owl's first lines are the owner's own, and the best example to copy. Labels and prompts stay plain.
 - Tests must not expect particular words, because that stops the owner's edits from going live. Compare with `lines` or `say` from `script.ts`.
-- A bubble must not cover anything the player needs to see (the owner's rule). `findSpot` in `talk.ts` finds the room and `inTheWay` in `game.ts` lists what to keep clear of, so a new kind of hazard goes in there. `test/bubbles.test.ts` checks every bird in the climbs.
+- A conversation is in a box along the top of the screen (`talk.ts`), a page at a time, with a picture of whoever is speaking, after Celeste. The player's side of it is only ever `...`: a line in `text.ts` with nothing but dots in it is said by the player (`isYours`). The pictures are `Interface/Portrait/...`, 32 by 32, facing right; the box turns the others round. Nothing may be in the top 66 rows while somebody talks, so the corner buttons go. The owner's rule still holds that words must not cover anything the player needs, which is why none come up during the climb.
 - What fits is measured where it is drawn: pass `room` to `drawText`, or call `measure`, when text has to keep inside something narrower than the screen.
 
 ## Layers
 
 - In 8-bit the backdrop and the mid ground are painted on the same surface as the climb, each thing where its line says, and there is no foreground. What follows about speeds is for the other two styles.
 - Four, from the back: backdrop, mid ground, gameplay, foreground. `src/game/art/layers.ts` has their speeds and files each sprite under the layer it was made for. List a new sprite there unless it is for gameplay.
-- Anything the player can touch, or that is fixed to something it can touch, has to be in gameplay: the great trunk, the house walls, the treehouses.
+- Anything the player can touch, or that is fixed to something it can touch, has to be in gameplay: the great trunk, the house walls, the boards.
 - Trees, houses, stars and clouds that repeat in the slow layers are placed by `paint/`. Everything else outside gameplay is a `decor` line in `layout.ts`, so the owner can move it.
 - A slow or fast piece is where its line says when that height is halfway up the screen. `inSlow` in `scenery.ts` does the sum.
 - Nothing outside gameplay may have a light top edge that looks like a ledge. Keep the foreground to the sides, where it hides no more than about a third of a ledge, on a phone too.
@@ -108,12 +111,12 @@ The owner asked for the first climb in 8-bit and 16-bit, and then for the whole 
 - `seed` only picks how a piece looks. Never use a platform's `id` for that: adding a ledge would change the look of everything after it.
 - `test/course.ts` is a frozen copy of the climbs for testing the rules, so that the owner's edits cannot fail unrelated tests. Do not update it to match. `test/level.test.ts` is the one that looks at the real climbs.
 - The owner asked for the game to be "considerably harder", "punishing and frustrating". So a fall should usually go past several ledges, and it has to be the player's own fault: see the hazard first, have somewhere still to wait, and no blind jumps.
-- The owner wants three even steps to a climb, each building on the one before. Steps start early: at about 5, 27 and 53% of the height now, so that the last 40% or so needs all three. Every step opens with a sign, not a bird: the owner had the birds that explained hazards removed. Every hazard has to be easy to see, and to give warning before it acts.
+- The owner wants three even steps to a climb, each building on the one before. Steps start early: at about 5, 27 and 53% of the height now, so that the last 40% or so needs all three. Nothing announces a step: the owner had the birds that explained hazards removed, and later the signposts. Every hazard has to be easy to see, and to give warning before it acts.
 - The owner found the town's old wall-jump section unrecognisable and too linear. Keep more than one way up. Two walls can be climbed between when they are 24 to 72 apart and face each other for 60 or more.
 - There is one wind in the sky, on one clock, blowing one way, so that it cannot seem to follow the player. `gale` and `brewing` in `sim.ts` say what it is doing, and `WIND` in `tuning.ts` how long the warning is. Keep a `sock` in sight wherever it blows.
 - The owner wants the end of the sky to be tantalising, like the end of Jump King: simple jumps on small ledges, the nest in sight for a while before it is in reach, and a harsh fall from the last one. The nest used to be off to the right, and the owner asked for it and the trunk to go back to the middle. So a leaf now carries you underneath the nest and out the other side, and three small jumps come back to it. The trunk under it is bare, and nothing between the last cloud and the trunk may catch anyone for the next 600 down.
 - Tests that need birds or ledges in known places use `test/course.ts` too. The heights of the climbs are in `level/index.ts`, and the scenery lines have to be spread out again when one changes.
-- What birds say can also be changed in the text editor. `carryWords` in `layoutfile.ts` puts those changes together with a climb that is being rearranged.
+- The town and the sky begin on boards (`deck` in `level/index.ts`) with a gap either side, and a fall through a gap carries on into whatever is below. `sim.section` is the furthest of the three reached and never goes down; `Game.whereabouts` picks colours and music by height. Each bird at the start speaks once in an attempt.
 - `src/editor/robot.ts` is both the editor's "Can it be climbed?" and that test. It uses `tools/planner.ts` and `tools/bot.ts`, so those must run in a browser.
 
 ## Easy to get wrong
@@ -129,17 +132,17 @@ The owner asked for the first climb in 8-bit and 16-bit, and then for the whole 
 - Do not put a compressor on the audio output. It flattened the jump sound to a quarter of its level. Loudness is set in the `MIX` table in `sound.ts`.
 - Times on the leaderboard are only comparable on the same climb. When a change to the levels or `tuning.ts` makes climbing noticeably faster or slower, add one to `COURSE` in `src/game/level/layout.ts`, which starts a fresh board. The level editor offers to do it when pushing.
 - `leaderboard/` is deployed to Cloudflare by itself, so nothing in it may import from outside it. A push to `main` updates the service too, through the Cloudflare project connected to this repo.
-- The time and jumps in each of the three climbs are kept for every leaderboard entry, in the service's `climbs` table, but the owner wants them private for now. No reply from the service may include them, and the game may not show them. `save.parts` has to add up to `save.time`, or the service refuses the entry. Kicking off a wall counts as a jump.
+- The service's `climbs` table has the time and jumps in each of three climbs for entries up to course 6. The owner had that dropped, so nothing is added to it, but what is there is theirs: never delete it, and no reply may include it. Kicking off a wall counts as a jump.
 - Animation frames stop in a hidden browser pane. Step it by hand from the console: `overEasy.game.update(...)`, then `overEasy.display.present(layers, tint)` with the result of `overEasy.game.draw(1)`.
 
 ## Checking a change
 
 - Always `npm test`. It includes a robot finishing the whole game.
-- Levels or `tuning.ts`: also run `tools/playtest.ts` for each section and skill. There is no time limit, but the share of runs inside 3:00 still tells one version of a climb from the next. Baseline: novice about 30 / 26 / 15%, decent 99 / 98 / 91%, expert 98 to 100% throughout. Baseline median seconds: novice 251 / 285 / 450, decent 78 / 87 / 113, expert 52 / 60 / 80. A few novices never finish, and in the sky up to a quarter or more.
+- Levels or `tuning.ts`: also run `tools/playtest.ts` for each section and skill. It plays one climb at a time. When the robot falls out of the bottom, it starts that climb again and the way back is added at its usual pace (`pace` in `bot.ts`). There is no time limit, but the share of runs inside 3:00 still tells one version of a climb from the next. Baseline: novice about 34 / 32 / 9%, decent 99 / 99 / 92%, expert 98 to 100% throughout. Baseline median seconds: novice 250 / 285 / 500, decent 69 / 91 / 108, expert 52 / 59 / 79. A few novices never finish, and in the sky up to a third. A novice falls out of the town about 0.3 times a run and out of the sky about 2, decent 0.02 and 0.15.
 - How hard a climb is, is judged by the novice's mistakes for its height: falls and knocks for each 1000 up, about 10.8 / 7.2 / 12.7 now (the sky over 4 seeds; the version before it measured the same). It was 4.9 / 2.7 / 4.9 before the owner asked for the game to be punishing. A climb made longer gets slower without getting harder, so do not judge it by the time.
 - Spikes at the near end of a ledge (`bramble` where you come from) are only fair when the ledge is at most about 24 above the lowest point of the one before. At the far end, 38 is fine. A bending branch does not sink at its root, so that is where to wait on one.
 - Over 4 seeds, novice shares moved by 6 points at most, novice medians by 13 s and the others by 7 s, except in the sky, where the novice went from 10 to 23% and from 355 to 583 s. Before believing a smaller change, run more seeds (fifth argument). `ROBOT STUCK` means the result is about the robot, not the level: fix `tools/bot.ts`.
-- Visuals: `tools/scenes.ts <dir>` photographs the owl, checkpoints and ending without a browser; `tools/strip.ts` draws a section. Look at the images.
+- Visuals: `tools/scenes.ts <dir>` photographs the three conversations and the ending without a browser; `tools/strip.ts` draws a section. Look at the images.
 
 ## Not yet known
 

@@ -16,7 +16,7 @@ import { press, quiet, still } from './shot.ts';
 export interface Playthrough {
   game: Game;
   tape: number[];
-  /** Seconds each climb took. */
+  /** What the clock said on reaching the town, the sky and the nest. */
   times: number[];
   /** Everything said to the player, in order. */
   heard: string[];
@@ -57,7 +57,9 @@ export function autoplay(skill: Skill, seed = 1, samples = 10, idle = 6, level =
   drive(press);
   for (let ticks = 0; game.mode !== 'ending' && ticks < 120 * 3600; ) {
     if (game.mode === 'play') {
-      if (!climbers[sim.section]!.hop()) drive(still);
+      // Whichever climb it is standing in, which after a bad fall is not always the highest it has reached.
+      const at = sim.level.plats[sim.egg.ground];
+      if (!at || !climbers[at.look === 'floor' ? at.goal + 1 : at.section]!.hop()) drive(still);
     } else drive(game.mode === 'talk' && out.tape.length % 80 === 0 ? press : still);
     ticks = out.tape.length;
   }

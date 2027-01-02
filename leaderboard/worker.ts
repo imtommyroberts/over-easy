@@ -7,8 +7,8 @@
  * A browser cannot be trusted, so everything the game checks is checked again here. That keeps rude
  * names and silly times out. It cannot prove that a believable time was really climbed.
  *
- * The time and jumps in each of the three climbs are kept too, in a table of their own called `climbs`.
- * They are private for now: no reply may include anything from it. The README says how to read them.
+ * Up to course 6 the time and jumps in each of three climbs were kept too, in a table called `climbs`. Nothing
+ * is added to it now, and no reply may include anything from it. The README says how to read it.
  */
 import { checkName } from './names.ts';
 
@@ -45,8 +45,6 @@ const SHOWN = 10;
 const FASTEST_MS = 60_000;
 const SLOWEST_MS = 100 * 3600_000;
 const MOST_JUMPS = 1_000_000;
-/** How far the three climbs may be from the whole time. Each is rounded by itself. */
-const ROUNDING_MS = 5;
 /** Each stork ride means a whole three-minute clock ran out. The slack is for rounding. */
 const RIDE_MS = 175_000;
 /** New climbs accepted per minute from everybody together, so a script cannot fill the table. */
@@ -63,10 +61,6 @@ async function prepare(db: Database): Promise<void> {
   await db.prepare(`CREATE TABLE IF NOT EXISTS scores (
     course INTEGER NOT NULL, player TEXT NOT NULL, name TEXT NOT NULL, ms INTEGER NOT NULL,
     falls INTEGER NOT NULL, rides INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (course, player))`).run();
-  await db.prepare(`CREATE TABLE IF NOT EXISTS climbs (
-    course INTEGER NOT NULL, player TEXT NOT NULL, woods_ms INTEGER NOT NULL, woods_jumps INTEGER NOT NULL,
-    town_ms INTEGER NOT NULL, town_jumps INTEGER NOT NULL, sky_ms INTEGER NOT NULL, sky_jumps INTEGER NOT NULL,
-    PRIMARY KEY (course, player))`).run();
   // The table was made before jumps were counted.
   const { results } = await db.prepare('PRAGMA table_info(scores)').all<{ name: string }>();
   if (!results.some((c) => c.name === 'jumps')) {
@@ -94,19 +88,6 @@ async function standings(db: Database, course: number, player: string): Promise<
   return { top: results.map((r, i) => show(r, i + 1)), you };
 }
 
-interface Part {
-  ms: number;
-  jumps: number;
-}
-/** The three climbs, if they are believable and add up to the whole. */
-function partsOf(v: unknown, ms: number, jumps: number): Part[] | null {
-  if (!Array.isArray(v) || v.length !== 3) return null;
-  const parts = v.map((p) => Object(p) as Part);
-  if (!parts.every((p) => whole(p.ms, 0, SLOWEST_MS) && whole(p.jumps, 0, MOST_JUMPS))) return null;
-  const sum = (key: keyof Part): number => parts.reduce((n, p) => n + p[key], 0);
-  return Math.abs(sum('ms') - ms) <= ROUNDING_MS && sum('jumps') === jumps ? parts : null;
-}
-
 type Refusal = [status: number, error: string];
 
 async function add(db: Database, raw: string, now: number): Promise<Refusal | { course: number; player: string }> {
@@ -116,15 +97,13 @@ async function add(db: Database, raw: string, now: number): Promise<Refusal | { 
   } catch {
     return [400, 'unreadable'];
   }
-  const { course, player, name, ms, falls, rides = 0, jumps = null, parts = null } = b;
+  const { course, player, name, ms, falls, rides = 0, jumps = null } = b;
   if (!whole(course, 1, 1000) || typeof player !== 'string' || !PLAYER.test(player) || typeof name !== 'string') return [400, 'unreadable'];
   const checked = checkName(name);
   if ('problem' in checked) return [422, checked.problem];
   if (!whole(ms, FASTEST_MS, SLOWEST_MS) || !whole(falls, 0, 100_000) || !whole(rides, 0, 100_000) || ms < rides * RIDE_MS) return [422, 'unlikely'];
   // A climb begun before jumps were counted arrives without them.
   if (jumps !== null && !whole(jumps, 1, MOST_JUMPS)) return [422, 'unlikely'];
-  const each = parts === null ? null : partsOf(parts, ms, jumps ?? 0);
-  if (parts !== null && !each) return [422, 'unlikely'];
   const recent = await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE at > ?').bind(now - 60_000).first<{ n: number }>();
   if (recent!.n >= PER_MINUTE) return [429, 'busy'];
   // The same id twice is one climb sent again, perhaps under a corrected name. It is never a second row.
@@ -135,13 +114,6 @@ async function add(db: Database, raw: string, now: number): Promise<Refusal | { 
       jumps = CASE WHEN excluded.ms < ms THEN excluded.jumps ELSE jumps END,
       at = CASE WHEN excluded.ms < ms THEN excluded.at ELSE at END,
       ms = MIN(excluded.ms, ms)`).bind(course, player, checked.name, ms, falls, rides, jumps, now).run();
-  if (each) {
-    await db.prepare(`INSERT INTO climbs (course, player, woods_ms, woods_jumps, town_ms, town_jumps, sky_ms, sky_jumps) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT (course, player) DO UPDATE SET woods_ms = excluded.woods_ms, woods_jumps = excluded.woods_jumps,
-        town_ms = excluded.town_ms, town_jumps = excluded.town_jumps, sky_ms = excluded.sky_ms, sky_jumps = excluded.sky_jumps
-      WHERE excluded.woods_ms + excluded.town_ms + excluded.sky_ms < woods_ms + town_ms + sky_ms`)
-      .bind(course, player, ...each.flatMap((p) => [p.ms, p.jumps])).run();
-  }
   return { course, player };
 }
 

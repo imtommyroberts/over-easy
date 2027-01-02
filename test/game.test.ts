@@ -1,19 +1,18 @@
-/** The rules: three sections, a checkpoint after each, and as long as you like. */
+/** The rules: one climb in three parts, somebody to meet at the start of each, and nothing to catch a bad fall. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { autoplay } from '../tools/autoplay.ts';
 import { SKILLS } from '../tools/bot.ts';
 import { press, quiet as silent, run, still } from '../tools/shot.ts';
-import { emptySave, Game } from '../src/game/game.ts';
+import { emptySave, Game, readSave } from '../src/game/game.ts';
 import type { Save } from '../src/game/game.ts';
 import { cornerButtonAt } from '../src/game/hud.ts';
 import { introLines } from '../src/game/script.ts';
 import { MUTE_KEYS, savedMutes } from '../src/game/sound.ts';
 import type { Muted } from '../src/game/sound.ts';
 import type { Plat } from '../src/game/level/types.ts';
-import { jumpsOf } from '../src/game/board.ts';
 import type { Climb } from '../src/game/board.ts';
-import { lines, turnPage } from '../src/game/script.ts';
+import { isYours, lines, turnPage } from '../src/game/script.ts';
 import { course } from './course.ts';
 
 const quiet = (save?: Save): Game => silent(save, course());
@@ -24,7 +23,7 @@ function browser(first: Partial<Save> = {}): { kept: Save; open(): Game } {
     kept: { ...emptySave(), ...first },
     open: () => new Game({
       play() {}, chirp() {}, tune() {}, wind() {},
-      load: () => structuredClone(b.kept),
+      load: () => readSave(structuredClone(b.kept)),
       save: (s) => void (b.kept = JSON.parse(JSON.stringify(s)) as Save),
     }, course()),
   };
@@ -48,7 +47,7 @@ function ready(section = 0, g = quiet({ ...emptySave(), section })): Game {
   return g;
 }
 
-test('there are three sections', () => {
+test('there are three parts to it', () => {
   const g = quiet();
   assert.equal(g.level.sections.length, 3);
 });
@@ -134,17 +133,84 @@ test('there is no time limit', () => {
   assert.ok(g.sim.clock > 3604);
 });
 
-test('falling costs height but never the checkpoint', () => {
-  const g = ready(1);
+/** Lets go of the player at a height above the floor of a part of the climb. */
+function letGo(g: Game, section: number, x: number, up: number): void {
+  const y = g.level.sections[section]!.floor - up;
+  Object.assign(g.sim.egg, { x, y, vx: 0, vy: 0, ground: -1, peak: y, lastGround: y });
+}
+
+test('a bad fall goes past the start of the town and the sky, and what is below is as it was', () => {
+  for (const section of [1, 2]) {
+    const g = ready(section);
+    g.update(press);
+    const e = g.sim.egg;
+    const { floor } = g.level.sections[section]!;
+    letGo(g, section, 16, 8);
+    run(g, 6);
+    assert.ok(e.ground >= 0 && e.y > floor + 50, `stopped ${Math.round(e.y - floor)} below`);
+    assert.equal(g.mode, 'play');
+    // The boards themselves still catch whoever lands on them.
+    letGo(g, section, g.level.sections[section]!.spawnX, 10);
+    run(g, 2);
+    assert.equal(e.y, floor);
+  }
+});
+
+test('whoever is at the start of a part says their piece once, however often the player falls back below it', () => {
+  const g = ready(0);
   g.update(press);
-  const e = g.sim.egg;
-  e.x = 160;
-  e.y = g.level.sections[1]!.floor - 700;
-  e.ground = -1;
+  finish(g);
+  assert.equal(g.save.section, 1);
+  for (let i = 0; i < 120 * 30 && g.mode !== 'play'; i++) g.update(i % 40 === 0 ? press : still);
+  g.update(press);
+  letGo(g, 1, 16, 8);
   run(g, 6);
-  assert.equal(g.sim.section, 1);
-  assert.ok(e.y <= g.level.sections[1]!.floor + 0.01);
-  assert.equal(g.mode, 'play');
+  const low = g.save.time;
+  letGo(g, 1, 160, 10);
+  run(g, 3);
+  assert.equal(g.sim.egg.y, g.level.sections[1]!.floor);
+  assert.deepEqual([g.mode, g.saying], ['play', null]);
+  assert.ok(g.save.time > low + 2, 'and the time carries on');
+});
+
+test('the colours go by where the player is', () => {
+  const g = ready(1);
+  const tint = (): string => String(Reflect.get(g, 'pal'));
+  const town = tint();
+  g.update(press);
+  letGo(g, 1, 16, 8);
+  run(g, 6);
+  const woods = tint();
+  assert.notEqual(woods, town);
+  letGo(g, 1, 160, 10);
+  run(g, 1);
+  assert.equal(tint(), town);
+});
+
+test('each of the three is a conversation, and the player has only dots to say', () => {
+  for (const id of ['The owl/First meeting', 'The mayor/Welcome', 'The rooster/After crowing'] as const) {
+    const said = lines(id);
+    assert.ok(said.some(isYours) && !said.every(isYours), id);
+  }
+  const g = quiet();
+  run(g, 1);
+  g.update(press);
+  const sides = new Set<string>();
+  for (let i = 0; i < 120 * 60 && g.mode !== 'play'; i++) {
+    g.update(i % 40 === 0 && g.mode === 'talk' ? press : still);
+    if (g.saying) sides.add(isYours(g.saying) ? 'you' : 'owl');
+  }
+  assert.equal(sides.size, 2);
+});
+
+test('nobody says anything during the climb', () => {
+  const level = course();
+  for (const b of level.birds) {
+    const g = quiet();
+    g.startAt(level.sections.findIndex((q) => b.y <= q.floor && b.y > q.top), b.x, b.y - 1);
+    run(g, 2);
+    assert.equal(g.saying, null);
+  }
 });
 
 test('progress survives closing the tab', () => {
@@ -172,16 +238,21 @@ test('a climb survives the page being replaced underneath it', () => {
 });
 
 for (const section of [0, 1]) {
-  test(`leaving while the bird says well done keeps checkpoint ${section + 1}`, () => {
+  test(`leaving while somebody is talking keeps what was reached, part ${section + 2}`, () => {
     const b = browser({ section });
     const g = ready(section, b.open());
     g.update(press);
     run(g, 0.5);
     finish(g);
     assert.equal(b.kept.section, section + 1);
-    assert.equal(b.kept.climb, null);
     assert.ok(b.kept.time > 0.4);
-    assert.equal(ready(section + 1, b.open()).sim.section, section + 1);
+    const again = b.open();
+    run(again, 1);
+    again.update(press);
+    again.paused = false;
+    run(again, 1);
+    assert.equal(again.sim.section, section + 1);
+    assert.equal(again.sim.egg.y, again.level.sections[section + 1]!.floor, 'on the boards');
   });
 }
 
@@ -207,46 +278,35 @@ test('a slower climb leaves the best time alone', () => {
   assert.equal(b.kept.best, 400);
 });
 
-test('time and jumps are counted for each climb, across visits, and reach the card at the end', () => {
-  const b = browser();
-  let g = ready(0, b.open());
-  const added: Climb[] = [];
-  for (const section of [0, 1, 2]) {
-    for (let n = 0; n <= section; n++) {
-      g.update(press);
-      run(g, 1.5);
-    }
-    // Close the tab half way up, and come back.
-    g.keep();
-    g = b.open();
-    run(g, 1);
-    g.update(press);
-    g.paused = false;
-    assert.deepEqual(g.save.parts.map((p) => p.jumps), [1, 2, 3].map((n, i) => (i <= section ? n : 0)));
-    if (section === 2) g.out.board = { name: 'Wren', look: async () => 'away', add: async (_, c) => (added.push(c), 'away') };
-    finish(g);
-    if (section < 2) for (let i = 0; i < 120 * 30 && g.mode !== 'play'; i++) g.update(i % 40 === 0 ? press : still);
-  }
-  for (let i = 0; i < 120 * 60 && !g.finale; i++) g.update(i % 40 === 0 ? press : still);
-  g.finale!.page = 'name';
-  g.finale!.submit();
-  const { parts, seconds } = added[0]!;
-  assert.deepEqual(parts!.map((p) => p.jumps), [1, 2, 3]);
-  assert.ok(parts!.every((p, i) => p.seconds > 1.4 * (i + 1)), JSON.stringify(parts));
-  assert.ok(Math.abs(parts!.reduce((n, p) => n + p.seconds, 0) - seconds) < 1e-6);
-  assert.equal(jumpsOf(added[0]!), 6);
-});
-
-test('a climb begun before jumps were counted says so, instead of giving too few', () => {
-  const g = ready(2, browser({ section: 2, time: 200 }).open());
+test('time and jumps are counted across visits, and reach the card at the end', () => {
+  const b = browser({ section: 2, time: 100, jumps: 40 });
+  let g = ready(2, b.open());
   g.update(press);
-  run(g, 0.5);
+  run(g, 1.5);
+  g.keep();
+  g = b.open();
+  run(g, 1);
+  g.update(press);
+  g.paused = false;
+  assert.equal(g.save.jumps, 41);
   finish(g);
   for (let i = 0; i < 120 * 60 && !g.finale; i++) g.update(i % 40 === 0 ? press : still);
   const added: Climb[] = [];
   Object.assign(g.finale!, { page: 'name', board: { add: async (_: string, c: Climb) => (added.push(c), 'away') }, text: 'Wren' });
   g.finale!.submit();
-  assert.equal(added[0]!.parts, null);
+  assert.equal(added[0]!.jumps, 41);
+  assert.ok(added[0]!.seconds > 101.4);
+});
+
+test('a climb kept from when there were three separate ones carries on', () => {
+  const parts = [{ seconds: 60, jumps: 50 }, { seconds: 40, jumps: 30 }, { seconds: 0, jumps: 0 }];
+  const { jumps: _, ...old } = { ...emptySave(), section: 1, time: 100 };
+  assert.equal(readSave({ ...old, parts }).jumps, 80);
+  assert.ok(!('parts' in readSave({ ...old, parts })));
+  // Begun before jumps were counted: it says so, instead of giving too few.
+  assert.equal(readSave({ ...old, time: 300, parts }).jumps, null);
+  assert.equal(readSave(old).jumps, null);
+  assert.equal(readSave({}).jumps, 0);
 });
 
 test('reloading mid-climb gives back the same ledge, the same clock and the same total', () => {
@@ -321,7 +381,7 @@ test('a tab that dies without warning loses no more than a second', () => {
   assert.ok(b.kept.climb);
 });
 
-test('a climb on a level that has since changed goes back to the checkpoint, time included', () => {
+test('a climb on a level that has since changed goes back to the last boards reached', () => {
   const b = browser({ section: 1 });
   const g = ready(1, b.open());
   g.update(press);
@@ -359,10 +419,10 @@ test('the whole game can be finished by something with no idea what a bird is', 
   const r = autoplay(SKILLS.expert!, 1, 10, 6, course());
   assert.equal(r.game.mode, 'ending');
   assert.equal(r.times.length, 3);
-  assert.ok(Math.abs(r.times.reduce((a, b) => a + b) - r.game.save.time) < 0.1, 'the climbs add up to the total');
+  assert.ok(Math.abs(r.times[2]! - r.game.save.time) < 0.1, 'one clock all the way up');
   // Compared with the list of texts, because the owner rewrites them in the text editor.
-  for (const id of ['The mayor/Welcome', 'The rooster/Before crowing', 'The lodger/Welcome home'] as const) assert.ok(r.heard.includes(lines(id)[0]!), `heard ${id}`);
-  assert.equal(r.heard.at(-1), lines('The lodger/Welcome home').at(-1));
+  for (const id of ['The mayor/Welcome', 'The rooster/Before crowing'] as const) assert.ok(r.heard.includes(lines(id)[0]!), `heard ${id}`);
+  assert.equal(r.heard.at(-1), lines('The rooster/After crowing').at(-1), 'and nobody speaks after the start of the sky');
 });
 
 test('the corner buttons are where they are drawn, and pause is only there mid-climb', () => {

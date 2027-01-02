@@ -1,10 +1,10 @@
 import { mod, Rng, smoothstep } from '../../engine/math.ts';
 import { CLEAR, Surface } from '../../engine/surface.ts';
-import { art, ledge, row, stand } from '../art/art.ts';
+import { art, ledge, stand } from '../art/art.ts';
 import type { Level, Plat, Section } from '../level/types.ts';
 import { paintStorm } from './hazards.ts';
 import { COVER, looksOf } from './kit.ts';
-import { paintTreePieces, paintTrunk } from './tree.ts';
+import { paintDeck, paintTreePieces, paintTrunk } from './tree.ts';
 
 /** Sun, streaks and soft clouds, for the slow layers. */
 export function paintFarSky(far: Surface, near: Surface, f1: number, n1: number, spare: number): void {
@@ -61,19 +61,15 @@ export function paintCloudBanks(s: Surface, sec: Section, margin: number, field:
   }
 }
 
-/** The top of the weather: floor of the last section, ceiling of the town. */
-export function paintCloudDeck(s: Surface, front: Surface, sec: Section, margin: number, field: number): void {
-  const y = sec.floor;
-  // The highest chimney in town, with the weathercock on it.
-  stand(s, 'The town/Chimney/Tallest', field / 2, y + 15);
-  const id = 'The sky/Cloud floor/Repeats sideways';
-  const a = art(id);
-  // Whoever is standing here sinks in up to the waist.
-  const top = y - COVER;
-  row(s, id, -margin, field + margin, top + a.h);
-  const lip = new Surface(a.w, COVER);
-  lip.blit(a, 0, 0);
-  for (let x = -margin; x < field + margin; x += a.w) front.blit(lip, x, top);
+/** Where the town stops and the sky starts: the last of its boards, and the chimney with the weathercock on it. */
+export function paintLookout(s: Surface, level: Level, sec: Section, field: number): void {
+  // Only as much of it as there is above the boards.
+  const a = art('The town/Chimney/Tallest');
+  const tall = a.h - 15;
+  const chimney = new Surface(a.w, tall);
+  chimney.blit(a, 0, 0);
+  s.blit(chimney, Math.round(field / 2 - a.w / 2), sec.floor - tall);
+  paintDeck(s, level, sec);
 }
 
 /** All of it is in front of the egg, which comes up through it and then stands in it. */
@@ -93,7 +89,7 @@ export function paintThinAir(s: Surface, front: Surface, level: Level, sec: Sect
   if (backdrop) {
     paintCloudBanks(s, sec, margin, field);
     paintTrunk(s, level, sec);
-    paintCloudDeck(s, front, sec, margin, field);
+    paintLookout(s, level, sec, field);
   }
   paintTreePieces(s, front, level, all);
   for (const p of all) {

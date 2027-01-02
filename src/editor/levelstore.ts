@@ -5,7 +5,7 @@ import { isThing, readClimb, writeClimb, writeThing } from '../game/level/things
 import type { Line } from '../game/level/things.ts';
 import * as github from './github.ts';
 import type { Versions } from './github.ts';
-import { carryWords, climbIn, courseIn, replaceClimb, replaceCourse } from './layoutfile.ts';
+import { climbIn, courseIn, replaceClimb, replaceCourse } from './layoutfile.ts';
 
 interface Draft {
   text: string;
@@ -25,16 +25,15 @@ const climbsIn = (file: string): string[] => CLIMBS.map((c, i) => {
   return text;
 });
 
-/** Both the climbs as rearranged here and whatever the text editor has changed since. */
+/** The climbs as rearranged here, on top of whatever else has changed. Gives up if both sides changed the same one. */
 function mix({ base, ours, theirs }: Versions): string | null {
   let out = theirs;
-  for (const [i, c] of CLIMBS.entries()) {
+  for (const c of CLIMBS) {
     const [was, mine, now] = [climbIn(base, c.key), climbIn(ours, c.key), climbIn(theirs, c.key)];
     if (was === null || mine === null || now === null) return null;
     if (mine === was) continue;
-    const both = now === was ? mine : carryWords(was, now, mine, i);
-    if (both === null) return null;
-    out = replaceClimb(out, c.key, both);
+    if (now !== was) return null;
+    out = replaceClimb(out, c.key, mine);
   }
   return courseIn(ours) === courseIn(base) ? out : replaceCourse(out, Math.max(courseIn(ours), courseIn(theirs) + (courseIn(theirs) === courseIn(base) ? 0 : 1)));
 }
@@ -83,12 +82,6 @@ export class LevelStore extends github.Desk {
     this.there = climbsIn(now);
     this.pull = pull;
     this.waiting = new Set(CLIMBS.map((_, i) => i).filter((i) => this.there[i] !== this.live[i]));
-    // If only what the birds say has changed, the edits here can have the new words and carry on.
-    CLIMBS.forEach((c, i) => {
-      const d = this.drafts[c.key];
-      const both = d && d.base !== this.there[i] ? carryWords(d.base, this.there[i]!, d.text, i) : null;
-      if (both !== null) this.drafts[c.key] = { text: both, base: this.there[i]! };
-    });
     this.tidy();
   }
 

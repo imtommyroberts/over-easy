@@ -3,8 +3,8 @@
 A climbing game about a small, defiant bird. A cuckoo has moved into your nest and shoved you out of it. The nest is a very long way up, everybody
 who lives in between can fly, and you cannot.
 
-Three climbs, with a checkpoint after each: the woods, the town, the sky. Take as long as you like. You will
-fall a lot.
+One long climb: through the woods, the town and the sky. There are no checkpoints, and a bad enough fall from
+the town ends in the woods. Take as long as you like. You will fall a lot.
 
 **Play it:** https://imtommyroberts.github.io/over-easy/
 
@@ -16,8 +16,7 @@ fall a lot.
 | Music on or off | M | | button, top right |
 | Game sounds on or off | G | | button, top right |
 
-The three buttons work with a mouse as well. Pause also offers R, which gives up on the attempt and goes
-back to the checkpoint. Progress and best time are kept in the browser. Close the tab mid-climb and you
+The three buttons work with a mouse as well. Progress and best time are kept in the browser. Close the tab mid-climb and you
 come back to the same ledge.
 
 ## Working on it
@@ -79,41 +78,39 @@ the dev server), next to a picture of where they read it. The editor says when s
 place or uses a letter the game has no sprite for, and keeps that edit back when you push the others. Pushing
 and merging work as they do for sprites, with the same key.
 
-The words live in `src/game/text.ts`, apart from what the birds in the climbs say, which is in `layout.ts` with
-the birds. The level editor changes those as well.
+The words live in `src/game/text.ts`. In a conversation, a line with nothing but dots in it is the player's.
 
 ### Where things are
 
 - `src/engine/` knows nothing about birds: indexed-colour drawing, layers, input, sound synthesis.
 - `src/game/tuning.ts` is every number that decides how it feels. Start here.
-- `src/game/level/layout.ts` is the three climbs, as text. Heights are measured up from the section floor.
+- `src/game/level/layout.ts` is the climb in its three parts, as text. Heights are measured up from the floor of each part.
 - `src/game/art/sprites8.ts` is every sprite, as text. `art.ts` beside it draws them, and `motion.ts`
   beside that keeps every bird to the same beat.
 - `src/editor/` is the three editors: `easel.ts` is where sprites are drawn, `motion.ts` is how the overview plays them, `board.ts` where levels are arranged, `text.ts` where words are written, `github.ts` does the pushing.
 - `src/game/sim.ts` is the physics: a fixed 120 steps a second, no drawing, fully deterministic.
-- `src/game/game.ts` is the running order: title, dive, owl, climb, checkpoint, home.
+- `src/game/game.ts` is the running order: title, dive, owl, climb, mayor, weathercock, home.
 - `src/game/text.ts` is every word on the screen. `script.ts` beside it picks who says which, and when.
 - `src/game/actor.ts` picks the player's drawing from what it is doing. `art/player.ts` has the animations.
 - `src/game/finale.ts` is the card at the end: stats, adding your name, the leaderboard.
 - `src/game/dance.ts` is the dance behind it.
 - `leaderboard/` is the service that keeps the shared scores, and the name filter. It has its own README.
-- `src/game/art/eight.ts` is the colours. Each climb has its own for what is far away and for the leaves, swapped as you arrive.
+- `src/game/art/eight.ts` is the colours. Each climb has its own for what is far away and for the leaves, swapped as you pass from one to the next.
 
 ### One tree
 
-All three climbs go up the same tree. Its trunk starts on the forest floor, goes through the town, which is
+All three parts go up the same tree. Its trunk starts on the forest floor, goes through the town, which is
 built on it, and thins out in the sky until it ends at the nest. `paint/tree.ts` draws it, and `trunkAt` there
 says where it is at any height.
 
 ### What is new where
 
-Each climb gets harder in three steps, with no extra checkpoints. Every step brings in one new thing, with a
-sign, and keeps the ones before. The last 40% or so of each climb needs all three.
+Each part gets harder in three steps. Every step brings in one new thing, and keeps the ones before. The last 40% or so of each climb needs all three.
 
 | | From the start | From about 27% | From about 53% | Ends with |
 |---|---|---|---|---|
-| The woods | branches that bend under you | forks left tines up | jackdaws dropping mugs | the canopy |
-| The town | washing lines that run | shutters that open and close | landlords behind little red doors | the highest front door |
+| The woods | branches that bend under you | forks left tines up | jackdaws dropping mugs | the town square |
+| The town | washing lines that run | shutters that open and close | landlords behind little red doors | the weathercock |
 | The sky | warm air to ride | storm clouds, and a wind that comes and goes | falling feathers | the nest |
 
 `level/things.ts` lists them, `level/builder.ts` builds them, `sim.ts` has their rules and `paint/hazards.ts` draws them.

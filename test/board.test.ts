@@ -77,26 +77,27 @@ test('sending the same entry again changes it, and never makes a second', async 
   assert.deepEqual(said.top, [{ rank: 1, name: 'Wren', ms: 350_000, falls: 1, rides: 0, jumps: null, you: true }]);
 });
 
-const parts = [{ ms: 100_000, jumps: 90 }, { ms: 101_000, jumps: 110 }, { ms: 100_000, jumps: 100 }];
-
-test('jumps are on the board, and the three climbs are kept but never sent out', async () => {
-  const said = await (await post(entry(1, { jumps: 300, parts }))).text();
+test('jumps are on the board, and nothing else about the climb is sent out', async () => {
+  const said = await (await post(entry(1, { jumps: 300 }))).text();
   const seen = await (await worker.fetch(new Request(`https://board.example/scores?course=1&player=${id(1)}`), env)).text();
   for (const text of [said, seen]) {
     const { top, you } = JSON.parse(text) as Standings;
     assert.equal(top[0]!.jumps, 300);
     for (const e of [top[0]!, you!]) assert.deepEqual(Object.keys(e).sort(), ['falls', 'jumps', 'ms', 'name', 'rank', 'rides', 'you']);
   }
-  const kept = (): object => ({ ...sql.prepare('SELECT * FROM climbs').get() });
-  const row = { course: 1, player: id(1), woods_ms: 100_000, woods_jumps: 90, town_ms: 101_000, town_jumps: 110, sky_ms: 100_000, sky_jumps: 100 };
-  assert.deepEqual(kept(), row);
-  // The same climb again, as when a reply is lost.
-  await post(entry(1, { jumps: 300, parts }));
-  assert.deepEqual(kept(), row);
 });
 
-test('the sum in the README for reading the three climbs works', async () => {
-  await post(entry(1, { jumps: 300, parts }));
+/** As the service left it up to course 6. */
+const OLD_CLIMBS = `CREATE TABLE climbs (course INTEGER NOT NULL, player TEXT NOT NULL, woods_ms INTEGER NOT NULL, woods_jumps INTEGER NOT NULL,
+  town_ms INTEGER NOT NULL, town_jumps INTEGER NOT NULL, sky_ms INTEGER NOT NULL, sky_jumps INTEGER NOT NULL, PRIMARY KEY (course, player));
+  INSERT INTO climbs VALUES (1, '${id(1)}', 100000, 90, 101000, 110, 100000, 100)`;
+
+test('what was kept about the three climbs is left alone, can still be read, and is not added to', async () => {
+  sql.exec(OLD_CLIMBS);
+  await post(entry(1, { jumps: 300 }));
+  // A page opened before the climbs became one still sends them.
+  assert.equal((await post(entry(2, { jumps: 300, parts: [{ ms: 100_000, jumps: 90 }, { ms: 101_000, jumps: 110 }, { ms: 101_000, jumps: 100 }] }))).status, 200);
+  assert.equal((sql.prepare('SELECT COUNT(*) AS n FROM climbs').get() as { n: number }).n, 1);
   const readme = readFileSync(new URL('../leaderboard/README.md', import.meta.url), 'utf8');
   const query = /```sql\n(SELECT s\.name[^]*?)```/.exec(readme)![1]!;
   assert.deepEqual({ ...sql.prepare(query).get() }, { name: 'Bird 1', seconds: 301, jumps: 300, woods_seconds: 100, woods_jumps: 90, town_seconds: 101, town_jumps: 110, sky_seconds: 100, sky_jumps: 100 });
@@ -127,7 +128,6 @@ test('the service does not take the browser at its word', async () => {
   await refused(entry(1, { rides: 5 }), 422, 'unlikely');
   await refused(entry(1, { ms: '300000' }), 422, 'unlikely');
   for (const jumps of [0, 1.5, '300', -1]) await refused(entry(1, { jumps }), 422, 'unlikely');
-  for (const over of [{ jumps: 301 }, { parts: parts.slice(1) }, { parts: [null, 1, 2] }, { parts: 'all' }, { ms: 310_000 }, { jumps: undefined }]) await refused(entry(1, { jumps: 300, parts, ...over }), 422, 'unlikely');
   await refused(entry(1, { player: 'me' }), 400, 'unreadable');
   await refused('null', 400, 'unreadable');
   await refused('{', 400, 'unreadable');
@@ -142,7 +142,7 @@ test('the game and the service understand each other', async (t) => {
     worker.fetch(new Request(url, { ...init, headers: { ...init.headers, origin: 'https://game.example' } }), env));
   let kept: string | null = null;
   const memory = { read: () => kept, write: (v: string) => void (kept = v) };
-  const climb: Climb = { seconds: 401.23, falls: 2, parts: [{ seconds: 100.0774, jumps: 80 }, { seconds: 150.0774, jumps: 90 }, { seconds: 151.0752, jumps: 99 }] };
+  const climb: Climb = { seconds: 401.23, falls: 2, jumps: 269 };
   const a = new OnlineBoard('https://board.example', memory);
   assert.equal(await a.add('fuck', climb), 'rude');
   assert.equal(kept, null);
@@ -152,7 +152,7 @@ test('the game and the service understand each other', async (t) => {
   // The reply got lost, so the player tries again, and corrects the name while they are there.
   assert.equal(((await a.add('Wren2', climb)) as Standings).top.length, 1);
   // Another climb is another entry, slower or not, whatever the name.
-  const slower = (await a.add('Wren', { ...climb, seconds: 500, parts: null })) as Standings;
+  const slower = (await a.add('Wren', { ...climb, seconds: 500, jumps: null })) as Standings;
   assert.deepEqual(slower.top.map((e) => [e.name, e.you]), [['Wren2', false], ['Wren', true]]);
   assert.equal(slower.you!.rank, 2);
   // Next visit.

@@ -22,6 +22,7 @@ export type SimEvent =
   | { kind: 'shake' | 'crumble' | 'mend'; plat: number }
   | { kind: 'open' | 'shut'; plat: number }
   | { kind: 'ouch'; x: number; y: number; hazard: number }
+  /** Landed at the top of a climb for the first time. */
   | { kind: 'goal'; section: number };
 
 export interface Egg {
@@ -65,6 +66,8 @@ const newEgg = (): Egg => ({
 
 const EPS = 0.01;
 const BUCKET = 64;
+/** How far the edge of the sky comes down over the top of the walls, so that nobody can climb onto them. */
+const OVERLAP = 20;
 
 export function pathAt(p: Plat, path: Path, t: number, out: { x: number; y: number }): void {
   if (path.kind === 'sway') {
@@ -127,8 +130,9 @@ export class Sim {
   readonly level: Level;
   egg: Egg = newEgg();
   t = 0;
+  /** The furthest of the climbs this player has got to. It never goes down, however far they fall. */
   section = 0;
-  /** Seconds since this attempt at the section set off. Nobody is shown it, and it never runs out. */
+  /** Seconds spent climbing. Nobody is shown it, and it never runs out. */
   clock = 0;
   running = false;
   /** Set while a scene is playing: the egg obeys gravity but not the player. */
@@ -154,9 +158,12 @@ export class Sim {
   private bendy: Plat[] = [];
   private timed: Plat[] = [];
   private spot = { x: 0, y: 0 };
+  /** Above this there are no walls at the sides, only the edge of the sky. */
+  private open: number;
 
   constructor(level: Level) {
     this.level = level;
+    this.open = level.sections[level.sections.length - 1]!.floor + OVERLAP;
     const n = level.plats.length;
     this.px = Float64Array.from(level.plats, (p) => p.x);
     this.py = Float64Array.from(level.plats, (p) => p.y);
@@ -207,13 +214,6 @@ export class Sim {
     this.egg.y = s.floor;
     this.egg.peak = this.egg.lastGround = s.floor;
     this.land(this.floorOf(section), 0, true);
-  }
-
-  /** Bank a finished section and set the clock back for the next one, without moving the egg. */
-  advance(): void {
-    this.section++;
-    this.clock = 0;
-    this.running = false;
   }
 
   private floorOf(section: number): Plat {
@@ -417,7 +417,7 @@ export class Sim {
     }
     this.leaveGround(0);
     e.buffer = 0;
-    if (!this.running && !this.limp && this.section < this.level.sections.length) this.running = true;
+    if (!this.limp) this.running = true;
   }
 
   private kick(): void {
@@ -452,8 +452,7 @@ export class Sim {
   private moveX(d: number): void {
     const e = this.egg;
     e.x += d;
-    const walled = this.section < 2;
-    if (!walled) {
+    if (e.y < this.open) {
       // Open sky: cloud banks at either edge are soft stops, not walls to kick from.
       const nx = clamp(e.x, BODY.half, FIELD - BODY.half);
       if (nx !== e.x) {
@@ -601,11 +600,12 @@ export class Sim {
       this.events.push({ kind: 'splat', x: e.x, y: e.y, fall });
     }
     this.noteDrop();
-    // Anything at or above the finish line counts, even if a bounce carried us past it.
-    const s = this.level.sections[this.section];
-    if (s && !this.limp && e.y <= s.top + 0.5) {
-      this.running = false;
+    // Anything that keeps still at or above the finish line counts, even if a bounce carried us past it.
+    const s = this.level.sections[this.section]!;
+    if (!this.limp && p.kind === 'still' && p.look !== 'storm' && e.y <= s.top + 0.5) {
       this.events.push({ kind: 'goal', section: this.section });
+      if (this.section < this.level.sections.length - 1) this.section++;
+      else this.running = false;
     }
   }
 

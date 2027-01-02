@@ -20,12 +20,14 @@ export interface Skill {
   fluff: number;
   /** Chance per kick of being late. */
   kickLate: number;
+  /** Seconds it takes to climb one pixel, falls and all. Says what falling out of the bottom of a climb costs. */
+  pace: number;
 }
 
 export const SKILLS: Record<string, Skill> = {
-  novice: { name: 'novice', lag: 15, takeoff: 5, aim: 5.5, think: 0.5, fluff: 0.09, kickLate: 0.2 },
-  decent: { name: 'decent', lag: 10, takeoff: 3.2, aim: 3.6, think: 0.24, fluff: 0.04, kickLate: 0.1 },
-  expert: { name: 'expert', lag: 5, takeoff: 1.5, aim: 2, think: 0.05, fluff: 0.01, kickLate: 0.03 },
+  novice: { name: 'novice', lag: 15, takeoff: 5, aim: 5.5, think: 0.5, fluff: 0.09, kickLate: 0.2, pace: 0.14 },
+  decent: { name: 'decent', lag: 10, takeoff: 3.2, aim: 3.6, think: 0.24, fluff: 0.04, kickLate: 0.1, pace: 0.04 },
+  expert: { name: 'expert', lag: 5, takeoff: 1.5, aim: 2, think: 0.05, fluff: 0.01, kickLate: 0.03, pace: 0.025 },
 };
 
 export interface Shaft {
@@ -356,7 +358,7 @@ export class Bot {
     const thorns = this.on(p).filter((h) => h.look === 'bramble');
     // Not in the brambles: nobody can stand there.
     for (let i = 0; i < 20; i++) {
-      e.x = p.look === 'floor' ? this.rng.range(30, 290) : this.rng.range(x + 3, x + p.w - 3);
+      e.x = p.look === 'floor' ? this.rng.range(Math.max(30, x + 3), Math.min(290, x + p.w - 3)) : this.rng.range(x + 3, x + p.w - 3);
       if (!thorns.some((h) => e.x > h.x - BODY.half && e.x < h.x + h.w + BODY.half)) break;
     }
     e.x = clamp(e.x, 6, 314);
@@ -447,7 +449,7 @@ function heights(p: Plat): [number, number] {
 }
 
 function extent(p: Plat): [number, number] {
-  if (p.look === 'floor') return [0, 320];
+  if (p.look === 'floor') return [Math.max(0, p.x), Math.min(320, p.x + p.w)];
   if (p.path?.kind === 'sway') return [p.x - Math.abs(p.path.ax), p.x + p.w + Math.abs(p.path.ax)];
   if (p.path?.kind === 'loop') return [10, 310];
   return [p.x, p.x + p.w];

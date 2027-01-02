@@ -50,13 +50,10 @@ export const LEDGES = {
   'The tree/Branch/Growing': [42, 17],
   'The tree/Young branch/Bending': [39, 8],
   'The tree/Twig/Crumbling': [36, 6],
-  'The tree/Bracket fungus/Growing': [17, 8],
   'The tree/Hanging nest/Swinging': [21, 13],
-  'The woods/Log/Fallen': [43, 14],
   'The town/Plank/For standing on': [28, 7],
   'The town/Balcony/For standing on': [40, 8],
   'The town/Shutter/Open': [26, 6],
-  'The town/Treehouse/Roof': [30, 20],
   'The town/Shop sign/Hanging': [24, 17],
   'The town/Awning/Striped': [44, 13],
   'The town/Bucket/On its rope': [20, 12],
@@ -73,7 +70,6 @@ export const SPANS = {
   'The tree/Jay branch/Not for standing on': [52, 6],
   'The tree/Limb/Bark': [42, 64],
   'The town/Crate/Wooden': [24, 20],
-  'The town/Treehouse/Walls': [24, 40],
   'The town/Shutter/Shut': [6, 26],
   'The sky/High cloud/Streak': [96, 5],
 } as const satisfies Partial<Record<SpriteId, readonly [number, number]>>;
@@ -84,19 +80,19 @@ export const REPEATS = {
   'The tree/Trunk/Bark': 'up', 'The tree/Rope/Hanging': 'up',
   'The woods/Edge tree/Bark': 'up', 'The woods/Edge tree/In the dark': 'both',
   'The woods/Distant tree/Far': 'up', 'The woods/Distant tree/Near': 'up', 'The woods/Bushes/Repeats sideways': 'across',
-  'The woods/Forest floor/Repeats sideways': 'across', 'The woods/Grass/In front': 'across', 'The woods/Canopy/Repeats sideways': 'across',
-  'The town/House/Boards': 'both', 'The town/House/Corner': 'up', 'The town/House/Eaves': 'across', 'The town/Distant house/Wall': 'up', 'The town/Far house/Wall': 'up',
+  'The woods/Forest floor/Repeats sideways': 'across', 'The woods/Grass/In front': 'across',
+  'The town/House/Boards': 'both', 'The town/House/Corner': 'up', 'The town/House/Eaves': 'across', 'The town/Distant house/Wall': 'up', 'The town/Distant house/Beams': 'across', 'The town/Far house/Wall': 'up',
   'The town/Boardwalk/Repeats sideways': 'across', 'The town/Strut/Wooden': 'up',
   'The town/Washing line/Rope': 'across', 'The town/Cuckoo/Spring': 'across',
-  'The sky/Cloud floor/Repeats sideways': 'across', 'The sky/Cloud bank/Repeats upwards': 'up',
-  'Effects/Gust/Streak': 'up', 'Interface/Pause/Shade': 'both',
+  'The sky/Cloud bank/Repeats upwards': 'up',
+  'Effects/Gust/Streak': 'up', 'Interface/Pause/Shade': 'both', 'Interface/Height bar/Climbed': 'up',
 } as const satisfies Partial<Record<SpriteId, 'up' | 'across' | 'both'>>;
 export type RepeatId = keyof typeof REPEATS;
 
 /** Boxes of any size: the corners are kept, this many pixels each way, and the rest is repeated. */
 export const BOXES = {
   'Interface/Box/Dark': 4, 'Interface/Box/Light': 4, 'Interface/Choice/Waiting': 3, 'Interface/Choice/Picked': 3,
-  'Interface/Name box/Empty': 3, 'Interface/Leaderboard/Your row': 3,
+  'Interface/Name box/Empty': 3, 'Interface/Leaderboard/Your row': 3, 'Interface/Height bar/To climb': 2,
   // Nearly all corner, so that the dashes match at both ends whatever the width.
   'Effects/Outline/Where a ledge comes back': 24,
 } as const satisfies Partial<Record<SpriteId, number>>;
@@ -281,15 +277,6 @@ export function unlit(s: Surface, x: number, y: number, w: number, h: number): v
     const c = s.get(i, j);
     if (c === GLOW) s.set(i, j, BLACK);
     else if (c === MID) s.set(i, j, DIM);
-  }
-}
-
-/** Only the first `w` columns and the last `h` rows: for bars that fill up. */
-export function part(s: Surface, id: SpriteId, x: number, y: number, w: number, h: number): void {
-  const a = art(id);
-  for (let j = Math.max(0, a.h - h); j < a.h; j++) for (let i = 0; i < Math.min(w, a.w); i++) {
-    const c = a.data[j * a.w + i]!;
-    if (c !== CLEAR) s.set(x + i, y + j, c);
   }
 }
 

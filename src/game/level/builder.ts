@@ -4,6 +4,12 @@ import { JUMP } from '../tuning.ts';
 
 type Extra = Partial<Pick<Plat, 'side' | 'power' | 'sag' | 'path' | 'goal' | 'h' | 'run' | 'beat'>>;
 
+/** Where the boards of a floor begin, and how far they go. */
+export interface Deck {
+  x: number;
+  w: number;
+}
+
 /** Margin of world either side of the playfield, for wide windows. */
 export const MARGIN = 160;
 
@@ -22,12 +28,16 @@ export class Builder {
   readonly decor: Decor[] = [];
   private floorY = 0;
 
-  /** Begin a section `height` tall. The previous section's finish line becomes this one's floor. */
-  section(height: number, spawnX: number, walled = true): void {
+  /**
+   * Begin a section `height` tall. The previous section's finish line becomes this one's floor. Only the first has
+   * ground under all of it. The others have a `deck`, and whoever misses that falls into the climb below.
+   */
+  section(height: number, spawnX: number, walled = true, deck: Deck | null = null): void {
     const index = this.sections.length;
     if (index > 0) this.floorY = this.sections[index - 1]!.top;
     this.sections.push({ floor: this.floorY, top: this.floorY - height, spawnX });
-    this.put('still', -MARGIN, 0, FIELD + MARGIN * 2, 'floor', { goal: index - 1, h: index === 0 ? 120 : 8 }, index === 0);
+    if (deck) this.put('still', deck.x, 0, deck.w, 'floor', { goal: index - 1, h: 8 });
+    else this.put('still', -MARGIN, 0, FIELD + MARGIN * 2, 'floor', { goal: index - 1, h: index === 0 ? 120 : 8 }, index === 0);
     if (walled) {
       this.block('edge', -MARGIN, height, MARGIN, height, 'l');
       this.block('edge', FIELD, height, MARGIN, height, 'r');
@@ -112,9 +122,9 @@ export class Builder {
   updraft(x: number, w: number, from: number, to: number): void {
     this.updrafts.push({ x0: x, x1: x + w, y0: this.floorY - to, y1: this.floorY - from });
   }
-  /** Somebody who lives here, and says something when the egg comes by. */
-  bird(x: number, h: number, face: number, hat: string, line: string): void {
-    this.birds.push({ x, y: this.floorY - h, face, hat, line });
+  /** Somebody who lives here. */
+  bird(x: number, h: number, face: number, hat: string): void {
+    this.birds.push({ x, y: this.floorY - h, face, hat });
   }
   /** Any sprite at all, just to look at. `x` is its middle and `h` its bottom edge. */
   decorate(art: string, x: number, h: number, flip: boolean, layer: DecorLayer): void {

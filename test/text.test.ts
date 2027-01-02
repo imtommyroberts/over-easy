@@ -4,13 +4,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, test } from 'node:test';
 import { LAYOUT_FILE, setKey, TEXT_FILE } from '../src/editor/github.ts';
-import { birdsIn, carryWords, climbIn, replaceClimb } from '../src/editor/layoutfile.ts';
+import { climbIn, replaceClimb } from '../src/editor/layoutfile.ts';
 import { LevelStore } from '../src/editor/levelstore.ts';
 import { faults, pictured, picture, rehearse } from '../src/editor/stage.ts';
 import { joined, linesOf, readTexts, replaceText } from '../src/editor/textfile.ts';
 import { TextStore } from '../src/editor/textstore.ts';
-import { buildLevel } from '../src/game/level/index.ts';
-import { readClimb, writeClimb } from '../src/game/level/things.ts';
 import { TEXT } from '../src/game/text.ts';
 import { worded } from '../tools/page.ts';
 import { PretendGitHub } from './pretend.ts';
@@ -48,7 +46,6 @@ test('everything a player reads can be drawn, and fits where it goes', () => {
     faults(id, text).forEach((fault, n) => assert.equal(fault, '', `${id}, line ${n + 1}: ${fault}`));
     assert.ok(pictured(id), `${id} is not in any of the pictures in src/editor/stage.ts, so the text editor cannot show it or say whether it fits`);
   }
-  for (const b of buildLevel().birds) assert.deepEqual(faults('', b.line, { climb: 0, hat: b.hat }), [''], b.line);
 });
 
 test('the editor says what is wrong with a text', () => {
@@ -66,19 +63,17 @@ test('the editor says what is wrong with a text', () => {
   assert.match(wrong('The first screen/Best time', '{tim}')[0]!, /nothing to fill in for \{tim\}. It knows \{time\}/);
   assert.match(wrong('The card at the end/Button/Play again', 'Go around once more')[0]!, /together with what is around it/);
   assert.match(wrong('Adding your name/Suggested names', '\nPlucky\nBartholomewina\n').join('|'), /^\|Too long by 2 letters/);
-  assert.deepEqual(wrong(OWL, `\nHoo.\n${'Hoo hoo hoo hoo. '.repeat(20).trim()}\n{how to play}\n`).map((f) => f.replace(/\d+/, 'n')), ['', 'Too long: it takes n lines, and a bubble has room for 5.', '']);
-  assert.match(faults('', 'So "they" say', { climb: 0, hat: 'none' })[0]!, /cannot use "/);
-  assert.match(faults('', 'na '.repeat(40).trim(), { climb: 0, hat: 'none' })[0]!, /can say 90/);
+  assert.deepEqual(wrong(OWL, `\nHoo.\n${'Hoo hoo hoo hoo. '.repeat(20).trim()}\n{how to play}\n`).map((f) => f.replace(/\d+/, 'n')), ['', 'Too long: it takes n lines, and the box has room for 5.', '']);
   assert.match(wrong('Around the game/Browser tab', 'Café').join(), /^$/, 'the browser has every letter');
 });
 
 test('a picture shows the line that is being written', () => {
-  const [a, b] = [0, 1].map((n) => picture(OWL, TEXT[OWL as keyof typeof TEXT], n)!.picture.data);
+  const [a, b] = [0, 1].map((n) => picture(OWL, n)!.picture.data);
   assert.notDeepEqual(a, b);
   rehearse(NAME, 'Somewhere');
-  const said = picture(NAME, 'Somewhere', 0)!.picture.data;
+  const said = picture(NAME, 0)!.picture.data;
   rehearse(NAME, TEXT[NAME as keyof typeof TEXT]);
-  assert.notDeepEqual(picture(NAME, '', 0)!.picture.data, said);
+  assert.notDeepEqual(picture(NAME, 0)!.picture.data, said);
 });
 
 /** So that Tommy can change any of it in the editor, including whatever is added later. */
@@ -132,34 +127,30 @@ async function open<T extends TextStore | LevelStore>(store: T): Promise<T> {
   await store.load();
   return store;
 }
-const TOWN = climbIn(layout, 'town')!;
-const said = (climb: 'woods' | 'town' | 'sky', ref = 'main'): string[] => birdsIn(readClimb(climbIn(hub.at(ref)[LAYOUT_FILE]!, climb)!, ['woods', 'town', 'sky'].indexOf(climb))).map((b) => b.s.say!);
 const reworded = (text: string, from: string, to: string): string => {
   assert.ok(text.includes(from));
   return text.replace(from, to);
 };
 
-test('words and birds are pushed together, and merged', async () => {
+test('words are pushed together, and merged', async () => {
   const s = await open(new TextStore());
   s.edit(NAME, 'The Undergrowth');
-  s.edit('The town/Bird 2', 'Mind the pegs.');
   s.edit('The owl/Meeting again', '\nHoo.\nWho?\n');
   assert.deepEqual(s.stuck, []);
   await s.push(s.edited);
-  assert.deepEqual([s.edited, s.waiting.size, hub.pulls.length], [[], 3, 1]);
+  assert.deepEqual([s.edited, s.waiting.size, hub.pulls.length], [[], 2, 1]);
   assert.match(hub.pulls[0]!.branch, /^text-/);
   assert.equal(readTexts(hub.at('main')[TEXT_FILE]!).find((t) => t.id === NAME)!.text, TEXT[NAME as keyof typeof TEXT], 'nothing is live yet');
 
   // Opened again, it carries on with the same pull request.
   const again = await open(new TextStore());
   assert.equal(again.text(NAME), 'The Undergrowth');
-  assert.deepEqual([...again.waiting].sort(), [NAME, 'The owl/Meeting again', 'The town/Bird 2'].sort());
+  assert.deepEqual([...again.waiting].sort(), [NAME, 'The owl/Meeting again'].sort());
   again.edit(NAME, 'The Bushes');
   await again.push([NAME]);
   assert.equal(hub.pulls.length, 1);
   await again.merge();
   assert.deepEqual([again.merged, again.pull], [true, null]);
-  assert.equal(said('town')[1], 'Mind the pegs.');
   const now = readTexts(hub.at('main')[TEXT_FILE]!);
   assert.equal(now.find((t) => t.id === NAME)!.text, 'The Bushes');
   assert.deepEqual(now.filter((t) => ![NAME, 'The owl/Meeting again'].includes(t.id)), readTexts(file).filter((t) => ![NAME, 'The owl/Meeting again'].includes(t.id)));
@@ -180,69 +171,42 @@ test('an edit is kept back while something is wrong with it, or somebody else ha
   assert.deepEqual(later.edited, [NAME]);
 });
 
-test('an edit to what a bird says finds the bird again when the list has changed', async () => {
+test('an edit to a text that has gone from the game is given back', async () => {
   const s = await open(new TextStore());
-  s.edit('The town/Bird 2', 'Mind the pegs.');
-  hub.change('main', LAYOUT_FILE, (t) => reworded(t, 'bird x=200 h=16', 'bird x=20 h=300 face=1 hat=cap say="New here."\nbird x=200 h=16'));
+  s.edit(NAME, 'The Undergrowth');
+  const drafts = [...kept.keys()].find((k) => k.includes('drafts'))!;
+  kept.set(drafts, kept.get(drafts)!.replace(NAME, 'The town/Bird 2'));
   const later = await open(new TextStore());
-  assert.deepEqual(later.edited, ['The town/Bird 3']);
-  assert.deepEqual(later.stuck, []);
-  hub.change('main', LAYOUT_FILE, (t) => t.replace(/bird .*Mind the washing.*\n/, ''));
-  const after = await open(new TextStore());
-  assert.deepEqual(after.stuck, ['The town/Bird 3'], 'the bird has gone, and another has its number');
-});
-
-test('climbs being rearranged take on new words, and keep their own', async () => {
-  const levels = await open(new LevelStore());
-  const mine = reworded(reworded(levels.text(1), 'bird x=10 h=122', 'bird x=60 h=122'), 'Stairs? What are stairs?', 'Stairs?');
-  levels.edit(1, mine);
-
-  const s = await open(new TextStore());
-  s.edit('The town/Bird 2', 'Mind the pegs.');
-  s.edit('The town/Bird 3', 'What is a stair?');
-  await s.push(s.edited);
-  await s.merge();
-
-  const later = await open(new LevelStore());
-  assert.ok(!later.overtaken(1));
-  assert.equal(later.text(1), reworded(mine, 'Mind the washing.', 'Mind the pegs.'));
-  assert.equal(carryWords(TOWN, reworded(TOWN, 'crate x=134', 'crate x=130'), TOWN, 1), null, 'only words can be carried across');
+  assert.deepEqual(later.edited, []);
+  assert.match(later.lost, /"The Undergrowth"/);
 });
 
 for (const first of ['words', 'levels'] as const) {
   test(`words and climbs changed at the same time both arrive, ${first} first`, async () => {
     const s = await open(new TextStore());
-    s.edit('The town/Bird 2', 'Mind the pegs.');
     s.edit(NAME, 'The Undergrowth');
     await s.push(s.edited);
     const levels = await open(new LevelStore());
     levels.edit(1, reworded(levels.text(1), 'bird x=10 h=122', 'bird x=60 h=122'));
     await levels.push(true);
-
-    const [a, b] = first === 'words' ? [s, levels] : [levels, s];
-    await a.merge();
-    assert.ok(a.merged);
-    // The second one cannot be merged as it is, so it is put on top of the first and has to be tested again.
-    await b.merge();
-    assert.ok(!b.merged && b.pull);
-    assert.equal(b.waiting.size, first === 'words' ? 1 : 2);
-    await b.merge();
-    assert.ok(b.merged && !b.pull);
-
+    for (const store of first === 'words' ? [s, levels] : [levels, s]) {
+      for (let i = 0; i < 2 && !store.merged; i++) await store.merge();
+      assert.ok(store.merged && !store.pull);
+    }
     const now = hub.at('main');
-    assert.match(now[LAYOUT_FILE]!, /bird x=60 h=122 .*say="Mind the pegs\."/);
+    assert.match(now[LAYOUT_FILE]!, /bird x=60 h=122/);
     assert.match(now[LAYOUT_FILE]!, /COURSE = 2;/);
     assert.equal(readTexts(now[TEXT_FILE]!).find((t) => t.id === NAME)!.text, 'The Undergrowth');
-    assert.equal(writeClimb(readClimb(climbIn(now[LAYOUT_FILE]!, 'town')!, 1)), climbIn(now[LAYOUT_FILE]!, 'town'));
   });
 }
 
 test('a pull request that cannot be put right is left alone', async () => {
-  const s = await open(new TextStore());
-  s.edit('The town/Bird 2', 'Mind the pegs.');
-  await s.push(s.edited);
+  const s = await open(new LevelStore());
+  s.edit(1, reworded(s.text(1), 'bird x=10 h=122', 'bird x=60 h=122'));
+  await s.push(false);
   hub.change('main', LAYOUT_FILE, (t) => replaceClimb(t, 'town', '\n# Nobody lives here now.\n'));
   const { sha } = s.pull!;
   await assert.rejects(s.merge(), /cannot merge this by itself/);
   assert.equal(s.pull!.sha, sha);
+  assert.ok(climbIn(hub.at('main')[LAYOUT_FILE]!, 'town')!.includes('Nobody'));
 });

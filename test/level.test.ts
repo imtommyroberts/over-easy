@@ -11,7 +11,7 @@ import { layerOf, LAYERS } from '../src/game/art/layers.ts';
 import { SPRITES } from '../src/game/art/sprites.ts';
 import { buildLevel, CLIMBS, readLayout } from '../src/game/level/index.ts';
 import { COURSE, LAYOUT } from '../src/game/level/layout.ts';
-import { isThing, KINDS, LONGEST, layerOfThing, newThing, plain, readClimb, writeClimb, writeThing } from '../src/game/level/things.ts';
+import { isThing, KINDS, layerOfThing, newThing, readClimb, writeClimb, writeThing } from '../src/game/level/things.ts';
 import { FIELD } from '../src/game/level/types.ts';
 import { drawForeground, paintDecor } from '../src/game/paint/decor.ts';
 import { paintSection } from '../src/game/paint/scenery.ts';
@@ -48,17 +48,6 @@ test('a line that makes no sense is refused, and says why', () => {
     [line.replace(/w=\d+/, 'w=9999'), /w should be/], [line.replace(/w=\d+/, ''), /w is missing/], [line.replace(/w=\d+/, 'w=wide'), /w should be/],
     [line.replace('side=l', 'side=up'), /cannot be up/], [`${line} and more`, /cannot make sense/],
   ] as const) assert.throws(() => readClimb(bad, 0), why, bad);
-});
-
-test('birds can only say things that can be saved', () => {
-  const t = newThing('bird');
-  t.s.say = plain(`It's "\${fine}", \`really\` \\ caf\u00e9\n${'na'.repeat(99)}`);
-  assert.equal(t.s.say.length, LONGEST);
-  const [back] = readClimb(writeThing(t), 1);
-  assert.deepEqual(back, t);
-  assert.match(replaceClimb(file, 'town', writeClimb([t])), /It's \{fine\}, really/);
-  t.s.say = '';
-  assert.deepEqual(readClimb(writeThing(t), 1)[0], t);
 });
 
 for (const [i, climb] of CLIMBS.entries()) {
@@ -141,6 +130,13 @@ test('every sprite is filed under a layer, or is not part of the picture', () =>
 test('a climb being rearranged from before some pieces went still opens', () => {
   const lines = readClimb('bell x=148 h=2264 w=38 rise=170\nhouse x=40 h=804 w=46 tall=82 seed=80 side=l\nwheel x=160 h=2140 w=24 count=4 period=9', 1);
   assert.deepEqual(lines.map((t) => isThing(t) && writeThing(t).replace(/ ax=.*/, '')), ['awning x=148 h=2264 w=38 rise=170', 'limb x=40 h=804 w=46 tall=82 side=l', 'nest x=160 h=2140 w=24']);
+});
+
+test('the same goes for what birds used to say, and for pieces the owner had removed', () => {
+  const [bird, shelf, log, roof, gone] = readClimb('bird x=10 h=122 face=1 hat=cap say="Mind the pegs."\nshelf x=60 h=300 w=30\nlog x=60 h=10 w=24 tall=10\n', 0).concat(readClimb('roof x=60 h=300 w=40\ndecor x=40 h=10 art="The tree/Signpost/Pointing up" layer=back face=1', 1));
+  assert.equal(isThing(bird!) && writeThing(bird), 'bird x=10 h=122 face=1 hat=cap');
+  for (const [t, look] of [[shelf, 'peg'], [log, 'stump'], [roof, 'lamp']] as const) assert.equal(isThing(t!) && t.look, look);
+  assert.ok(!gone);
 });
 
 test('one trunk goes from the forest floor to the nest, and is never off the screen', () => {
