@@ -1,11 +1,12 @@
 import { Rng } from '../engine/math.ts';
 import type { Surface } from '../engine/surface.ts';
-import { stand } from './art/art.ts';
+import { ledge, stand } from './art/art.ts';
 import type { SpriteId } from './art/art.ts';
 import { drawSparrow, HATS } from './art/birds.ts';
 import type { Hat } from './art/birds.ts';
 import { flicker, idle, pecking } from './art/motion.ts';
 import type { IdlePose } from './art/motion.ts';
+import { style } from './art/style.ts';
 import type { Level } from './level/types.ts';
 import { cloudy, COVER } from './paint/kit.ts';
 import { say } from './script.ts';
@@ -16,7 +17,7 @@ export const VOICES = {
   owl: { pitch: 300, spread: 60, wave: 'triangle' },
   mayor: { pitch: 430, spread: 90, wave: 'triangle' },
   rooster: { pitch: 560, spread: 140, wave: 'square' },
-  stork: { pitch: 240, spread: 40, wave: 'square' },
+  lodger: { pitch: 240, spread: 40, wave: 'square' },
   small: { pitch: 980, spread: 320, wave: 'triangle' },
 } satisfies Record<string, Voice>;
 
@@ -189,7 +190,11 @@ export class Cast {
     if (this.crowing > 0) stand(s, 'Birds/Rooster/Talking', this.rooster.x, this.rooster.y, { flip: this.rooster.face < 0 });
     else speaker((pose) => `Birds/Rooster/${pose}`, this.rooster, this.rooster.face);
 
-    if (seen(this.pecker.y)) stand(s, `Birds/Woodpecker/${pecking(t) ? 'Pecking' : 'Resting'}`, this.pecker.x + 4, this.pecker.y, { flip: true });
+    if (seen(this.pecker.y) && style.bits === 8) {
+      // On a twig, clear of the trunk, or nobody would see a black bird.
+      ledge(s, 'The tree/Jay branch/Not for standing on', this.pecker.x + 5, this.pecker.y, 20, false);
+      stand(s, `Birds/Woodpecker/${pecking(t) ? 'Pecking' : 'Resting'}`, this.pecker.x + 16, this.pecker.y, { flip: true });
+    } else if (seen(this.pecker.y)) stand(s, `Birds/Woodpecker/${pecking(t) ? 'Pecking' : 'Resting'}`, this.pecker.x + 4, this.pecker.y, { flip: true });
 
     for (const b of this.town) {
       const p = this.spot(b);

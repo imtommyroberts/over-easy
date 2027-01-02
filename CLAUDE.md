@@ -1,4 +1,6 @@
-# Over Easy
+# Flying Freehold
+
+It was called Over Easy until the owner's art direction gave it a new name. The repo, the site address, the storage keys and the leaderboard service keep the old one.
 
 Browser climbing game. `README.md` covers controls, commands and where files live; this is the rest.
 
@@ -6,7 +8,7 @@ Browser climbing game. `README.md` covers controls, commands and where files liv
 
 > Browser based game. Typescript engine. Vertical parkour (think Getting Over It with Bennett Foddy). It should have a timer, with three sections. You have 3 minutes for each section. At the end of each section, there's a checkpoint. If the time runs out, a bird carries you back down. You can also fall easily. 2D, pixel art (style inspiration is 'Minit' but with a minimal approach to colours). Jumping should feel satisfying and 'smooth' (not 'slidy'). The theme is that it's a world populated by birds. The second level is their town. At the checkpoint, a bird should tell you 'well done'. A bird should also introduce you to the game.
 
-Everything else was the first agent's choice and is open to change: the title, the owl, mayor and rooster, the stork who welcomes you home, the dance at the end, the jokes, and the one accent colour ("yolk") that spreads as you climb.
+Everything else was the first agent's choice and is open to change: the owl, mayor and rooster, the dance at the end and the jokes.
 
 Since the brief, the owner has dropped the time limit, the clock on the screen, the bird that carries you down, and the sparrow that commented on falls. Time is still counted, unseen, for the card at the end and the leaderboard: `save.time` only goes up while `sim.running`.
 
@@ -15,6 +17,18 @@ Since the brief, the owner has dropped the time limit, the clock on the screen, 
 - A push to `main` goes live to the owner's friends at https://imtommyroberts.github.io/over-easy/ once tests pass. There is no preview site. Push only when asked.
 - The repo is public. Commit with the owner's GitHub noreply address, and keep personal details and local paths out.
 - `dist/` is built by CI and ignored by git.
+
+## The theme
+
+The art direction is the owner's own document, [Flying Freehold](https://claude.ai/artifact/TZHBavTzfWCtruig8Zjbqw), with a list of every sprite. The owner asked for all of it. In short:
+
+- Cuckoos are buying up the tree. They put their son in your nest as a lodger, he shoves you out, and your furniture goes with you. You are a dunnock chick, and climb home past your own belongings. The woods in the morning have what was heavy, the town at lighting-up time has what the neighbours caught, and the sky at night has what has not come down yet.
+- Draw it as though a wood engraver had cut a NES game. Tone is lines, closer together or further apart: no dither, gradients or speckle. Lines run upright on anything big, because the camera moves up and down. Level lines on anything over 40 wide are at least three rows apart.
+- Upright slate stripes on white are mattress ticking, and mean soft. Stripes across are a cuckoo's, and mean it can hit you.
+- The wind comes from the left, so bare branches and grass reach to the right and are never mirrored.
+- No more than one household object on a screen, apart from ledges and dangers.
+- No moons, stars, suns, peaks, lanterns, bunting, mushrooms, sparkles or faces on things. No puns on signs, nobody winking at the player, no quotes from *Wuthering Heights*, no joke that could be about newcomers, and never the word "cuckooing".
+- The lodger speaks the stork's old lines. In the game's words he is `The lodger`.
 
 ## Constraints
 
@@ -36,15 +50,16 @@ Since the brief, the owner has dropped the time limit, the clock on the screen, 
   - A climb has its own colours for two sets only, what is far away (`s m d g`) and leaves (`7 9`). So one drawing of a cloud or a branch serves all three, and the whole screen changes at once between climbs.
   - One pixel size. Every sprite is drawn 1:1 and lands on whole pixels. Nothing is scaled, stretched or turned by anything but a quarter. `lengthened` changes the width of a ledge by leaving out or repeating columns where it shows least, so give a ledge an even pattern (4 or 5 to a repeat) or plain columns beside its picture.
   - Nothing behind the climb scrolls by itself, nothing is drawn in front of it in a foreground, and things that fade flicker. The `foreground` lines in `layout.ts` are kept for the 32-bit woods and not drawn.
-  - One outline: 1 pixel of `#` (`BLACK`). It cannot be seen on a black sky, but the sky of the last climb is blue, so look at anything new there too.
-  - What can be stood on has the brightest rows in the picture on top: green moss (`9`), cream wood (`5`), white paint (`o`) or a white cloud (`d`). Nothing else may have a light top edge that long. Window sills, eaves and what is far away are kept dark for that reason.
-  - Red hurts or warns. Yolk is lively: springy things, beaks, and what moves.
-  - The player is a 16x16 picture with its feet on the bottom row. The owl and the mayor are 24x24, the stork 32x32. All face right, and are coloured only from the sets that are the same in every climb.
+  - One outline: 1 pixel of `#` (`BLACK`). It only shows properly on the pale sky of the first climb. It vanishes in the town and is faint in the last climb, so every sprite has to read by its own light edges too. Look at each one in all three palettes.
+  - Two climbs share one palette where they meet, and `d` is dark brown in the town but white in the sky. So the clouds to stand on and the cloud floor are drawn in `o` and `b`, which never change, and near walls use only `m` and black.
+  - What can be stood on has the brightest rows in the picture on top: green moss (`9`), cream wood (`5`), white paint (`o`) or a white cloud (`o`). Nothing else may have a light top edge that long. Window sills, eaves and what is far away are kept dark for that reason.
+  - Red hurts or warns. Yolk is lamplight, lightning, boards, the interface, and the pegs that show which way a washing line runs. Springy things wear ticking. Beaks and legs are orange (`a`).
+  - The player is a 16x16 picture with its feet on the bottom row. The owl, the mayor and the weathercock are 24x24, and the lodger 64x44. All face right, and are coloured only from the sets that are the same in every climb.
   - As few sprites as will do, because the owner means to redraw them by hand. Before adding one, see whether something there will serve. So every warning shares one sign, and box, post, basket and mushroom pieces in the level editor borrow other sprites.
   - The letters are capitals only, 8 wide with the gap, and white on black boxes. Words take nearly twice the room they did: a remark in passing fits about 22 letters to a line.
 - Every character idles, and none more than another: `Idle 1` and `Idle 2`, two beats each, in `art/motion.ts` (a beat is 0.25 s).
 - The great tree is the motif that ties the climbs together (the owner's idea): one trunk, from the forest floor, through the town, to the nest, and never off the screen. `trunkAt` in `paint/tree.ts` says where it is at any height, and everything in the town is fixed to it or to the houses at the edges (`wallBy`). It is the darkest thing behind the climb, and has no outline, because it can't be stood on. `taper` thins it by leaving out columns beside its edges. Limbs (`limb`), which can be kicked, are outlined.
-- There are no birdhouses, no clock tower or water tower, no hen and no geese, because the owner asked for them to go. Big blown leaves fly where the geese did. The owner was shown a black and white look with red, yellow and green for meaning, and turned it down.
+- There are no birdhouses, no clock tower or water tower, no hen and no geese, because the owner asked for them to go. Your post flies where the geese did (`The sky/Leaf/Blown`), and an umbrella is the kite. The owner was shown a black and white look with red, yellow and green for meaning, and turned it down.
 - Random looks in `paint/` go through `looksOf` in `kit.ts`. Painters place everything from the platforms, and must cope with any of them missing.
 - The Codixel skill in `.claude/skills/codixel/` helps with making pixel art. It is a working tool, not part of the game, and the rules here win over it: what it makes is a draft until it is a sprite in `sprites8.ts`, in the palette's slots, and movement is sprites or code in `art.ts`, not its PNG or GIF files. It is a copy of https://github.com/mankidev/codixel at 604a9dc without the example images. Only `package.json` is ours: without it Node reads `pixel.js` as a module and it will not load.
 - GitHub will not send the editor a file over 1 MB, and `sprites8.ts` is about 0.2 MB.

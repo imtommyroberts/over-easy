@@ -1,12 +1,11 @@
 import type { Layer, Tint } from '../engine/frame.ts';
 import { approach, clamp, easeOut, lerp, smoothDamp, smoothstep, TAU } from '../engine/math.ts';
 import type { Spring } from '../engine/math.ts';
-import { DIM, WHITE, WHITE_1, YOLK } from '../engine/palette.ts';
+import { BLUE, DIM, STONE, WHITE, WHITE_1, YOLK } from '../engine/palette.ts';
 import { Particles } from '../engine/particles.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
-import { art, bend, stand } from './art/art.ts';
+import { art, column, stand, wheel } from './art/art.ts';
 import type { SpriteId } from './art/art.ts';
-import { drawStork, STORK_H, STORK_W, STORK_X, STORK_Y } from './art/birds.ts';
 import { RATES } from './art/layers.ts';
 import { style } from './art/style.ts';
 import { BEAT as DRAWING, flicker, idle } from './art/motion.ts';
@@ -105,12 +104,28 @@ const storable = (s: SimSnapshot): SimSnapshot =>
 
 type Mode = 'title' | 'plunge' | 'wake' | 'talk' | 'play' | 'cheer' | 'ending' | 'done';
 
-/** Seconds from the end of the stork's speech until the bird is beside itself, and from then until it dances. */
+/** Seconds from the end of the lodger's speech until the bird is beside itself, and from then until it dances. */
 const CHEER_AT = 1;
 const DANCE_AT = 1.7;
 
 /** How far it marches either side of the middle of the nest, how fast, and how long it stares from each end. */
-const MARCH = { reach: 17, speed: 26, stare: 0.5 };
+const MARCH = { reach: 4, speed: 26, stare: 0.5 };
+/** The corner you have been left, from the middle of the nest, and the lamp beside it. */
+const CORNER = -21;
+const LAMP = -39;
+/** Where the lodger sits, how far he backs up to shove you, and where he budges up to at the end. */
+const [SITS, SHOVES, BUDGED] = [24, 11, 35];
+/** When your mattress comes down, in seconds after you do. */
+const MATTRESS_AT = 1;
+/**
+ * What goes over the side with you: when it turns up, in seconds from the button, how far to one side, where on the
+ * screen from you, and how fast it goes past. Light things are left behind and heavy ones overtake.
+ */
+const LOST: readonly (readonly [SpriteId, number, number, number, number])[] = [
+  ['The sky/Leaf/Blown', 0.9, 46, 70, -95], ['The sky/Kite/Flying', 1.1, -62, 90, -70], ['The sky/Leaf/Blown', 1.5, -34, 120, -110],
+  ['The town/Washing/Sheet', 2.3, 58, 110, -120], ['The town/Washing/Shirt', 2.6, -48, 120, -105], ['The town/Washing/Sheet', 3, -70, 130, -130],
+  ['The tree/Hanging nest/Swinging', 2.9, 40, -150, 130], ['The woods/Log/Fallen', 3.6, -56, -150, 170], ['The woods/Chest of drawers/Emptied', 4, 62, -150, 150],
+];
 /** Before the dive: a look at whoever pressed the button, then a run-up that goes nowhere. */
 const STARE = 0.35;
 const WINDUP = 0.75;
@@ -153,7 +168,6 @@ export class Game {
   private view = { w: 384, h: 240 };
   private layers!: { backdrop: Surface; midground: Surface; world: Surface; front: Surface; foreground: Surface; hud: Surface };
   private playerArt = new Surface(PLAYER_BOX, PLAYER_BOX);
-  private storkArt = new Surface(STORK_W, STORK_H);
 
   private camY: Spring = { pos: 0, vel: 0 };
   private camX: Spring = { pos: 0, vel: 0 };
@@ -177,9 +191,9 @@ export class Game {
   private unkept = 0;
   private live = new Set<number>();
   private wasAloft = false;
-  /** The stork, on its way to see the player in. */
-  private stork = { x: 0, y: 0, on: false, flap: 0 };
-  /** The last scene. Step 1 is the stork's speech, and everything after that is joy. */
+  /** Whoever is in your nest: how far he sits from the middle of it, and how long since he shoved you. */
+  private lodger = { x: SITS, since: 9 };
+  /** The last scene. Step 1 is the lodger's speech, and everything after that is joy. */
   private homecoming = { step: 0, t: 0 };
   /** When the tune at home began, so the dance can keep time with it. */
   private tuneAt = 0;
@@ -270,7 +284,7 @@ export class Game {
     this.enter('title');
     this.pal = style.short ? 0 : 2;
     this.ring = null;
-    this.stork.on = false;
+    this.lodger = { x: SITS, since: 9 };
     this.homecoming = { step: 0, t: 0 };
     this.finale = null;
     this.sim.respawn(0);
@@ -307,7 +321,7 @@ export class Game {
     const t = this.modeT + across / 2;
     const way = Math.floor(t / lap) % 2 ? -1 : 1;
     const along = Math.min((t % lap) / across, 1);
-    p.x = this.nestX + way * reach * (along * 2 - 1);
+    p.x = this.nestX + CORNER + way * reach * (along * 2 - 1);
     p.face = way;
     this.actor.act = { pose: along < 1 ? marching(t) : 'The bird/Idle/Idle 1', face: way };
   }
@@ -317,11 +331,16 @@ export class Game {
     const target = this.level.sections[this.save.section]!;
     const { act } = this.actor;
     if (this.modeT < WINDUP) {
-      if (this.modeT >= STARE) this.actor.act = { pose: 'The bird/Landing/Crouched', face: -1 };
+      if (this.modeT >= STARE) {
+        this.actor.act = { pose: 'The bird/Landing/Crouched', face: -1 };
+        // You were about to jump. He gets there first.
+        this.lodger.x = lerp(SITS, SHOVES, (this.modeT - STARE) / (WINDUP - STARE));
+      }
       return;
     }
     if (p.ground >= 0) {
       p.ground = -1;
+      this.lodger.since = 0;
       // From the ground it has to get over the owl as well.
       p.vx = style.short ? -117 : -84;
       p.vy = style.short ? -300 : -250;
@@ -360,6 +379,11 @@ export class Game {
   }
 
   private wake(): void {
+    if (!style.short && this.sim.section === 0 && this.modeT >= MATTRESS_AT && this.modeT - DT < MATTRESS_AT) {
+      this.out.play('splat', 0.6);
+      this.kickCamera(0.5);
+      this.moult(34, this.level.sections[0]!.floor - 8, 9);
+    }
     if (this.modeT < STUCK) this.actor.act!.pose = stuck(this.modeT);
     else if (this.actor.act) {
       this.actor.act = null;
@@ -445,6 +469,11 @@ export class Game {
     this.play();
   }
 
+  /** What flies when there is something to be pleased about. In 8-bit it is feathers, because yellow is for lamps. */
+  private confetti(other: boolean): { kind: 'feather' | 'square'; colour: number } {
+    return style.bits === 8 ? { kind: 'feather', colour: other ? STONE[2] : WHITE } : { kind: 'square', colour: other ? YOLK : WHITE };
+  }
+
   private reachGoal(section: number): void {
     const e = this.sim.egg;
     this.sim.limp = true;
@@ -452,7 +481,7 @@ export class Game {
     this.enter('cheer');
     for (let i = 0; i < 26; i++) {
       const a = (i / 26) * TAU;
-      this.dust.add({ x: e.x, y: e.y - 8, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95 - 30, gravity: 130, drag: 1.4, life: 0.9 + Math.random() * 0.4, size: 3, colour: i % 2 ? YOLK : WHITE, front: true });
+      this.dust.add({ x: e.x, y: e.y - 8, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95 - 30, gravity: 130, drag: 1.4, life: 0.9 + Math.random() * 0.4, size: 3, ...this.confetti(i % 2 === 1), front: true });
     }
     if (style.short) return this.out.save({ ...emptySave(), met: true });
     if (section === 0) this.bloom(e.x, e.y - 8, 1);
@@ -469,40 +498,32 @@ export class Game {
     const e = this.sim.egg;
     this.puppet = { ...e, ground: 0 };
     this.out.tune(0);
-    this.stork = { ...this.storkFrom, on: true, flap: 0 };
+    this.noticedFor = 0;
     // The climb is over as far as the next visit is concerned. `this.save` keeps the numbers for the card.
     this.save.best = quicker(this.save.time, quicker(this.save.best, this.out.load().best));
     this.out.save({ ...emptySave(), best: this.save.best, met: true });
   }
 
-  /** Where the stork comes in from at the end. */
-  private get storkFrom(): { x: number; y: number } {
-    return { x: this.nestX + 310, y: this.nestY - 150 };
-  }
+  /** Seconds since somebody noticed you were back. */
+  private noticedFor = 0;
 
   private ending(): void {
     const p = this.puppet!;
-    const st = this.stork;
-    const seat = this.nestX - 8;
+    const seat = this.nestX + CORNER;
     p.x = approach(p.x, seat, 40 * DT);
     p.vx = Math.abs(p.x - seat) > 1 ? 40 * Math.sign(seat - p.x) : 0;
     p.y = this.nestY;
     p.face = p.vx < 0 ? -1 : 1;
     const u = clamp((this.modeT - 0.5) / 1.8, 0, 1);
-    if (u < 1) {
-      const from = this.storkFrom;
-      st.x = lerp(from.x, this.nestX + 36, easeOut(u));
-      st.y = lerp(from.y, this.nestY - 30, smoothstep(u));
-      return;
-    }
-    if (st.on) {
-      st.on = false;
+    this.lodger.x = lerp(SITS, BUDGED, smoothstep(u));
+    if (u < 1) return;
+    if (this.homecoming.step === 0) {
       this.homecoming.step = 1;
       this.out.play('land', 0.5);
       this.out.tune(4);
       this.tuneAt = this.t + 0.35;
-      const who: Speaker = { x: this.nestX + 26, y: this.nestY - 12, voice: VOICES.stork };
-      const lines = script.lines('The stork/Welcome home');
+      const who: Speaker = { x: this.nestX + this.lodger.x + 27, y: this.nestY - 21, voice: VOICES.lodger };
+      const lines = script.lines('The lodger/Welcome home');
       const at = this.modeT;
       this.speak(who, lines.map((text) => ({ text })), () => {
         this.talk = null;
@@ -528,7 +549,7 @@ export class Game {
       for (let i = 0; i < 40; i++) {
         const a = Math.random() * TAU;
         const v = 40 + Math.random() * 130;
-        this.dust.add({ x: p.x, y: p.y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, gravity: 60, drag: 1.2, life: 1.4 + Math.random(), kind: i % 3 ? 'feather' : 'square', size: 3, colour: i % 4 ? WHITE : YOLK, front: true });
+        this.dust.add({ x: p.x, y: p.y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, gravity: 60, drag: 1.2, life: 1.4 + Math.random(), size: 3, ...(style.bits === 8 ? this.confetti(i % 4 === 0) : { kind: i % 3 ? 'feather' as const : 'square' as const, colour: i % 4 ? WHITE : YOLK }), front: true });
       }
     }
     if (joy >= 0) {
@@ -537,6 +558,11 @@ export class Game {
       const d = danceStep((this.t - this.tuneAt) / BEAT, this.calm);
       this.actor.act = u < 1 ? { pose: Math.floor(joy / DRAWING) % 2 ? DANCE.idle : DANCE.cheer, face: 1, x: d.x * u, up: Math.abs(Math.sin(joy * 6)) * (this.calm ? 2 : 6) }
         : { pose: DANCE[d.pose], face: d.flip ? -1 : 1, x: d.x, up: d.hop };
+    }
+    if (this.finale) {
+      // Somebody has noticed. Stand still and be fed.
+      this.noticedFor += DT;
+      this.actor.act = { pose: 'The bird/Idle/Idle 1', face: 1 };
     }
     if (passed(CHEER_AT + 0.55)) this.out.play('home');
     if (h.step === 3 && joy > 1.25) {
@@ -622,11 +648,9 @@ export class Game {
     // In case the tab dies without saying so.
     if (this.unkept >= 1) this.keep();
 
-    if (this.stork.on) {
-      const f = this.stork.flap;
-      this.stork.flap += DT * 10;
-      if (Math.floor(f / TAU + 0.25) !== Math.floor(this.stork.flap / TAU + 0.25)) this.out.play('flap');
-    }
+    this.lodger.since += DT;
+    // With the nest to himself, he settles back over the rim.
+    if (this.mode === 'plunge' && this.lodger.since > 0.4 && this.lodger.since < 1) this.lodger.x = approach(this.lodger.x, SITS, 65 * DT);
     if (this.ring) {
       this.ring.t += DT;
       if (this.ring.t > 1.15) {
@@ -698,7 +722,7 @@ export class Game {
         this.kickCamera(0.35);
         for (let i = 0; i < 9; i++) {
           const a = (i / 9) * TAU;
-          this.dust.add({ x: ev.x, y: ev.y, vx: Math.cos(a) * 85, vy: Math.sin(a) * 85, drag: 4, life: 0.35, size: 3, colour: i % 2 ? YOLK : WHITE_1, front: true });
+          this.dust.add({ x: ev.x, y: ev.y, vx: Math.cos(a) * 85, vy: Math.sin(a) * 85, drag: 4, life: 0.35, size: 3, colour: i % 2 ? (style.bits === 8 ? STONE[2] : YOLK) : WHITE_1, front: true });
         }
         break;
       case 'open': case 'shut':
@@ -749,8 +773,10 @@ export class Game {
     const zone = this.zone(top + h / 2);
     if (this.mode === 'plunge') return;
     if (zone === 0) {
-      if (Math.random() < 0.022) this.dust.add({ x: left + Math.random() * w, y: top + Math.random() * h, vx: Math.random() * 16 - 8, vy: Math.random() * 12 - 9, life: 3.5, size: 2.4, colour: YOLK });
-      if (Math.random() < 0.01) this.dust.add({ x: left + Math.random() * w, y: top - 4, vx: 6, vy: 26, life: 9, kind: 'leaf', colour: DIM });
+      if (style.bits === 8) {
+        if (Math.random() < 0.008) this.dust.add({ x: left + Math.random() * w, y: top - 4, vx: 6, vy: 22, life: 9, kind: 'feather', colour: WHITE });
+      } else if (Math.random() < 0.022) this.dust.add({ x: left + Math.random() * w, y: top + Math.random() * h, vx: Math.random() * 16 - 8, vy: Math.random() * 12 - 9, life: 3.5, size: 2.4, colour: YOLK });
+      if (style.bits !== 8 && Math.random() < 0.01) this.dust.add({ x: left + Math.random() * w, y: top - 4, vx: 6, vy: 26, life: 9, kind: 'leaf', colour: DIM });
     }
     const gust = windAt(this.level.winds, this.egg.y, this.t0());
     if (this.mode !== 'title') this.out.wind(Math.min(1, Math.abs(gust) / 46) * 0.6);
@@ -761,7 +787,7 @@ export class Game {
       const y = top + Math.random() * h;
       if (Math.random() < 0.34 * blowing && y > windy.y0 && y < windy.y1) {
         const dir = Math.sign(windy.force);
-        this.dust.add({ x: dir > 0 ? left - 4 : left + w + 4, y, vx: dir * (260 + Math.random() * 120), vy: Math.random() * 10 - 5, life: 1.5, size: 1.7, kind: 'streak', colour: Math.random() < 0.7 ? WHITE : WHITE_1, front: true });
+        this.dust.add({ x: dir > 0 ? left - 4 : left + w + 4, y, vx: dir * (260 + Math.random() * 120), vy: Math.random() * 10 - 5, life: 1.5, size: 1.7, kind: 'streak', colour: STONE[2], front: true });
       }
     } else if (zone === 2 && Math.random() < 0.006) {
       this.dust.add({ x: left + Math.random() * w, y: top - 4, vx: 8, vy: 18, life: 9, kind: 'feather', colour: WHITE });
@@ -877,6 +903,8 @@ export class Game {
     // Drawn a good deal smaller in 8-bit.
     const [wide, tall] = style.bits === 8 ? [16, 18] : [24, 28];
     add(e.x - wide / 2, e.y - tall, wide, e.y, 8);
+    // At home there is the lodger, with somebody on his head.
+    if (this.homecoming.step > 0) add(this.nestX + this.lodger.x - 32, this.nestY - 44, 64, this.nestY + 10, 8);
     return out;
   }
 
@@ -951,7 +979,11 @@ export class Game {
     this.drawFlags(world);
     this.cast.draw(world, this.t, iy, iy + h, this.talk?.who ?? null, this.talk?.talking ?? false);
     drawDust(world, this.dust, false);
-    if ((this.mode === 'ending' || this.mode === 'talk') && this.homecoming.step > 0) this.drawHome(world);
+    if (!style.short) {
+      this.drawMattress(world);
+      if (this.mode === 'plunge') this.drawLost(world);
+      this.drawHome(world);
+    }
 
     // Every layer is on the one grid of pixels, and so is the player.
     const e = this.egg;
@@ -968,7 +1000,6 @@ export class Game {
     const fixed = e.ground >= 0 && !this.puppet;
     const on = (at: number, cam: number, whole: number): number => (fixed ? Math.round(at) - whole : Math.round(at - cam));
     layers.push({ s: this.playerArt, x: on(ex, cx, ix) + Math.round(o.x), y: on(ey, cy, iy) + Math.round(o.y) });
-    if (this.stork.on) layers.push(this.drawStorkLayer(cx, cy));
 
     const front = L.front;
     front.window(sc.front, ix + MARGIN, iy - sc.top, CLEAR);
@@ -1012,31 +1043,58 @@ export class Game {
     return { row: (y) => coloursAt(falling ? this.zone(cy + y) : this.pal, y, tall), ring };
   }
 
-  private drawStorkLayer(cx: number, cy: number): Layer {
-    const st = this.stork;
-    this.storkArt.clear();
-    this.storkArt.blit(drawStork(st.flap), 0, 0, { flip: true });
-    return { s: this.storkArt, x: Math.round(st.x - (STORK_W - STORK_X) - cx), y: Math.round(st.y - STORK_Y - cy) };
-  }
-
   private drawFlags(s: Surface): void {
     this.level.sections.slice(1).forEach((sec, i) => {
-      const x = i === 0 ? 86 : 118;
+      const x = i === 0 ? 86 : 104;
       const y = sec.floor;
       const up = easeOut(this.flag[i]!);
       stand(s, 'The town/Flag/Pole', x + 1, y);
-      const fy = y - 12 - up * 27;
-      // Tied to the pole on one side, so it ripples more the further out it is.
-      const cloth = art('The town/Flag/Cloth');
-      bend(s, 'The town/Flag/Cloth', x + 2 + cloth.w / 2, fy + 12, (u) => ({ x: 0, y: Math.sin(this.t * 6 - u * 7.6) * 1.3 * u * up }));
+      const board = up > 0.5 ? 'The town/Flag/Sold' : 'The town/Flag/Cloth';
+      stand(s, board, x - 1 - art(board).w / 2, y - 20);
     });
   }
 
-  /** The stork, seeing the player in. */
+  /** Your mattress, which left later than you did. */
+  private drawMattress(s: Surface): void {
+    if (this.mode === 'plunge') return;
+    const late = this.mode === 'wake' && this.sim.section === 0 ? Math.max(0, MATTRESS_AT - this.modeT) : 0;
+    stand(s, 'The woods/Mattress/Yours', 23, this.level.sections[0]!.floor + 1 - late * 900);
+  }
+
+  /** Everything else you own, on its way down with you. */
+  private drawLost(s: Surface): void {
+    const p = this.puppet!;
+    for (const [id, at, aside, from, speed] of LOST) {
+      const t = this.modeT - at;
+      if (t > 0 && Math.abs(from + speed * t) < 300) wheel(s, id, p.x + aside, p.y + from + speed * t, speed > 0 ? Math.floor(t * 2) : 0);
+    }
+  }
+
+  /** Your nest, as you left it: the lamp, the furniture, the lodger, and one of your parents bringing him his dinner. */
   private drawHome(s: Surface): void {
-    if (this.stork.on) return;
-    const pose = this.talk?.talking ? (flicker(this.t) ? 'Talking' : 'Idle 1') : idle(this.t);
-    stand(s, `Birds/Stork/${pose}`, this.nestX + 26, this.nestY + 2, { flip: true });
+    const { nestX: x, nestY: y } = this;
+    const { mode, lodger } = this;
+    const before = mode === 'title' || (mode === 'plunge' && this.modeT < WINDUP);
+    if (mode === 'title') {
+      const top = Math.round(this.camY.pos) + this.logoY() + art('Interface/Title/Logo').h - 1;
+      column(s, 'The town/Strut/Wooden', x + 2, top, y);
+    }
+    if (before || mode === 'plunge') {
+      // It goes over the back when he shoves you.
+      const t = before ? 0 : lodger.since;
+      wheel(s, 'The woods/Chest of drawers/Emptied', x + 4 - t * 200, y - 15 - t * 90 + t * t * 500, -Math.floor(t * 6));
+    }
+    const noticed = this.finale !== null;
+    stand(s, 'The sky/Lamp/Standing', x + LAMP, y + 3, noticed ? { solid: BLUE } : {});
+    const speaking = this.homecoming.step === 1 && this.talk !== null;
+    const open = !speaking && !noticed && idle(this.t) === 'Idle 2';
+    const pose = lodger.since < 0.6 ? 'Heaving' : speaking ? (this.talk!.talking && flicker(this.t) ? 'Talking' : 'Idle 1') : noticed ? 'Idle 1' : idle(this.t);
+    stand(s, `Birds/Lodger/${pose}`, x + lodger.x, y + 10);
+    // Up on his head, until the card comes up. Then down to you.
+    const u = noticed ? clamp(this.noticedFor / 0.5, 0, 1) : 0;
+    const at = { x: lerp(x + lodger.x + 9, x - 4, u), y: lerp(y - 28, y, u) - Math.sin(u * Math.PI) * 14 };
+    const feeding = noticed ? u === 1 && flicker(this.t / 4) : open;
+    stand(s, `Birds/Parent/${feeding ? 'Feeding' : idle(this.t, noticed ? 0 : 2)}`, at.x, at.y, { flip: noticed });
   }
 
   private drawHud(s: Surface, cx: number, cy: number): void {
@@ -1054,11 +1112,10 @@ export class Game {
     }
     if (this.talk) {
       const who = this.talk.who;
-      const tip = who.voice === VOICES.stork ? { x: who.x - 12, y: who.y - 30 } : Cast.beakOf(who);
+      const tip = who.voice === VOICES.lodger ? { x: who.x, y: who.y } : Cast.beakOf(who);
       const text = this.saying;
-      // There is nothing to climb at home.
       if (text && this.page?.text !== text) this.page = { text, spot: this.findRoom(text, tip, BUBBLE.talk) };
-      const at = this.homecoming.step > 0 ? null : this.page?.spot;
+      const at = this.page?.spot;
       this.talk.draw(s, tip.x - cx, tip.y - cy, w, h, this.t, at && { ...at, x: at.x - cx, y: at.y - cy });
       if (this.prompt) drawPrompt(s, w, h, this.prompt, this.thumbs !== null);
     }
@@ -1085,7 +1142,7 @@ export class Game {
   private drawTitle(s: Surface): void {
     const { w, h } = this.view;
     const logo = art('Interface/Title/Logo');
-    const bob = Math.round(Math.sin(this.t * 1.6) * 1.5);
+    const bob = style.short && style.bits !== 8 ? Math.round(Math.sin(this.t * 1.6) * 1.5) : 0;
     s.blit(logo, w / 2 - logo.w / 2, this.logoY() + bob);
     drawStart(s, w, h, this.pressing, this.underway ? this.save.section : null, this.save.best, this.t);
     this.drawToast(s);

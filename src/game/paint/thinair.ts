@@ -1,9 +1,9 @@
 import { mod, Rng, smoothstep } from '../../engine/math.ts';
 import { CLEAR, Surface } from '../../engine/surface.ts';
-import { art, ledge, row, slab, stand } from '../art/art.ts';
+import { art, ledge, row, stand } from '../art/art.ts';
 import type { Level, Plat, Section } from '../level/types.ts';
 import { paintStorm } from './hazards.ts';
-import { COVER } from './kit.ts';
+import { COVER, looksOf } from './kit.ts';
 import { paintTreePieces, paintTrunk } from './tree.ts';
 
 /** Sun, streaks and soft clouds, for the slow layers. */
@@ -25,10 +25,14 @@ export function paintFarSky(far: Surface, near: Surface, f1: number, n1: number,
   }
 }
 
+/** Where the nearest of the other nests are, and how far up. */
+const FAR_NESTS = [[226, 300], [30, 480], [92, 850], [290, 1130], [286, 1620]] as const;
+
 /** The same on the climb's own layer, and fewer of them, so that there is never any doubt about which clouds to stand on. */
 export function paintSkyBehind(s: Surface, sec: Section): void {
   const rng = new Rng(90);
-  stand(s, 'The sky/Sun/Rising', 262, sec.top - 20);
+  // Other people's nests, a long way off.
+  for (const [x, up] of FAR_NESTS) stand(s, 'The sky/Far nest/Lit', x, sec.floor - up);
   let left = true;
   for (let y = sec.floor - 130; y > sec.top - 260; y -= rng.int(88, 120)) {
     const x = left ? rng.int(40, 84) : rng.int(236, 280);
@@ -60,8 +64,8 @@ export function paintCloudBanks(s: Surface, sec: Section, margin: number, field:
 /** The top of the weather: floor of the last section, ceiling of the town. */
 export function paintCloudDeck(s: Surface, front: Surface, sec: Section, margin: number, field: number): void {
   const y = sec.floor;
-  // The rooster found somewhere to stand. Whoever snapped it off is not known.
-  slab(s, 'The tree/Limb/Bark', field / 2 - 13, y - 25, 26, 40);
+  // The highest chimney in town, with the weathercock on it.
+  stand(s, 'The town/Chimney/Tallest', field / 2, y + 15);
   const id = 'The sky/Cloud floor/Repeats sideways';
   const a = art(id);
   // Whoever is standing here sinks in up to the waist.
@@ -74,7 +78,7 @@ export function paintCloudDeck(s: Surface, front: Surface, sec: Section, margin:
 
 /** All of it is in front of the egg, which comes up through it and then stands in it. */
 export function paintCloud(front: Surface, p: Plat): void {
-  ledge(front, 'The sky/Cloud/For standing on', p.x, p.y - COVER, p.w);
+  ledge(front, 'The sky/Cloud/For standing on', p.x, p.y - COVER, p.w, looksOf(p, 17).chance(0.5));
 }
 
 export function paintNest(s: Surface, front: Surface, p: Plat): void {

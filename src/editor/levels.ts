@@ -123,7 +123,7 @@ function show(): void {
   pointed = at;
   board?.close();
   climb = next;
-  document.title = `${NAMES[climb]} \u2013 Over Easy levels`;
+  document.title = `${NAMES[climb]} \u2013 Flying Freehold levels`;
 
   const undo = button('Undo', () => board!.undo());
   const redo = button('Redo', () => board!.redo());

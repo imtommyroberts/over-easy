@@ -30,9 +30,6 @@ const STEP = 0.1;
 /** Birds all keep the same beat, and do these in a quarter of the time. */
 const QUICK = /\b(flying|running|wings|falling|stuck)\b/i;
 
-/** Big wings take their time. */
-const STATELY: readonly (readonly [RegExp, number])[] = [[/^Birds\/Stork\/Flying/, BEAT]];
-
 /** Things that are not characters but do change, with the seconds each pose or set of frames is held. One line alone is what to show instead of the first pose. */
 const SCENES: Record<string, readonly (readonly [string, number])[]> = {
   'The town/Cuckoo door': [['Shut', 1.2], ['Open', 0.8]],
@@ -127,7 +124,7 @@ function sets(ids: readonly string[]): Map<string, string[]> {
 /** Hold one drawing, or go round a set of frames, for about that long. */
 function hold(ids: readonly string[], secs: number): Still[] {
   if (ids.length === 1) return [{ art: pic(ids[0]!), secs }];
-  const each = STATELY.find(([name]) => name.test(ids[0]!))?.[1] ?? (!acts(thingOf(ids[0]!)) ? STEP : QUICK.test(ids[0]!) ? BEAT / 2 : BEAT * 2);
+  const each = (!acts(thingOf(ids[0]!)) ? STEP : QUICK.test(ids[0]!) ? BEAT / 2 : BEAT * 2);
   const rounds = Math.max(1, Math.round(secs / (each * ids.length)));
   return Array.from({ length: rounds }, () => ids.map((id) => ({ art: pic(id), secs: each }))).flat();
 }

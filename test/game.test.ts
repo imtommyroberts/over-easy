@@ -361,8 +361,8 @@ test('the whole game can be finished by something with no idea what a bird is', 
   assert.equal(r.times.length, 3);
   assert.ok(Math.abs(r.times.reduce((a, b) => a + b) - r.game.save.time) < 0.1, 'the climbs add up to the total');
   // Compared with the list of texts, because the owner rewrites them in the text editor.
-  for (const id of ['The mayor/Welcome', 'The rooster/Before crowing', 'The stork/Welcome home'] as const) assert.ok(r.heard.includes(lines(id)[0]!), `heard ${id}`);
-  assert.equal(r.heard.at(-1), lines('The stork/Welcome home').at(-1));
+  for (const id of ['The mayor/Welcome', 'The rooster/Before crowing', 'The lodger/Welcome home'] as const) assert.ok(r.heard.includes(lines(id)[0]!), `heard ${id}`);
+  assert.equal(r.heard.at(-1), lines('The lodger/Welcome home').at(-1));
 });
 
 test('the corner buttons are where they are drawn, and pause is only there mid-climb', () => {

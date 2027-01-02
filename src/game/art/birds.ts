@@ -1,5 +1,4 @@
-import { mod, TAU } from '../../engine/math.ts';
-import { Surface } from '../../engine/surface.ts';
+import type { Surface } from '../../engine/surface.ts';
 import { stand } from './art.ts';
 import type { IdlePose } from './motion.ts';
 
@@ -20,18 +19,4 @@ export function drawSparrow(s: Surface, x: number, y: number, face = 1, hat: Hat
   stand(s, `Birds/Sparrow/${pose}`, x, y, { flip: face < 0 });
   const [dx, dy] = CROWN[pose];
   if (hat) stand(s, HATS[hat], x + dx * (face < 0 ? -1 : 1), y - dy, { flip: face < 0 });
-}
-
-// ---------------------------------------------------------------- big flyers
-
-export const STORK_X = 20;
-export const STORK_Y = 26;
-export const STORK_W = 56;
-export const STORK_H = 52;
-
-/** The stork, flying right: the same bird, and the same size, as when it stands. Its wings go round once as `flap` does. */
-export function drawStork(flap: number): Surface {
-  const s = new Surface(STORK_W, STORK_H).at(STORK_X, STORK_Y);
-  stand(s, `Birds/Stork/Flying ${mod(flap, TAU) < Math.PI ? 1 : 2}`, 3, 8);
-  return s;
 }

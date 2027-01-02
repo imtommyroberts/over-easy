@@ -6,17 +6,21 @@ import type { Plat } from '../level/types.ts';
 import type { Sim } from '../sim.ts';
 import { CRUMBLE } from '../tuning.ts';
 import { drawFeather, drawSapling, drawShutter } from './hazards.ts';
+import { style } from '../art/style.ts';
 import { COVER, looksOf } from './kit.ts';
 
 /** Everything that moves, sags, squashes or falls apart, drawn fresh each frame in world space. */
 export class Props {
   private sim: Sim;
+  /** The washing lines, from the lowest up. */
+  private lines: readonly Plat[];
   private cache = new Map<number, { art: Surface; ox: number; oy: number }>();
   /** When each springy thing was last landed on. */
   readonly struck = new Map<number, number>();
 
   constructor(sim: Sim) {
     this.sim = sim;
+    this.lines = sim.level.plats.filter((p) => p.look === 'washing').sort((a, b) => b.y - a.y);
   }
 
   private made(p: Plat, w: number, h: number, ox: number, oy: number, paint: (s: Surface) => void): { art: Surface; ox: number; oy: number } {
@@ -52,7 +56,7 @@ export class Props {
       case 'wire': return this.wire(s, p);
       case 'nest': if (p.path) hangingNest(s, p, x, y); return;
       case 'bucket': return bucket(s, p, x, y);
-      case 'kite': return kite(s, p, x, y, t);
+      case 'kite': return ledge(s, 'The sky/Kite/Flying', x, y, p.w);
       case 'basket': return ledge(s, 'The town/Bucket/On its rope', x, y, p.w);
       case 'balloon': return awning(s, x, y, p.w, this.give(p, t));
       case 'leaf': {
@@ -78,11 +82,13 @@ export class Props {
   private washing(s: Surface, p: Plat, t: number): void {
     const rng = looksOf(p, 53);
     const span = p.w - 26;
-    for (let i = 14; i < p.w - 12; i += rng.int(15, 24)) {
+    // Somebody has been through your pillow and sorted it: one feather to a line, with half of the line to itself.
+    const plume = PLUMES[this.lines.indexOf(p)];
+    for (let i = 14; i < p.w - 12; i += plume ? span / 2 : rng.int(15, 24)) {
       const x = p.x + 14 + mod(i - 14 + p.run * this.sim.t, span);
       const y = Math.round(this.sim.topAt(p, x)) + 2;
       const swing = Math.sin(t * 1.7 + i * 0.4) * 1.2;
-      garment(s, rng.int(0, 1), x, y, swing);
+      garment(s, plume && i === 14 ? plume : GARMENTS[rng.int(0, 1)]!, x, y, swing);
     }
     this.strung(s, p);
     if (p.run) this.pulleys(s, p);
@@ -129,10 +135,11 @@ function awning(s: Surface, x: number, y: number, w: number, give: number): void
   }
 }
 
+/** One to each line, starting with the lowest. */
+const PLUMES: readonly SpriteId[] = ['The town/Feather/Turkey', 'The town/Feather/Wild duck', 'The town/Feather/Pigeon', 'The town/Feather/Moor-cock', 'The town/Feather/Lapwing'];
 const GARMENTS: readonly SpriteId[] = ['The town/Washing/Shirt', 'The town/Washing/Sheet'];
 
-function garment(s: Surface, kind: number, x: number, y: number, swing: number): void {
-  const id = GARMENTS[kind]!;
+function garment(s: Surface, id: SpriteId, x: number, y: number, swing: number): void {
   bend(s, id, x, y + art(id).h, (_u, v) => ({ x: v > 0.5 ? swing : 0, y: 0 }));
 }
 
@@ -140,21 +147,12 @@ const ROPE = 'The tree/Rope/Hanging';
 
 function hangingNest(s: Surface, p: Plat, x: number, y: number): void {
   const home = p.x + p.w / 2;
-  for (const to of [x + 2, x + p.w - 3]) strand(s, ROPE, home, y - 72, to, y);
+  // In 8-bit it hangs by the one flex.
+  for (const to of style.bits === 8 ? [x + p.w / 2] : [x + 2, x + p.w - 3]) strand(s, ROPE, home, y - 72, to, y);
   ledge(s, 'The tree/Hanging nest/Swinging', x, y, p.w);
 }
 
 function bucket(s: Surface, p: Plat, x: number, y: number): void {
   if (p.path?.kind === 'lift') column(s, ROPE, x + p.w / 2 + 0.5, p.y - p.path.rise - 42, y - 11);
   ledge(s, 'The town/Bucket/On its rope', x, y, p.w);
-}
-
-function kite(s: Surface, p: Plat, x: number, y: number, t: number): void {
-  // The string wanders off to whoever is holding it.
-  const string = art(ROPE);
-  for (let i = 0; i < 90; i++) {
-    const c = string.data[i % string.h]!;
-    if (c !== CLEAR) s.set(Math.round(x + p.w / 2 + Math.sin(i * 0.03 + t * 0.9) * i * 0.12 - i * 0.12), y + 14 + i, c);
-  }
-  ledge(s, 'The sky/Kite/Flying', x, y, p.w);
 }

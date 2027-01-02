@@ -1,6 +1,6 @@
 import { Rng } from '../../engine/math.ts';
 import type { Surface } from '../../engine/surface.ts';
-import { art, column, fill, ledge, row, slab, stand, strand } from '../art/art.ts';
+import { art, column, fill, ledge, row, slab, stand, strand, unlit } from '../art/art.ts';
 import type { Level, Plat, Section } from '../level/types.ts';
 import { looksOf } from './kit.ts';
 import { paintStrut, paintTreePieces, paintTrunk, wallBy } from './tree.ts';
@@ -28,19 +28,24 @@ export function paintFarTown(far: Surface, near: Surface, f0: number, f1: number
 }
 
 /** The houses over the road, when they are on the same layer as the climb: where each is, and how much of the climb it reaches up. */
-const OVER_THE_ROAD = [[26, 0.7], [84, 0.36], [234, 0.5], [292, 0.84]] as const;
+const OVER_THE_ROAD = [[26, 0.7], [84, 0.82], [234, 0.78], [292, 0.84]] as const;
 
 export function paintTownBehind(s: Surface, sec: Section): void {
   const tall = sec.floor - sec.top;
-  const rng = new Rng(12);
-  for (let i = 0; i < 70; i++) stand(s, 'The town/Star/Twinkling', rng.int(4, 316) + 0.5, rng.int(sec.top + 20, sec.floor - Math.round(tall * 0.3)));
-  stand(s, 'The town/Moon/Full', 236, sec.top + Math.round(tall * 0.3));
   const wall = 'The town/Distant house/Wall';
+  const rng = new Rng(7);
   OVER_THE_ROAD.forEach(([x, up], i) => {
     // Whole storeys, so that the top one has its windows. Their floors are not level with each other.
-    const down = [0, 32, 64, 16][i]!;
+    const down = [0, 41, 70, 19][i]!;
     const eaves = sec.floor - Math.round((tall * up) / art(wall).h) * art(wall).h + down;
     fill(s, wall, x - art(wall).w / 2, eaves, art(wall).w, sec.floor - eaves, 0, -down);
+    // About half of them have nobody in, or the houses look printed.
+    const floor = art(wall).h / 2;
+    let lit = false;
+    for (let y = eaves; y < sec.floor; y += floor) {
+      lit = rng.chance(lit ? 0.35 : 0.65);
+      if (!lit) unlit(s, x - art(wall).w / 2, y, art(wall).w, Math.min(floor, sec.floor - y));
+    }
     stand(s, 'The town/Distant house/Roof', x, eaves, { flip: i % 2 === 1 });
   });
 }

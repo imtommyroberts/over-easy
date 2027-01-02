@@ -347,7 +347,6 @@ sock x=70 h=1968
 sock x=70 h=2118
 
 # Scenery in the other layers: the backdrop and mid ground behind, the foreground in front.
-decor x=210 h=363 art="The sky/Distant peak/Snowy" face=1 layer=backdrop
 decor x=376 h=165 art="The sky/Near cloud/Soft" face=-1 layer=foreground
 decor x=-56 h=462 art="The sky/Near cloud/Soft" face=1 layer=foreground
 decor x=376 h=770 art="The sky/Near cloud/Soft" face=-1 layer=foreground

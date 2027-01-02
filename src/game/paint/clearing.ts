@@ -1,6 +1,7 @@
 import { Rng } from '../../engine/math.ts';
 import type { Surface } from '../../engine/surface.ts';
 import { art, column, row, stand, taper } from '../art/art.ts';
+import { style } from '../art/style.ts';
 import type { Level } from '../level/types.ts';
 import { trunkAt } from './tree.ts';
 import { paintForestEdges } from './understory.ts';
@@ -65,7 +66,8 @@ export function paintForestBehind(s: Surface, y0: number, y1: number, ground: nu
       // The canopy must not cut through a clump of leaves. They start 20 and 70 down the picture, and are 11 deep.
       const cut = (at: number): boolean => half > 5 && [20, 70].some((c) => (y1 + at + c + 11 - y0) % tall < 57);
       while (great && cut(down)) down++;
-      column(s, id, x, y0, y1 + down, rng.chance(0.5));
+      // The wind is always from the left, and so are the limbs.
+      column(s, id, x, y0, y1 + down, rng.chance(0.5) && style.bits !== 8);
     }
   }
   const bushes = 'The woods/Bushes/Repeats sideways';
