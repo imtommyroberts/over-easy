@@ -1,6 +1,6 @@
-# Over Easy
+# Flying Freehold
 
-A climbing game about a small, defiant bird. You dived out of the nest. The nest is a very long way up, everybody
+A climbing game about a small, defiant bird. A cuckoo has moved into your nest and shoved you out of it. The nest is a very long way up, everybody
 who lives in between can fly, and you cannot.
 
 Three climbs, with a checkpoint after each: the woods, the town, the sky. Take as long as you like. You will
@@ -112,8 +112,8 @@ sign, and keeps the ones before. The last 40% or so of each climb needs all thre
 
 | | From the start | From about 27% | From about 53% | Ends with |
 |---|---|---|---|---|
-| The woods | branches that bend under you | brambles | jays dropping acorns | the canopy |
-| The town | washing lines that run | shutters that open and close | cuckoos behind little doors | the highest front door |
+| The woods | branches that bend under you | forks left tines up | jackdaws dropping mugs | the canopy |
+| The town | washing lines that run | shutters that open and close | landlords behind little red doors | the highest front door |
 | The sky | warm air to ride | storm clouds, and a wind that comes and goes | falling feathers | the nest |
 
 `level/things.ts` lists them, `level/builder.ts` builds them, `sim.ts` has their rules and `paint/hazards.ts` draws them.

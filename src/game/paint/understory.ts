@@ -1,7 +1,8 @@
 import { Rng } from '../../engine/math.ts';
 import type { Surface } from '../../engine/surface.ts';
-import { art, column, fill, ledge, row, slab } from '../art/art.ts';
+import { art, column, fill, ledge, row, slab, stand } from '../art/art.ts';
 import type { RepeatId } from '../art/art.ts';
+import { style } from '../art/style.ts';
 import type { Plat, Section } from '../level/types.ts';
 
 /** The neighbouring trees that wall the forest in. They can be kicked, so they have an outline. */
@@ -45,6 +46,7 @@ export function paintForestPieces(s: Surface, plats: readonly Plat[]): void {
   for (const p of plats) {
     if (p.look === 'nestbox') slab(s, 'The town/Crate/Wooden', p.x, p.y, p.w, 20);
     else if (p.look === 'log') ledge(s, 'The woods/Log/Fallen', p.x, p.y, p.w);
+    else if (p.look === 'stump' && style.bits === 8) stand(s, 'The woods/Chest of drawers/Emptied', p.x + p.w / 2, p.y + p.h);
     else if (p.look === 'stump') slab(s, 'The tree/Limb/Bark', p.x, p.y, p.w, p.h);
   }
 }

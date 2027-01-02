@@ -1,5 +1,5 @@
 import { mod } from '../../engine/math.ts';
-import { BLACK, RED, WHITE, WHITE_1, WINE } from '../../engine/palette.ts';
+import { BLACK, DIM, GLOW, MID, RED, WHITE, WHITE_1, WINE } from '../../engine/palette.ts';
 import { sprite } from '../../engine/sprite.ts';
 import { CLEAR, Surface } from '../../engine/surface.ts';
 import type { BlitOptions } from '../../engine/surface.ts';
@@ -51,7 +51,7 @@ export const LEDGES = {
   'The tree/Young branch/Bending': [39, 8],
   'The tree/Twig/Crumbling': [36, 6],
   'The tree/Bracket fungus/Growing': [17, 8],
-  'The tree/Hanging nest/Swinging': [21, 9],
+  'The tree/Hanging nest/Swinging': [21, 13],
   'The woods/Log/Fallen': [43, 14],
   'The town/Plank/For standing on': [28, 7],
   'The town/Balcony/For standing on': [40, 8],
@@ -64,7 +64,7 @@ export const LEDGES = {
   'The sky/Storm cloud/Calm': [32, 17],
   'The sky/Storm cloud/About to strike': [32, 17],
   'The sky/Thin cloud/Crumbling': [26, 12],
-  'The sky/Kite/Flying': [26, 15],
+  'The sky/Kite/Flying': [26, 19],
 } as const satisfies Partial<Record<SpriteId, readonly [number, number]>>;
 export type LedgeId = keyof typeof LEDGES;
 
@@ -209,7 +209,7 @@ export function column(s: Surface, id: RepeatId, x: number, y0: number, y1: numb
   }
 }
 
-/** The same for something that leans and thins out: `at` has the middle and the width of it at each height. Where it is narrower, the columns beside its edges are left out, so that what is in the middle stays whole. */
+/** The same for something that leans and thins out: `at` has the middle and the width of it at each height. Where it is narrower, its edges close in over the rest, and nothing between them moves. */
 export function taper(s: Surface, id: RepeatId, y0: number, y1: number, at: (y: number) => { x: number; w: number }): void {
   const a = art(id);
   const bottom = Math.round(y1);
@@ -217,9 +217,9 @@ export function taper(s: Surface, id: RepeatId, y0: number, y1: number, at: (y: 
     const { x, w } = at(y);
     const row = mod(y - bottom, a.h) * a.w;
     const left = Math.round(x - w / 2);
-    const edge = Math.round((7 * w) / a.w);
+    const aside = left - Math.round(x - a.w / 2);
     for (let i = 0; i < w; i++) {
-      const c = a.data[row + (i < edge ? i : i >= w - edge ? a.w - w + i : i + Math.floor((a.w - w) / 2))]!;
+      const c = a.data[row + (i === 0 ? 0 : i === w - 1 ? a.w - 1 : i + aside)]!;
       if (c !== CLEAR) s.set(left + i, y, c);
     }
   }
@@ -263,6 +263,15 @@ export function box(s: Surface, id: BoxId, x: number, y: number, w: number, h: n
   }
 }
 
+/** Put the lights out in part of a picture: the windows and the lamp go dark, and the light on the stones goes with them. For houses with nobody in. */
+export function unlit(s: Surface, x: number, y: number, w: number, h: number): void {
+  for (let j = Math.max(y, -s.oy); j < Math.min(y + h, s.h - s.oy); j++) for (let i = Math.max(x, -s.ox); i < Math.min(x + w, s.w - s.ox); i++) {
+    const c = s.get(i, j);
+    if (c === GLOW) s.set(i, j, BLACK);
+    else if (c === MID) s.set(i, j, DIM);
+  }
+}
+
 /** Only the first `w` columns and the last `h` rows: for bars that fill up. */
 export function part(s: Surface, id: SpriteId, x: number, y: number, w: number, h: number): void {
   const a = art(id);
@@ -279,8 +288,8 @@ export function quartered(a: Surface, quarters: number): Surface {
   if (!all) {
     all = [a];
     for (let n = 1; n < 4; n++) {
-      const b = new Surface(a.h, a.w);
       const was = all[n - 1]!;
+      const b = new Surface(was.h, was.w);
       for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) b.data[y * b.w + x] = was.data[(was.h - 1 - x) * was.w + y]!;
       all.push(b);
     }

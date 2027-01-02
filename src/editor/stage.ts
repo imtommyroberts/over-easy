@@ -48,7 +48,7 @@ const sparrow = (hat = 'none'): Actor => (s, x, ground) => {
 };
 const BEHIND: readonly (readonly [SpriteId, number, number])[][] = [
   [['The woods/Distant tree/Far', 120, 4], ['The woods/Distant tree/Near', 196, 8]],
-  [['The town/Moon/Full', 176, -40], ['The town/Distant house/Wall', 212, 14], ['The town/Distant house/Roof', 212, -58]],
+  [['The town/Distant house/Wall', 212, 14], ['The town/Distant house/Roof', 212, -58]],
   [['The sky/Distant cloud/Drifting', 178, -34]],
 ];
 /** What there is to stand on, and how far down it goes. */
@@ -114,7 +114,7 @@ const SHOTS: readonly Shot[] = [
   talk('The rooster/Before crowing', 1, standing('Birds/Rooster/Talking'), () => lines('The rooster/Before crowing')),
   talk('The rooster/After crowing', 2, standing('Birds/Rooster/Talking'), () => lines('The rooster/After crowing')),
   talk('The rooster/Welcome back', 2, standing('Birds/Rooster/Talking'), () => lines('The rooster/Welcome back'), BUBBLE.bark),
-  talk('The stork/Welcome home', 2, standing('Birds/Stork/Talking', 30), () => lines('The stork/Welcome home')),
+  talk('The lodger/Welcome home', 2, standing('Birds/Lodger/Talking', 31), () => lines('The lodger/Welcome home')),
   talk('Birds in passing/Sparrow in the balloon', 2, sparrow('cap'), () => [say('Birds in passing/Sparrow in the balloon')], BUBBLE.bark),
   ...[0, 1, 2].map((i): Shot => ({ climb: i, tall: 100, draw: (s) => {
     scenery(s, i, 84);

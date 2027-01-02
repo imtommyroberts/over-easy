@@ -53,7 +53,7 @@ export function paintScenery(level: Level): Scenery {
   const [s1, s2] = level.sections;
   if (!style.planes) {
     // What is far away is on the same layer as the climb, as the oldest machines had it.
-    if (style.short) paintMoon(world, FIELD - 62, s1!.top - 62);
+    if (style.short && style.bits !== 8) paintMoon(world, FIELD - 62, s1!.top - 62);
     paintForestBehind(world, s1!.top + 20, s1!.floor, s1!.floor - 40, null, trunkAt(level, s1!.floor - 400));
     if (!style.short) {
       paintTownBehind(world, s2!);

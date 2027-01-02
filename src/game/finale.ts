@@ -164,7 +164,7 @@ export class Finale {
       if (buttons.length > 1) this.click();
     }
     this.steered = way;
-    // Whoever was hurrying the stork along should not skip this by accident.
+    // Whoever was hurrying the lodger along should not skip this by accident.
     if (pad.pressed && this.age > 1.2) this.press(buttons[Math.min(this.pick, buttons.length - 1)]!.act);
   }
 

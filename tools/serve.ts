@@ -33,7 +33,7 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('Not found');
   }
-}).listen(port, () => console.log(`Over Easy is at http://localhost:${port} and its editors at http://localhost:${port}/editor/`));
+}).listen(port, () => console.log(`Flying Freehold is at http://localhost:${port} and its editors at http://localhost:${port}/editor/`));
 
 let timer: NodeJS.Timeout | undefined;
 for (const dir of ['src', 'leaderboard', 'editor', '8-bit', '16-bit', '32-bit', 'index.html']) {

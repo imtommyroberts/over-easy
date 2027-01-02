@@ -51,7 +51,7 @@ You can jump off walls, too. I don't know why.
   'The owl/Turning the page/Before the page is clicked': `Click to continue`,
   // For players who have done this before.
   'The owl/Meeting again': `
-Have you jumped out of your nest again? You do know there's a perfectly good bed in it.
+Have you jumped out of your nest again? I see you've brought your bed with you.
 `,
   // ---- The mayor
 
@@ -78,7 +78,7 @@ All that falling over has woken everybody up.
 That's supposed to be my job. I'm going to do it anyway, if you don't mind.
 `,
   'The rooster/After crowing': `
-Right, I feel much better. It's all clouds from here, and the leaves won't stop for you.
+Right, I feel much better. It's all clouds from here, and the post won't stop for you.
 `,
   // One of these, when you come back to the game at the start of the sky.
   'The rooster/Welcome back': `
@@ -87,10 +87,10 @@ Did you see my house from up there? I've just had the roof done.
 One of the sparrows says you trod on him.
 `,
 
-  // ---- The stork
+  // ---- The lodger
 
   // At the nest, once you are home.
-  'The stork/Welcome home': `
+  'The lodger/Welcome home': `
 Well done.
 I could have given you a lift, you know. You only had to ask.
 I'd stay in the nest for a bit now, if I were you.
@@ -178,7 +178,7 @@ Doreen
   'Adding your name/Refused/Nothing typed': `Please use letters or numbers.`,
   'Adding your name/Refused/Rude': `I'm not writing that down.`,
   // For a time nobody could have managed.
-  'Adding your name/Refused/Too good to be true': `The stork says that can't be right.`,
+  'Adding your name/Refused/Too good to be true': `The lodger says that can't be right.`,
 
   // ---- The leaderboard
 
@@ -195,11 +195,11 @@ Doreen
   // ---- Around the game
 
   // On the browser tab, and on the card people see when somebody sends them the link.
-  'Around the game/Browser tab': `Over Easy`,
-  'Around the game/Browser tab in 8-bit': `Over Easy in 8-bit`,
-  'Around the game/Browser tab in 16-bit': `Over Easy in 16-bit`,
-  'Around the game/Browser tab in 32-bit': `Over Easy, the first climb`,
+  'Around the game/Browser tab': `Flying Freehold`,
+  'Around the game/Browser tab in 8-bit': `Flying Freehold in 8-bit`,
+  'Around the game/Browser tab in 16-bit': `Flying Freehold in 16-bit`,
+  'Around the game/Browser tab in 32-bit': `Flying Freehold, the first climb`,
   // Never seen, but read out to players who cannot see the screen.
-  'Around the game/Read out/The game': `Over Easy, a climbing game. Use the arrow keys to run and space to jump.`,
+  'Around the game/Read out/The game': `Flying Freehold, a climbing game. Use the arrow keys to run and space to jump.`,
   'Around the game/Read out/The name box': `Your name for the leaderboard`,
 } as const;
