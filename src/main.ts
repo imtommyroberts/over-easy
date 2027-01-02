@@ -3,6 +3,7 @@ import { Input } from './engine/input.ts';
 import { TextField } from './engine/textfield.ts';
 import { MUSIC_LEVEL, Synth } from './engine/synth.ts';
 import { BOARD_URL, OnlineBoard } from './game/board.ts';
+import { style } from './game/art/style.ts';
 import { emptySave, Game } from './game/game.ts';
 import type { Outside, Save } from './game/game.ts';
 import { cornerButtonAt, THUMB_SPLIT } from './game/hud.ts';
@@ -12,7 +13,7 @@ import { chirp, Jukebox, MUTE_KEYS, playSound, savedMutes } from './game/sound.t
 import type { Muted } from './game/sound.ts';
 import { DT } from './game/tuning.ts';
 
-const KEY = 'over-easy';
+const KEY = style.short ? `over-easy-first-climb-${style.bits}` : 'over-easy';
 const PLAYER = 'over-easy-player';
 
 const remember = (key: string, value: string): void => {
@@ -33,7 +34,7 @@ const recall = (key: string): string | null => {
 /** Sound starts on the first key press or tap, which is the earliest a browser allows it. */
 class Speakers implements Outside {
   readonly muted = savedMutes(recall);
-  board = BOARD_URL ? new OnlineBoard(BOARD_URL, { read: () => recall(PLAYER), write: (v) => remember(PLAYER, v) }) : null;
+  board = BOARD_URL && !style.short ? new OnlineBoard(BOARD_URL, { read: () => recall(PLAYER), write: (v) => remember(PLAYER, v) }) : null;
   private synth: Synth | null = null;
   private box: Jukebox | null = null;
   private air: GainNode | null = null;
@@ -50,6 +51,7 @@ class Speakers implements Outside {
       const ctx = new AudioContext();
       void ctx.resume();
       this.synth = new Synth(ctx);
+      if (style.bits !== 32) this.synth.chip = style.bits;
       this.box = new Jukebox(this.synth);
       this.box.tune(this.wanted);
       this.air = this.synth.breeze();
@@ -113,9 +115,11 @@ class Speakers implements Outside {
 
 const canvas = document.querySelector('canvas')!;
 const display = new Display(canvas);
+display.fixed = style.view;
 const speakers = new Speakers();
 const game = new Game(speakers);
-const input = new Input(canvas);
+// Thumbs may be beside the picture when it does not fill the screen.
+const input = new Input(style.view ? document.body : canvas, undefined, canvas);
 if (window.matchMedia('(pointer: coarse)').matches) input.device = 'touch';
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -187,7 +191,7 @@ input.onTap = (x, y) => {
   return false;
 };
 canvas.addEventListener('pointermove', (e) => {
-  canvas.style.cursor = buttonAt(e.clientX / window.innerWidth, e.clientY / window.innerHeight) ? 'pointer' : '';
+  canvas.style.cursor = buttonAt(e.offsetX / canvas.clientWidth, e.offsetY / canvas.clientHeight) ? 'pointer' : '';
 });
 // The clock should not run while nobody is looking.
 window.addEventListener('blur', () => pause(true));

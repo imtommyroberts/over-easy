@@ -1,6 +1,7 @@
 import * as slot from '../engine/palette.ts';
 import { palette, skies } from '../engine/palette.ts';
 import type { Palette } from '../engine/palette.ts';
+import { style } from './art/style.ts';
 
 const ramp = (slots: readonly number[], colours: string): Record<number, string> => Object.fromEntries(colours.split(' ').map((c, i) => [slots[i]!, c]));
 
@@ -41,4 +42,4 @@ const SKIES = [
 
 /** The colours of one climb on one row of the screen. */
 export const coloursAt = (climb: number, y: number, tall: number): Palette =>
-  SKIES[climb]![Math.max(0, Math.min(BANDS - 1, Math.floor((y / tall) * BANDS)))]!;
+  style.colours?.(y, tall) ?? SKIES[climb]![Math.max(0, Math.min(BANDS - 1, Math.floor((y / tall) * BANDS)))]!;

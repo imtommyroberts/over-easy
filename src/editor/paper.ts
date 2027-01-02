@@ -3,6 +3,7 @@ import { DIM, FAR, GLOW, MID, SKY, WHITE } from '../engine/palette.ts';
 import type { Palette } from '../engine/palette.ts';
 import { CLEAR } from '../engine/surface.ts';
 import type { Surface } from '../engine/surface.ts';
+import { style } from '../game/art/style.ts';
 import { PALETTES } from '../game/palettes.ts';
 
 export interface Scene {
@@ -11,6 +12,8 @@ export interface Scene {
 }
 
 /** The woods' own colours, apart from the distance, which would hardly show on a white page. */
+/** An old style has the one set of colours. */
+const old = style.colours?.(60, 100);
 const onPage = (): Palette => {
   const p = PALETTES[0]!.slice();
   const grey = (v: number): number => (0xff000000 | (v << 16) | (v << 8) | v) >>> 0;
@@ -21,7 +24,7 @@ const onPage = (): Palette => {
   p[GLOW] = grey(234);
   return p;
 };
-export const SCENES: readonly Scene[] = [
+export const SCENES: readonly Scene[] = old ? [{ name: 'Page', colours: old.map((c, i) => (i === SKY ? 0xffffffff : c)) }, { name: 'Woods', colours: old }] : [
   { name: 'Page', colours: onPage() },
   { name: 'Woods', colours: PALETTES[0]! },
   { name: 'Town', colours: PALETTES[1]! },

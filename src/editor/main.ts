@@ -1,6 +1,7 @@
 import { repaint } from '../game/art/art.ts';
 import type { SpriteId } from '../game/art/art.ts';
 import { layerOf, LAYERS } from '../game/art/layers.ts';
+import { style } from '../game/art/style.ts';
 import type { LayerKey } from '../game/art/layers.ts';
 import { Easel } from './easel.ts';
 import { reel, showing, thingOf } from './motion.ts';
@@ -9,6 +10,8 @@ import { el, magnify, pale, paint } from './paper.ts';
 import { button, Publisher } from './publish.ts';
 import { parts, Store } from './store.ts';
 
+/** What the page is called when no sprite is open. */
+const TITLE = document.title;
 const store = new Store();
 const page = document.querySelector<HTMLElement>('#page')!;
 let easel: Easel | null = null;
@@ -68,9 +71,15 @@ function shelf(): HTMLElement {
     b.setAttribute('aria-pressed', String(only === key));
     return b;
   }), el('span', {}, LAYERS.find((l) => l.key === only)?.about ?? ''));
+  const up = style.bits === 32 ? '' : '../';
+  const styles = el('div', { class: 'layers' }, 'Style', ...([32, 16, 8] as const).map((bits) => {
+    const a = el('a', { href: `${up}${bits === 32 ? '' : `${bits}-bit/`}` || '#' }, `${bits}-bit`);
+    if (bits === style.bits) a.setAttribute('aria-current', 'true');
+    return a;
+  }), el('span', {}, style.bits === 32 ? 'The real game.' : 'The first climb only, at its own address.'));
   // Ways down a long page.
   const jumps = el('nav', { class: 'jumps' });
-  main.append(layers, jumps);
+  main.append(styles, layers, jumps);
   for (const category of categories) {
     const grid = el('div', { class: 'grid' });
     const mine = entries.filter((e) => parts(e.id).category === category).map((e) => e.id);
@@ -112,11 +121,11 @@ function show(): void {
     easel.open();
     // Going from frame to frame keeps the sheet where it is, unless the drawing would be out of sight.
     window.scrollTo(0, before === easel.thing && from < 360 ? from : 0);
-    document.title = `${parts(id).name}: ${parts(id).pose} \u2013 Over Easy sprites`;
+    document.title = `${parts(id).name}: ${parts(id).pose} \u2013 ${TITLE}`;
   } else {
     page.replaceChildren(shelf());
     window.scrollTo(0, scrolled);
-    document.title = 'Over Easy sprites';
+    document.title = TITLE;
   }
   desk.showBar();
 }

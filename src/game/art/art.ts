@@ -4,15 +4,17 @@ import { sprite } from '../../engine/sprite.ts';
 import { CLEAR, Surface } from '../../engine/surface.ts';
 import type { BlitOptions } from '../../engine/surface.ts';
 import { SPRITES } from './sprites.ts';
+import { onWear, style } from './style.ts';
 
 export type SpriteId = keyof typeof SPRITES;
 
 const made = new Map<SpriteId, Surface>();
+onWear(() => made.clear());
 
 /** A sprite from the list. Shared, so copy it before drawing on it. */
 export function art(id: SpriteId): Surface {
   let s = made.get(id);
-  if (!s) made.set(id, (s = sprite(SPRITES[id])));
+  if (!s) made.set(id, (s = sprite(style.sprites[id] ?? SPRITES[id])));
   return s;
 }
 
@@ -311,6 +313,9 @@ export function parted(s: Surface, x: number, y: number, r: number): void {
 
 /** A picture that is only `present` (0-1) there. `present` may differ from row to row. */
 export function faded(s: Surface, a: Surface, x: number, y: number, present: number | ((row: number) => number), flip = false): void {
+  // An old machine cannot draw half of something, so it draws it every other moment.
+  const blink = typeof present === 'number' ? present : 1;
+  if (!style.dots && blink < 1) return blink > 0 && Math.floor(blink * 12) % 2 ? s.blit(a, x, y, { flip }) : undefined;
   for (let j = 0; j < a.h; j++) {
     const amount = typeof present === 'number' ? present : present(j);
     if (amount <= 0) continue;

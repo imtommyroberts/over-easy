@@ -37,8 +37,8 @@ export class Input {
   private stickX = 0;
   private padJump = false;
 
-  /** `until` stops it listening, for a game that is only on the page for a while. */
-  constructor(el: HTMLElement, until?: AbortSignal) {
+  /** `until` stops it listening, for a game that is only on the page for a while. `picture` is the screen, if `el` is bigger. */
+  constructor(el: HTMLElement, until?: AbortSignal, picture: HTMLElement = el) {
     const opt = { signal: until };
     window.addEventListener('keydown', (e) => {
       // Somebody is typing their name, which may well have a W in it.
@@ -63,7 +63,10 @@ export class Input {
     }, opt);
     window.addEventListener('blur', () => this.letGo(), opt);
 
-    const at = (e: PointerEvent): Finger => ({ x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight });
+    const at = (e: PointerEvent): Finger => {
+      const r = picture.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+    };
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       window.focus();

@@ -59,6 +59,11 @@ function bundle(entry: string, html: string): void {
 }
 
 bundle('src/main.ts', 'index.html');
+bundle('src/eight.ts', '8-bit/index.html');
+bundle('src/sixteen.ts', '16-bit/index.html');
+bundle('src/first.ts', '32-bit/index.html');
 bundle('src/editor/main.ts', 'editor/index.html');
+bundle('src/editor/eight.ts', 'editor/8-bit/index.html');
+bundle('src/editor/sixteen.ts', 'editor/16-bit/index.html');
 bundle('src/editor/levels.ts', 'editor/levels/index.html');
 bundle('src/editor/text.ts', 'editor/text/index.html');

@@ -1,0 +1,93 @@
+/** The 8-bit and 16-bit pages: the same first climb, with what the old machines could show. */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, test } from 'node:test';
+import { colourize } from '../src/engine/frame.ts';
+import { LETTERS } from '../src/engine/palette.ts';
+import { sprite } from '../src/engine/sprite.ts';
+import { readSprites } from '../src/editor/format.ts';
+import { PALETTE_8, SETS_8, STYLE_8 } from '../src/game/art/eight.ts';
+import { PALETTE_16, SETS_16, STYLE_16 } from '../src/game/art/sixteen.ts';
+import { SPRITES } from '../src/game/art/sprites.ts';
+import { broken, wear } from '../src/game/art/style.ts';
+import { emptySave, Game } from '../src/game/game.ts';
+import { buildLevel, firstClimb } from '../src/game/level/index.ts';
+import { press, run, still } from '../tools/shot.ts';
+
+afterEach(() => wear({}));
+const game = (): Game => new Game({ play() {}, chirp() {}, tune() {}, wind() {}, load: () => emptySave(), save() {} });
+
+test('the editor can read and write their sprites, and they are all sprites of the real game', () => {
+  for (const { bits, sprites } of [STYLE_8, STYLE_16]) {
+    const entries = readSprites(readFileSync(join(import.meta.dirname, `../src/game/art/sprites${bits}.ts`), 'utf8'));
+    assert.deepEqual(entries.map((e) => e.id), Object.keys(sprites));
+    for (const e of entries) assert.ok(e.id in SPRITES && sprite(e.art).w > 0, e.id);
+  }
+});
+
+test('their colours are ones the machines had, in as many sets as there was room for', () => {
+  assert.ok(Object.values(SETS_8).every((s) => s.length <= 3) && Object.keys(SETS_8).length <= 8);
+  assert.ok(Object.values(SETS_16).every((s) => s.length <= 15) && Object.keys(SETS_16).length <= 4);
+  for (const c of Object.values(SETS_16).join('')) {
+    const v = PALETTE_16[LETTERS[c]!]!;
+    for (const part of [v & 255, (v >> 8) & 255, (v >> 16) & 255]) assert.ok(Math.abs((part * 7) / 255 - Math.round((part * 7) / 255)) < 0.02, c);
+  }
+});
+
+test('a square that mixes sets is found', () => {
+  assert.equal(broken(sprite('oaoa\n####'), STYLE_8).length, 0);
+  assert.deepEqual(broken(sprite('........oaoa7\n'), STYLE_8), [{ x: 8, y: 0 }]);
+  assert.equal(broken(sprite('o9\n'), STYLE_16).length, 1);
+});
+
+for (const style of [STYLE_8, STYLE_16]) {
+  test(`the first climb in ${style.bits}-bit goes from the title to the mayor and back`, () => {
+    wear(style);
+    const g = game();
+    g.resize(style.view.w, style.view.h);
+    const colours = new Set<number>();
+    const look = (at = g): void => {
+      const { layers, tint } = at.draw(1);
+      for (const l of layers) {
+        const out = new Uint32Array(l.s.w * l.s.h);
+        colourize(l, tint, out);
+        for (const c of out) if (c) colours.add(c);
+      }
+    };
+    run(g, 1);
+    look();
+    g.update(press);
+    for (let i = 0; i < 120 * 60 && g.mode !== 'play'; i++) g.update(i % 40 ? still : press);
+    assert.equal(g.mode, 'play');
+    look();
+    const [sec] = g.level.sections;
+    const e = g.sim.egg;
+    g.update(press);
+    run(g, 0.3);
+    Object.assign(e, { x: 170, y: sec!.top - 20, vx: 0, vy: 0, ground: -1, peak: sec!.top - 20, lastGround: sec!.top - 20 });
+    run(g, 0.5);
+    for (let i = 0; i < 120 * 60 && (g.mode as string) !== 'done'; i++) g.update(i % 40 ? still : press);
+    assert.equal(g.mode, 'done');
+    look();
+    // Here and there on the way up.
+    const way = game();
+    way.resize(style.view.w, style.view.h);
+    for (const up of [400, 900, 1400, 1900]) {
+      way.startAt(0, 160, sec!.floor - up);
+      look(way);
+    }
+    // The backdrop, and every set that fits.
+    assert.ok(colours.size <= (style.bits === 8 ? 25 : 64 + 8), `${colours.size} colours`);
+    run(g, 1);
+    g.update(press);
+    assert.equal(g.mode, 'title');
+  });
+}
+
+test('the first climb by itself is the same climb', () => {
+  const [a, b] = [buildLevel(), firstClimb()];
+  const only = (l: typeof a): unknown => ({ plats: l.plats.filter((p) => p.section === 0), hazards: l.hazards.filter((h) => h.section === 0), at: l.sections });
+  assert.deepEqual(only(b), only(a));
+  assert.ok(PALETTE_8.length);
+});

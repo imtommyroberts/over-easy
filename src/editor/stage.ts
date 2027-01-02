@@ -14,7 +14,7 @@ import { critic, drawable } from '../game/art/font.ts';
 import type { Tight } from '../game/art/font.ts';
 import type { Refusal } from '../game/board.ts';
 import { Finale } from '../game/finale.ts';
-import { drawAreaName, drawNote, drawPause, drawPrompt, drawStart } from '../game/hud.ts';
+import { drawAreaName, drawCurtain, drawNote, drawPause, drawPrompt, drawStart } from '../game/hud.ts';
 import { LONGEST, plain } from '../game/level/things.ts';
 import { audience, introLines, lines, say, turnPage, wording } from '../game/script.ts';
 import type { Device, TextId } from '../game/script.ts';
@@ -126,6 +126,7 @@ const SHOTS: readonly Shot[] = [
   ...(['Music/On', 'Music/Off', 'Game sounds/On', 'Game sounds/Off'] as const).map((which): Shot => ({ climb: 0, tall: 60, draw: (s) => {
     drawNote(s, s.w, say(`Notes in the corner/${which}`));
   } })),
+  ...DEVICES.map((d): Shot => ({ climb: 0, tall: 130, draw: (s) => drawCurtain(s, s.w, 200, d, { seconds: 754, jumps: 1204, falls: 88 }, 0) })),
   ...DEVICES.map((d) => card(d, page('stats'))),
   ...(['keys', 'pad'] as const).map((d) => card(d, page('stats'), { alone: true })),
   card('keys', page('name')), card('keys', page('name'), { falls: 1 }), card('touch', page('name')),

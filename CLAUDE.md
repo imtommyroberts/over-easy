@@ -48,6 +48,17 @@ Since the brief, the owner has dropped the time limit, the clock on the screen, 
 - Sprites are placed by the middle of their bottom edge and the editor can make them bigger, so do not rely on their size.
 - The editor holds the owner's GitHub key in the browser's storage. Its pages may only talk to `api.github.com` (see the policy in each `index.html` under `editor/`). Never put a key in the repo.
 
+## The older styles
+
+The owner asked for the first climb in 8-bit and 16-bit too, as strict as the 32-bit art, each to be opened by itself. They are at `/8-bit/` and `/16-bit/`, with `/32-bit/` to compare. The look of the game is still the 32-bit one.
+
+- `art/style.ts` holds the style that is on. An entry file (`src/eight.ts`, `src/sixteen.ts`, `src/first.ts`) puts one on before it imports `main.ts`, so that import has to come first. Code asks `style`, never which page it is on. With `short` on, the game is the woods alone: it starts on the forest floor, ends with the mayor, and has a save of its own and no leaderboard.
+- Sprites are in `sprites8.ts` and `sprites16.ts`, under the same names as in `sprites.ts`. A name that is missing there falls back to the 32-bit drawing. So a new sprite used in the woods needs drawing three times. The editor has a page for each, which pushes from a `sprites8-` or `sprites16-` branch. The levels and the words are shared.
+- 8-bit is a NES: 256 by 240, its own list of colours, and every 8x8 square of a sprite uses black and the three colours of one set (`SETS_8` in `eight.ts`). Nothing behind the climb moves by itself, things that fade flicker, and the letters are capitals only. The bird is 16x16.
+- 16-bit is a Mega Drive: 320 by 224, colours with eight steps of red, green and blue, and each sprite keeps to one of four sets of 15 (`SETS_16` in `sixteen.ts`). One layer scrolls behind. The sky changes colour down the screen, and no sky colour may be one of a tree's. An outline is the darkest shade of what it goes round.
+- `node tools/rules.ts` lists sprites that mix sets. It is not a test, so that the owner's own drawings always go live; the editor tells them instead. `BITS=8` or `BITS=16` in front of `tools/strip.ts`, `shot.ts` or `sheet.ts` draws in that style.
+- `synth.chip` roughens the sounds to match. The agent that made it could not hear it.
+
 ## Text
 
 - The owner rewrites the words at `/editor/text/`, which rewrites `src/game/text.ts` and what birds say in `layout.ts`, and opens a pull request from a `text-` branch. Fetch `main` before touching either, and never undo their wording unless asked.

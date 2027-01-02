@@ -19,6 +19,9 @@ export const CLIMBS: readonly { key: ClimbKey; name: string; height: number; spa
 
 export const readLayout = (layout: Record<ClimbKey, string>): Line[][] => CLIMBS.map((c, i) => readClimb(layout[c.key], i));
 
+/** The first climb, with nothing in the others. They are still there, so that it is exactly the same climb. */
+export const firstClimb = (): Level => buildLevel(readLayout(LAYOUT).map((climb, i) => (i ? [] : climb)));
+
 export function buildLevel(climbs: readonly (readonly Line[])[] = readLayout(LAYOUT), heights: readonly number[] = CLIMBS.map((c) => c.height)): Level {
   const b = new Builder();
   CLIMBS.forEach((c, i) => {

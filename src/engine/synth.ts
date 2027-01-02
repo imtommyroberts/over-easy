@@ -33,6 +33,10 @@ export class Synth {
   readonly master: GainNode;
   /** Multiplies the volume of everything played while it is set. */
   level = 1;
+  /** Which old sound chip to sound like, if any: 8 for square waves and rough noise, 16 for one wave bending another. */
+  chip: 0 | 8 | 16 = 0;
+  private pulse: PeriodicWave;
+  private rough: AudioBuffer;
   private noise: AudioBuffer;
 
   constructor(ctx: BaseAudioContext) {
@@ -53,6 +57,12 @@ export class Synth {
     this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // Noise that is only ever up or down, and a wave that is up for a quarter of the time.
+    this.rough = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const r = this.rough.getChannelData(0);
+    for (let i = 0; i < r.length; i++) r[i] = i % 4 ? r[i - 1]! : Math.random() < 0.5 ? -1 : 1;
+    const wave = Float32Array.from({ length: 32 }, (_, n) => (n ? (2 / (n * Math.PI)) * Math.sin(n * Math.PI * 0.25) : 0));
+    this.pulse = ctx.createPeriodicWave(wave, new Float32Array(32), { disableNormalization: true });
   }
 
   private envelope(at: number, attack: number, time: number, vol: number, into: AudioNode): GainNode {
@@ -70,7 +80,24 @@ export class Synth {
   tone(o: Tone, at: number = this.ctx.currentTime, into: AudioNode = this.effects): void {
     const t = at + (o.delay ?? 0);
     const osc = this.ctx.createOscillator();
-    osc.type = o.wave ?? 'triangle';
+    const wave = o.wave ?? 'triangle';
+    osc.type = wave;
+    if (this.chip === 8) {
+      if (wave === 'sine') osc.type = 'triangle';
+      else osc.setPeriodicWave(this.pulse);
+    } else if (this.chip === 16 && (wave === 'sine' || wave === 'triangle')) {
+      osc.type = 'sine';
+      const bend = this.ctx.createOscillator();
+      const depth = this.ctx.createGain();
+      bend.type = 'sine';
+      bend.frequency.setValueAtTime(o.from, t);
+      if (o.to !== undefined) bend.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + o.time);
+      depth.gain.setValueAtTime(o.from * 1.7, t);
+      depth.gain.exponentialRampToValueAtTime(o.from * 0.2, t + o.time);
+      bend.connect(depth).connect(osc.frequency);
+      bend.start(t);
+      bend.stop(t + o.time + 0.03);
+    }
     osc.frequency.setValueAtTime(o.from, t);
     if (o.to !== undefined) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + o.time);
     if (o.wobble) {
@@ -82,7 +109,7 @@ export class Synth {
       lfo.start(t);
       lfo.stop(t + o.time);
     }
-    let out: AudioNode = this.envelope(t, o.attack ?? 0.004, o.time, o.vol, into);
+    let out: AudioNode = this.envelope(t, o.attack ?? 0.004, o.time, this.chip === 8 && o.wave !== 'sine' ? o.vol * 0.6 : o.vol, into);
     if (o.nose) {
       const f = this.ctx.createBiquadFilter();
       f.type = 'bandpass';
@@ -99,7 +126,7 @@ export class Synth {
   hiss(o: Hiss, at: number = this.ctx.currentTime, into: AudioNode = this.effects): void {
     const t = at + (o.delay ?? 0);
     const src = this.ctx.createBufferSource();
-    src.buffer = this.noise;
+    src.buffer = this.chip === 8 ? this.rough : this.noise;
     src.loop = true;
     const f = this.ctx.createBiquadFilter();
     f.type = o.kind ?? 'lowpass';

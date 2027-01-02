@@ -42,6 +42,15 @@ a GitHub access key with write access to this repository.
 
 The sprites live in `src/game/art/sprites.ts`, and the editor shows whatever is in there.
 
+### The woods in 8-bit and 16-bit
+
+The first climb can be played by itself as a NES or a Mega Drive would have drawn it, at `/8-bit/` and `/16-bit/`
+on the live site or the dev server. `/32-bit/` is the same climb as it looks in the game. None of them sends
+anything to the leaderboard or touches the progress kept for the real game.
+
+They have sprites of their own, in `sprites8.ts` and `sprites16.ts` beside `sprites.ts`. The buttons at the top of
+the sprite editor go from one style to another.
+
 ### The four layers
 
 From the back: the backdrop, the mid ground, gameplay and the foreground. The backdrop hardly moves as you climb,

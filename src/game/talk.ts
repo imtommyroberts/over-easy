@@ -1,5 +1,6 @@
 import { clamp, easeOutBack } from '../engine/math.ts';
-import { BLACK } from '../engine/palette.ts';
+import { BLACK, WHITE } from '../engine/palette.ts';
+import { style } from './art/style.ts';
 import type { Surface } from '../engine/surface.ts';
 import { art, box, stand } from './art/art.ts';
 import { drawText, LINE_HEIGHT, measure, textWidth, wrapText } from './art/font.ts';
@@ -26,7 +27,14 @@ export interface Page {
 
 const CPS = 46;
 /** How wide the words in a bubble may be: somebody talking to you, and a remark in passing. */
-export const BUBBLE = { talk: 158, bark: 128 };
+export const BUBBLE = {
+  get talk(): number {
+    return style.capitals ? 208 : 158;
+  },
+  get bark(): number {
+    return style.capitals ? 176 : 128;
+  },
+};
 /** Any taller and a bubble fills the screen. */
 const MOST_LINES = 5;
 
@@ -184,7 +192,7 @@ export function bubble(
   if (h < full - 2) return;
   let left = shown;
   lines.forEach((line, i) => {
-    if (left > 0) drawText(s, line.slice(0, left), x + 7, y + 6 + i * LINE_HEIGHT, BLACK);
+    if (left > 0) drawText(s, line.slice(0, left), x + 7, y + 6 + i * LINE_HEIGHT, style.dark ? WHITE : BLACK);
     left -= line.length + 1;
   });
   if (more) stand(s, 'Interface/Speech bubble/More to come', x + w - 7.5, y + h - 3);
