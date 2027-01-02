@@ -2,6 +2,7 @@ import { Builder } from './builder.ts';
 import { LAYOUT } from './layout.ts';
 import { isThing, KINDS, readClimb } from './things.ts';
 import type { Line } from './things.ts';
+import { FIELD } from './types.ts';
 import type { Level } from './types.ts';
 
 export type ClimbKey = keyof typeof LAYOUT;
@@ -16,17 +17,15 @@ export const CLIMBS: readonly { key: ClimbKey; name: string; height: number; spa
   { key: 'sky', name: 'The sky', height: 2310, spawnX: 70, walled: false },
 ];
 
-/** The middle of the nest. It is off to the right, so that it is in sight for a while before it is in reach. */
-const SUMMIT = 240;
-
 export const readLayout = (layout: Record<ClimbKey, string>): Line[][] => CLIMBS.map((c, i) => readClimb(layout[c.key], i));
 
-export function buildLevel(climbs: readonly (readonly Line[])[] = readLayout(LAYOUT), heights: readonly number[] = CLIMBS.map((c) => c.height), summit = SUMMIT): Level {
+export function buildLevel(climbs: readonly (readonly Line[])[] = readLayout(LAYOUT), heights: readonly number[] = CLIMBS.map((c) => c.height)): Level {
   const b = new Builder();
   CLIMBS.forEach((c, i) => {
     b.section(heights[i]!, c.spawnX, c.walled);
     for (const t of climbs[i]!) if (isThing(t)) KINDS.get(t.look)!.build(b, t);
   });
-  b.finish('nest', summit - 32, 64);
+  // On top of the tree, in the middle.
+  b.finish('nest', FIELD / 2 - 32, 64);
   return b.done();
 }

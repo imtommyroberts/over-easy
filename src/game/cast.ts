@@ -11,7 +11,7 @@ import type { Level } from './level/types.ts';
 import { cloudy, COVER } from './paint/kit.ts';
 import { say } from './script.ts';
 import type { Sim } from './sim.ts';
-import type { Speaker, Voice } from './talk.ts';
+import type { Speaker, Spot, Voice } from './talk.ts';
 
 export const VOICES = {
   owl: { pitch: 300, spread: 60, wave: 'triangle' },
@@ -58,6 +58,8 @@ export interface Bark {
   age: number;
   life: number;
   at: () => { x: number; y: number };
+  /** Where its bubble goes, in the world. */
+  spot: Spot;
 }
 
 /** Everyone who lives here. */
@@ -75,6 +77,8 @@ export class Cast {
   /** Set when a timid bird takes off, so the game can make a noise about it. */
   onFlutter: (x: number, y: number) => void = () => {};
   onKnock: (x: number, y: number) => void = () => {};
+  /** Finds room for a remark. Set by the game, which knows what is on the screen. */
+  findRoom: (text: string, beak: { x: number; y: number }) => Spot = (_text, { x, y }) => ({ x, y, room: 0 });
   private knock = 0;
 
   constructor(level: Level, sim: Sim) {
@@ -121,7 +125,7 @@ export class Cast {
 
   say(text: string, voice: Voice, at: Bark['at'], life = 2.4): void {
     this.barks = this.barks.filter((b) => b.age < b.life - 0.3).slice(-1);
-    this.barks.push({ text, voice, age: 0, life, at });
+    this.barks.push({ text, voice, age: 0, life, at, spot: this.findRoom(text, at()) });
   }
 
   private spot(b: Townsbird): { x: number; y: number } {

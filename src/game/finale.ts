@@ -166,7 +166,7 @@ export class Finale {
   draw(s: Surface, viewW: number, below: number, device: Device, t: number): void {
     this.hits = [];
     const room = Math.max(3, Math.min(10, Math.floor((below - 5 - 45) / ROW)));
-    const lines = this.page === 'stats' ? 4 : this.page === 'name' ? 4 : clamp(this.standings ? this.standings.top.length : 4, 4, room);
+    const lines = this.page === 'stats' ? 3 : this.page === 'name' ? 4 : clamp(this.standings ? this.standings.top.length : 4, 4, room);
     const h = 47 + lines * ROW;
     const x = Math.round((viewW - WIDTH) / 2);
     const y = Math.max(5, Math.round(below - h));
@@ -184,10 +184,10 @@ export class Finale {
   }
 
   private drawStats(s: Surface, x: number, y: number): void {
-    const { seconds, falls, rides } = this.climb;
+    const { seconds, falls } = this.climb;
     const rows = [
       [say('The card at the end/Your time'), clockText(seconds)], [say('The card at the end/Your falls'), String(falls)],
-      [say('The card at the end/Your stork rides'), String(rides)], [say('The card at the end/Your best time'), clockText(this.best)],
+      [say('The card at the end/Your best time'), clockText(this.best)],
     ] as const;
     rows.forEach(([k, v], i) => {
       if (this.age < 0.4 + i * 0.18) return;
@@ -197,7 +197,7 @@ export class Finale {
   }
 
   private drawName(s: Surface, x: number, y: number, t: number): void {
-    const { seconds, falls, rides } = this.climb;
+    const { seconds, falls } = this.climb;
     const field = { x: x + 12, y, w: WIDTH - 24, h: 17 };
     this.box = field;
     box(s, 'Interface/Name box/Empty', field.x, field.y, field.w, field.h);
@@ -207,7 +207,7 @@ export class Finale {
       stand(s, 'Interface/Name box/Cursor', field.x + 6.5 + (upTo ? textWidth(upTo) + 1 : 0), field.y + 13);
     }
     const note = this.busy ? say('Adding your name/Please wait') : this.problem ? refused(this.problem)
-      : say('Adding your name/Your climb', { time: clockText(seconds), falls: count('Falls', falls), rides: count('Stork rides', rides) });
+      : say('Adding your name/Your climb', { time: clockText(seconds), falls: count(falls) });
     drawText(s, note, x + WIDTH / 2, y + 26, BLACK, { align: 'center', room: WIDTH - 16 });
   }
 

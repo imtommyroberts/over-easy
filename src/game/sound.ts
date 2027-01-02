@@ -74,20 +74,7 @@ const SOUNDS: Record<SoundName, Maker> = {
     say(0.3, 760, 980, 0.2, 0.55);
     say(0.52, 1040, 560, 0.95, 0.6);
   },
-  timeout: (s, _k, at) => {
-    // An egg timer going off.
-    for (let i = 0; i < 26; i++) s.tone({ wave: 'square', from: i % 2 ? 2350 : 2100, time: 0.034, vol: 0.075, delay: i * 0.034 }, at);
-  },
   flap: (s, _k, at) => s.hiss({ from: 760, to: 170, time: 0.19, attack: 0.05, vol: 0.3 }, at),
-  grab: (s, _k, at) => {
-    s.tone({ from: 520, to: 230, time: 0.12, vol: 0.24 }, at);
-    s.hiss({ from: 2200, to: 500, time: 0.12, vol: 0.16 }, at);
-  },
-  drop: (s, _k, at) => s.tone({ from: 620, to: 210, time: 0.2, vol: 0.2 }, at),
-  tick: (s, k, at) => {
-    s.tone({ wave: 'square', from: 1250, to: 900, time: 0.018, vol: 0.04 + k * 0.09 }, at);
-    s.hiss({ kind: 'highpass', from: 3200, time: 0.014, vol: 0.03 + k * 0.07 }, at);
-  },
   page: (s, _k, at) => s.tone({ from: 620, to: 900, time: 0.05, vol: 0.1 }, at),
   pop: (s, _k, at) => s.tone({ from: 280, to: 940, time: 0.07, vol: 0.24 }, at),
   ouch: (s, _k, at) => {
@@ -134,7 +121,7 @@ const SOUNDS: Record<SoundName, Maker> = {
 /** The mixing desk: how loud each sound sits in the game. */
 const MIX: Record<SoundName | 'voice', number> = {
   jump: 1.15, kick: 1, land: 0.9, splat: 1.05, step: 2.1, bounce: 0.8, shake: 3.2, crumble: 3.3, mend: 0, scramble: 2.7,
-  flutter: 1.7, knock: 1.2, goal: 1.35, swell: 1.25, crow: 1.3, timeout: 3.6, flap: 1.8, grab: 1.1, drop: 1.2, tick: 0.8, page: 1,
+  flutter: 1.7, knock: 1.2, goal: 1.35, swell: 1.25, crow: 1.3, flap: 1.8, page: 1,
   cheer: 1.7, home: 1.5, pop: 1.1, rope: 0.8, start: 1.4,
   ouch: 1.1, shutter: 1.3, acorn: 1, cuckoo: 0.9, crackle: 1.2, zap: 0.9, lift: 1.2, whirr: 1.1, breeze: 1.2, voice: 0.8,
 };

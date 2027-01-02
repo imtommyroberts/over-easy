@@ -5,7 +5,8 @@ import { DIM, FILL, LINE, WHITE, YOLK } from '../engine/palette.ts';
 import type { Palette } from '../engine/palette.ts';
 import { Particles } from '../engine/particles.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
-import { art, bend, enlarged, stand } from './art/art.ts';
+import { art, bend, stand } from './art/art.ts';
+import type { SpriteId } from './art/art.ts';
 import { drawStork, STORK_H, STORK_W, STORK_X, STORK_Y } from './art/birds.ts';
 import { RATES } from './art/layers.ts';
 import { BEAT as DRAWING, breathe, flicker, idle } from './art/motion.ts';
@@ -15,7 +16,7 @@ import type { Board } from './board.ts';
 import { Cast, VOICES } from './cast.ts';
 import { BEAT, danceStep } from './dance.ts';
 import { Finale } from './finale.ts';
-import { drawAreaName, drawClock, drawCornerButtons, drawNote, drawPause, drawPrompt, drawRail, drawStart, drawThumbs } from './hud.ts';
+import { drawAreaName, drawCornerButtons, drawNote, drawPause, drawPrompt, drawRail, drawStart, drawThumbs } from './hud.ts';
 import { buildLevel } from './level/index.ts';
 import { FIELD } from './level/types.ts';
 import type { Level, Section } from './level/types.ts';
@@ -27,6 +28,7 @@ import { drawHazard, drawUpdraft } from './paint/hazards.ts';
 import { drawGust, drawSock } from './paint/wind.ts';
 import { cloudy, COVER } from './paint/kit.ts';
 import { Props } from './paint/props.ts';
+import { NAME_BOARD } from './paint/town.ts';
 import { inSlow, paintScenery } from './paint/scenery.ts';
 import type { Scenery } from './paint/scenery.ts';
 import * as script from './script.ts';
@@ -34,13 +36,13 @@ import type { Device } from './script.ts';
 import { brewing, gale, Sim, threat, windAt } from './sim.ts';
 import type { Controls, Egg, SimEvent, SimSnapshot } from './sim.ts';
 import type { Muted } from './sound.ts';
-import { BUBBLE, bubble, Talk } from './talk.ts';
-import type { Speaker, Voice } from './talk.ts';
-import { CUCKOO_WARN, DT, SECTION_SECONDS } from './tuning.ts';
+import { BUBBLE, bubble, findSpot, Talk } from './talk.ts';
+import type { Patch, Speaker, Spot, Voice } from './talk.ts';
+import { CUCKOO_WARN, DT } from './tuning.ts';
 
 export type SoundName =
   | 'jump' | 'kick' | 'land' | 'splat' | 'step' | 'bounce' | 'shake' | 'crumble' | 'mend' | 'scramble'
-  | 'flutter' | 'knock' | 'goal' | 'swell' | 'crow' | 'timeout' | 'flap' | 'grab' | 'drop' | 'tick' | 'page'
+  | 'flutter' | 'knock' | 'goal' | 'swell' | 'crow' | 'flap' | 'page'
   | 'cheer' | 'home' | 'pop' | 'rope' | 'start'
   | 'ouch' | 'shutter' | 'acorn' | 'cuckoo' | 'crackle' | 'zap' | 'lift' | 'whirr' | 'breeze';
 
@@ -62,10 +64,9 @@ export interface Save {
   section: number;
   /** Best total time, in seconds, or 0. */
   best: number;
-  /** Seconds on the clock this climb, failed attempts included. Still the finished time throughout the ending. */
+  /** Seconds spent climbing so far, failed attempts included. Still the finished time throughout the ending. */
   time: number;
   falls: number;
-  rides: number;
   /** Has the owl explained everything already? */
   met: boolean;
   /** An attempt that was under way when this was written, or null. */
@@ -79,7 +80,7 @@ export interface Climb {
   sim: SimSnapshot;
 }
 
-export const emptySave = (): Save => ({ section: 0, best: 0, time: 0, falls: 0, rides: 0, met: false, climb: null });
+export const emptySave = (): Save => ({ section: 0, best: 0, time: 0, falls: 0, met: false, climb: null });
 
 /** The quicker of two times, where 0 means there isn't one. */
 const quicker = (a: number, b: number): number => (a && b ? Math.min(a, b) : a || b);
@@ -97,7 +98,7 @@ const fingerprint = (level: Level): string => {
 const storable = (s: SimSnapshot): SimSnapshot =>
   Object.fromEntries(Object.entries(s).map(([k, v]) => [k, ArrayBuffer.isView(v) ? Array.from(v as Float64Array) : v])) as unknown as SimSnapshot;
 
-type Mode = 'title' | 'plunge' | 'wake' | 'talk' | 'play' | 'cheer' | 'carry' | 'ending';
+type Mode = 'title' | 'plunge' | 'wake' | 'talk' | 'play' | 'cheer' | 'ending';
 
 /** Seconds from the end of the stork's speech until the bird is beside itself, and from then until it dances. */
 const CHEER_AT = 1;
@@ -160,20 +161,19 @@ export class Game {
   /** Stands in for the simulated egg during scripted scenes. */
   private puppet: Egg | null = null;
   private talk: Talk | null = null;
-  private heckler: { text: string; age: number } | null = null;
+  /** Where the page being said goes, in the world. */
+  private page: { text: string; spot: Spot } | null = null;
   private toast: { text: string; age: number } | null = null;
-  private heckleOrder: string[] = [];
   private pal = 2;
   private ring: { x: number; y: number; t: number; to: number } | null = null;
   private areaAge = 99;
   private flag = [0, 0];
-  private lastTick = 0;
   /** Seconds of climbing since it was last written down. */
   private unkept = 0;
   private live = new Set<number>();
   private wasAloft = false;
-  private rideFrom = { x: 0, y: 0 };
-  private stork = { x: 0, y: 0, dir: 1, on: false, leaving: 0, flap: 0, holding: false, better: false };
+  /** The stork, on its way to see the player in. */
+  private stork = { x: 0, y: 0, on: false, flap: 0 };
   /** The last scene. Step 1 is the stork's speech, and everything after that is joy. */
   private homecoming = { step: 0, t: 0 };
   /** When the tune at home began, so the dance can keep time with it. */
@@ -194,6 +194,7 @@ export class Game {
       this.out.play('flutter');
       for (let i = 0; i < 2; i++) this.dust.add({ x, y: y - 6, vx: Math.random() * 30 - 15, vy: 8, life: 1.6, kind: 'feather', colour: WHITE, drag: 0.6 });
     };
+    this.cast.findRoom = (text, beak) => this.findRoom(text, beak, BUBBLE.bark);
     this.cast.onKnock = () => this.out.play('knock');
     this.resize(384, 240);
     this.toTitle();
@@ -381,6 +382,7 @@ export class Game {
     this.enter('talk');
     this.cast.barks.length = 0;
     this.actor.gaze = { x: who.x };
+    this.page = null;
     this.talk = new Talk(who, pages, (v, ch) => this.out.chirp(v, ch), done);
   }
 
@@ -431,7 +433,6 @@ export class Game {
   private reachGoal(section: number): void {
     const e = this.sim.egg;
     this.sim.limp = true;
-    this.heckler = null;
     this.out.play('goal');
     this.enter('cheer');
     for (let i = 0; i < 26; i++) {
@@ -445,82 +446,6 @@ export class Game {
     this.store();
   }
 
-  // ------------------------------------------------------------------ time's up
-
-  private startCarry(): void {
-    this.enter('carry');
-    this.save.rides++;
-    this.store();
-    const e = this.sim.egg;
-    const dir = e.x > FIELD / 2 ? -1 : 1;
-    this.stork = { x: e.x - dir * 260, y: e.y - 150, dir, on: true, leaving: 0, flap: 0, holding: false, better: e.y < this.lowest };
-    this.lowest = Math.min(this.lowest, e.y);
-    this.rideFrom = { x: this.stork.x, y: this.stork.y };
-    this.heckler = null;
-    this.out.play('timeout');
-    this.out.tune(0);
-  }
-  private lowest = 0;
-
-  private carry(): void {
-    const st = this.stork;
-    const e = this.sim.egg;
-    const home = this.here;
-    const hookX = 16 * st.dir;
-    const hookY = 21;
-    const reach = 1.05;
-    if (!st.holding) {
-      // Swoop in on a curve and meet the egg wherever it has got to.
-      const u = clamp(this.modeT / reach, 0, 1);
-      const k = u * u * (3 - 2 * u);
-      const tx = e.x - hookX;
-      const ty = e.y - hookY;
-      st.x = lerp(this.rideFrom.x, tx, k);
-      st.y = lerp(this.rideFrom.y, ty, k) + Math.sin(u * Math.PI) * 26;
-      if (u < 1) return;
-      st.holding = true;
-      this.modeT = 0;
-      this.rideFrom = { x: st.x, y: st.y };
-      this.puppet = { ...e, ground: 0, vx: 0, vy: 0 };
-      this.actor.act = { pose: 'The bird/Carried/Sulking', face: st.dir };
-      this.out.play('grab');
-      this.puff(e.x, e.y - 6, 5);
-      this.cast.say(script.rideLine(this.save.rides, st.better), VOICES.stork, () => ({ x: this.stork.x + 6 * this.stork.dir, y: this.stork.y - 10 }), 2.8);
-      this.out.chirp(VOICES.stork, 'e');
-      return;
-    }
-    const toX = home.spawnX - hookX;
-    const toY = home.floor - hookY - 16;
-    const dist = Math.abs(toY - this.rideFrom.y);
-    const time = clamp(dist / 640, 1.5, 3.6);
-    const u = clamp((this.modeT - 0.2) / time, 0, 1);
-    const k = smoothstep(u);
-    st.x = lerp(this.rideFrom.x, toX, smoothstep(u)) + Math.sin(u * Math.PI * 2) * 34 * (1 - u) * Math.min(1, dist / 400);
-    st.x = clamp(st.x, 12 - hookX, FIELD - 12 - hookX);
-    st.y = lerp(this.rideFrom.y, toY, k) - Math.sin(clamp(this.modeT / 0.5, 0, 1) * Math.PI) * 10;
-    const p = this.puppet!;
-    p.x = st.x + hookX;
-    p.y = st.y + hookY;
-    p.face = st.dir;
-    if (u < 1) return;
-    // Set down, not gently.
-    st.holding = false;
-    st.leaving = 0.001;
-    this.puppet = null;
-    this.sim.respawn(this.sim.section);
-    const egg = this.sim.egg;
-    egg.x = p.x;
-    egg.y = home.floor - 15;
-    egg.peak = egg.lastGround = egg.y;
-    egg.ground = -1;
-    this.anchor = home.floor;
-    this.actor.reset();
-    this.out.play('drop');
-    this.out.tune(this.sim.section + 1);
-    this.play();
-    this.after = { at: this.t + 0.7, run: () => this.greet() };
-  }
-
   // ------------------------------------------------------------------ home
 
   private startEnding(): void {
@@ -528,11 +453,15 @@ export class Game {
     const e = this.sim.egg;
     this.puppet = { ...e, ground: 0 };
     this.out.tune(0);
-    this.rideFrom = { x: this.nestX + 310, y: this.nestY - 150 };
-    this.stork = { ...this.rideFrom, dir: -1, on: true, leaving: 0, flap: 0, holding: false, better: false };
+    this.stork = { ...this.storkFrom, on: true, flap: 0 };
     // The climb is over as far as the next visit is concerned. `this.save` keeps the numbers for the card.
     this.save.best = quicker(this.save.time, quicker(this.save.best, this.out.load().best));
     this.out.save({ ...emptySave(), best: this.save.best, met: true });
+  }
+
+  /** Where the stork comes in from at the end. */
+  private get storkFrom(): { x: number; y: number } {
+    return { x: this.nestX + 310, y: this.nestY - 150 };
   }
 
   private ending(): void {
@@ -545,8 +474,9 @@ export class Game {
     p.face = p.vx < 0 ? -1 : 1;
     const u = clamp((this.modeT - 0.5) / 1.8, 0, 1);
     if (u < 1) {
-      st.x = lerp(this.rideFrom.x, this.nestX + 36, easeOut(u));
-      st.y = lerp(this.rideFrom.y, this.nestY - 30, smoothstep(u));
+      const from = this.storkFrom;
+      st.x = lerp(from.x, this.nestX + 36, easeOut(u));
+      st.y = lerp(from.y, this.nestY - 30, smoothstep(u));
       return;
     }
     if (st.on) {
@@ -556,7 +486,7 @@ export class Game {
       this.out.tune(4);
       this.tuneAt = this.t + 0.35;
       const who: Speaker = { x: this.nestX + 26, y: this.nestY - 12, voice: VOICES.stork };
-      const lines = script.storkLines(this.save.rides);
+      const lines = script.lines('The stork/Welcome home');
       const at = this.modeT;
       this.speak(who, lines.map((text) => ({ text })), () => {
         this.talk = null;
@@ -595,8 +525,8 @@ export class Game {
     if (passed(CHEER_AT + 0.55)) this.out.play('home');
     if (h.step === 3 && joy > 1.25) {
       h.step = 4;
-      const { time, falls, rides, best } = this.save;
-      this.finale = new Finale({ seconds: time, falls, rides }, best, this.out.board ?? null, () => this.out.play('page'), () => {
+      const { time, falls, best } = this.save;
+      this.finale = new Finale({ seconds: time, falls }, best, this.out.board ?? null, () => this.out.play('page'), () => {
         this.save = this.out.load();
         this.toTitle();
       });
@@ -644,7 +574,7 @@ export class Game {
     const running = this.sim.running;
     this.sim.step(forSim);
     if (running) {
-      this.save.time += Math.max(0, clockWas - this.sim.clock);
+      this.save.time += Math.max(0, this.sim.clock - clockWas);
       this.unkept += DT;
     }
     const events = this.sim.events.splice(0);
@@ -655,7 +585,6 @@ export class Game {
       case 'plunge': this.plunge(); break;
       case 'wake': this.wake(); break;
       case 'cheer': this.cheer(); break;
-      case 'carry': this.carry(); break;
       case 'ending': this.ending(); break;
       default:
     }
@@ -668,20 +597,9 @@ export class Game {
     // In case the tab dies without saying so.
     if (this.unkept >= 1) this.keep();
 
-    // A tick a second at the very end.
-    const whole = Math.ceil(this.sim.clock);
-    if (this.sim.running && whole !== this.lastTick && whole <= 30) this.out.play('tick', whole <= 10 ? 1 : 0.35);
-    this.lastTick = whole;
-
-    if (this.stork.leaving > 0) {
-      this.stork.leaving += DT;
-      this.stork.x += this.stork.dir * (60 + this.stork.leaving * 220) * DT;
-      this.stork.y -= (30 + this.stork.leaving * 190) * DT;
-      if (this.stork.leaving > 2.2) this.stork.on = false;
-    }
     if (this.stork.on) {
       const f = this.stork.flap;
-      this.stork.flap += DT * (this.stork.holding ? 7.5 : 10);
+      this.stork.flap += DT * 10;
       if (Math.floor(f / TAU + 0.25) !== Math.floor(this.stork.flap / TAU + 0.25)) this.out.play('flap');
     }
     if (this.ring) {
@@ -692,12 +610,11 @@ export class Game {
       }
     }
     const at = this.sim.section;
-    if (at > 0 || this.mode === 'cheer') for (let i = 0; i < 2; i++) if (at > i || (at === i && this.mode !== 'play' && this.mode !== 'carry' && this.mode !== 'title' && this.mode !== 'plunge' && this.mode !== 'wake' && this.sim.limp)) this.flag[i] = Math.min(1, this.flag[i]! + DT * 1.6);
+    if (at > 0 || this.mode === 'cheer') for (let i = 0; i < 2; i++) if (at > i || (at === i && this.mode !== 'play' && this.mode !== 'title' && this.mode !== 'plunge' && this.mode !== 'wake' && this.sim.limp)) this.flag[i] = Math.min(1, this.flag[i]! + DT * 1.6);
 
     const scripted = this.puppet !== null && this.mode !== 'plunge';
     this.actor.update(this.egg, DT, scripted);
     this.areaAge += DT;
-    if (this.heckler && (this.heckler.age += DT) > 3) this.heckler = null;
     this.ambience();
     this.warnings();
     this.cast.update(DT, this.t, this.egg.x, this.egg.y, this.mode === 'play' && this.sim.egg.ground >= 0);
@@ -713,7 +630,7 @@ export class Game {
       case 'jump':
         this.out.play('jump');
         this.puff(ev.x, ev.y, 4);
-        if (this.sim.running && this.sim.clock >= SECTION_SECONDS - DT * 2) this.areaAge = 0;
+        if (this.sim.running && this.sim.clock <= DT * 2) this.areaAge = 0;
         break;
       case 'kick':
         this.out.play('kick');
@@ -741,7 +658,6 @@ export class Game {
         break;
       case 'fell':
         this.save.falls++;
-        if (ev.drop > 240 && this.mode === 'play') this.heckle();
         break;
       case 'step': this.out.play('step'); break;
       case 'scramble': this.out.play('scramble'); break;
@@ -776,14 +692,8 @@ export class Game {
         break;
       }
       case 'goal': this.reachGoal(ev.section); break;
-      case 'timeout': this.startCarry(); break;
       default:
     }
-  }
-
-  private heckle(): void {
-    if (!this.heckleOrder.length) this.heckleOrder = script.lines('Birds in passing/Sparrow, after a long fall').sort(() => Math.random() - 0.5);
-    this.heckler = { text: this.heckleOrder.pop()!, age: -0.5 };
   }
 
   /** A few feathers come loose. */
@@ -870,9 +780,7 @@ export class Game {
     const centre = FIELD / 2 - w / 2;
     if (w >= FIELD + 8) return centre;
     const edge = 10;
-    // For the last few jumps a narrow screen looks ahead, as far as it can, to where the nest is.
-    const ahead = this.sim.section === 2 && this.egg.y < this.nestY + 130 ? Math.min(this.nestX + 40 - w, this.egg.x - 28) : -edge;
-    return clamp(Math.max(this.egg.x - w / 2, ahead), -edge, FIELD + edge - w);
+    return clamp(this.egg.x - w / 2, -edge, FIELD + edge - w);
   }
 
   private moveCamera(): void {
@@ -898,11 +806,6 @@ export class Game {
       smoothDamp(this.camY, this.nestY - (this.homecoming.step > 2 ? Math.max(h * 0.62, Math.min(h - 30, 210)) : h * 0.62), 0.7, DT);
       return;
     }
-    if (this.mode === 'carry' && this.puppet) {
-      smoothDamp(this.camY, e.y - h * 0.42, 0.13, DT);
-      this.anchor = e.y;
-      return;
-    }
     // Hold still through ordinary hops; follow when a bounce or a fall leaves the comfortable band.
     if (e.ground >= 0) this.anchor = e.y;
     else if (e.y < this.anchor - 52) this.anchor = e.y + 52;
@@ -917,6 +820,51 @@ export class Game {
     const { h } = this.view;
     // Never look far below the forest floor, except to keep it clear of on-screen buttons.
     return Math.min(y - h * 0.6 + ahead, this.level.sections[0]!.floor + (this.thumbs ? 64 : 38) - h);
+  }
+
+  // ------------------------------------------------------------------ speech bubbles
+
+  /** What a bubble should not cover: whatever can be stood on, kicked or hurt by, and whoever is about. */
+  inTheWay(view: { x: number; y: number; w: number; h: number }): Patch[] {
+    const { level } = this;
+    const e = this.egg;
+    const out: Patch[] = [];
+    /** From `top` to `bottom`. The nearer it is to being the next jump, the more it matters. */
+    const add = (x: number, top: number, w: number, bottom: number, matters = bottom > e.y - 90 && top < e.y + 30 ? 2 : 1): void => {
+      if (top < view.y + view.h && bottom > view.y) out.push({ x, y: top, w, h: bottom - top, matters });
+    };
+    for (const p of level.plats) {
+      if (p.look === 'floor' || p.look === 'edge') continue;
+      let [x0, x1, y0, y1] = [p.x, p.x + p.w, p.y, p.y + (p.solid ? p.h : 8 + p.sag)];
+      const { path } = p;
+      if (path?.kind === 'sway') [x0, x1, y0, y1] = [x0 - path.ax, x1 + path.ax, y0 - path.ay, y1 + path.ay];
+      else if (path?.kind === 'loop') [x0, x1, y0] = [path.x0, path.x1, y0 - path.climb];
+      else if (path?.kind === 'lift') y0 -= path.rise;
+      else if (path?.kind === 'fall') y1 += path.drop;
+      // And room for somebody to be seen standing on it.
+      add(x0, y0 - 16, x1 - x0, y1);
+    }
+    for (const q of level.hazards) add(q.x, q.y, q.w, q.y + q.h + q.drop);
+    for (const u of level.updrafts) add(u.x0, u.y0, u.x1 - u.x0, u.y1);
+    const picture = (id: SpriteId, x: number, y: number): void => add(x - art(id).w / 2, y - art(id).h, art(id).w, y);
+    for (const d of level.decor) if (d.art.includes('/Signpost/')) picture(d.art as SpriteId, d.x, d.y);
+    picture(NAME_BOARD.art, NAME_BOARD.x, level.sections[1]!.floor - NAME_BOARD.up);
+    add(e.x - 12, e.y - 28, 24, e.y, 8);
+    return out;
+  }
+
+  /** What the camera is about to settle on, which is what will be on the screen for most of the time a bubble is up. */
+  get ahead(): { x: number; y: number; w: number; h: number } {
+    return { x: this.wantX(), y: this.framing(this.anchor), ...this.view };
+  }
+
+  /** Where a bubble for somebody with their beak at `beak` should go, in the world. */
+  private findRoom(text: string, beak: { x: number; y: number }, width: number): Spot {
+    const view = this.ahead;
+    const { w, h } = view;
+    const over: Patch[] = [{ x: view.x + w - 90, y: view.y, w: 90, h: 32, matters: 4 }];
+    if (this.prompt || this.thumbs) over.push({ x: view.x, y: view.y + h - (this.thumbs ? 64 : 29), w, h: 64, matters: 4 });
+    return findSpot(text, Math.min(width, w - 34), beak, view, [...over, ...this.inTheWay(view)]);
   }
 
   private snap(): void {
@@ -989,8 +937,7 @@ export class Game {
     }
     const layers: Layer[] = [backdrop, midground, { s: world, x: fx, y: fy }];
     const o = this.actor.draw(this.playerArt);
-    const riding = this.stork.on && this.stork.holding;
-    layers.push({ s: this.playerArt, x: ex + o.x - cx, y: ey + o.y - cy + (riding ? 2 : 0) });
+    layers.push({ s: this.playerArt, x: ex + o.x - cx, y: ey + o.y - cy });
     if (this.stork.on) layers.push(this.drawStorkLayer(cx, cy));
 
     const front = L.front;
@@ -1033,11 +980,9 @@ export class Game {
 
   private drawStorkLayer(cx: number, cy: number): Layer {
     const st = this.stork;
-    const bird = drawStork(st.flap, st.holding);
     this.storkArt.clear();
-    this.storkArt.blit(bird, 0, 0, { flip: st.dir < 0 });
-    const ox = st.dir > 0 ? STORK_X : STORK_W - STORK_X;
-    return { s: this.storkArt, x: st.x - ox - cx, y: st.y - STORK_Y - cy };
+    this.storkArt.blit(drawStork(st.flap), 0, 0, { flip: true });
+    return { s: this.storkArt, x: st.x - (STORK_W - STORK_X) - cx, y: st.y - STORK_Y - cy };
   }
 
   private drawFlags(s: Surface): void {
@@ -1063,29 +1008,24 @@ export class Game {
   private drawHud(s: Surface, cx: number, cy: number): void {
     const { w, h } = this.view;
     if (this.mode === 'title') return this.drawTitle(s);
-    const climbing = this.mode === 'play' || this.mode === 'carry' || (this.mode === 'talk' && this.homecoming.step === 0) || this.mode === 'cheer';
+    const climbing = this.mode === 'play' || (this.mode === 'talk' && this.homecoming.step === 0) || this.mode === 'cheer';
     if (climbing) {
-      drawClock(s, w, this.sim.clock, this.sim.running || this.mode === 'carry', this.t);
       drawRail(s, w, h, this.level, this.egg.y, this.sim.section);
       if (this.mode === 'play') drawAreaName(s, w, this.sim.section, this.areaAge);
     }
     for (const b of this.cast.barks) {
       const at = b.at();
       const pop = clamp(b.age / 0.12, 0, 1) * clamp((b.life - b.age) / 0.1, 0, 1);
-      if (pop > 0.1) bubble(s, b.text, 999, at.x - cx, at.y - cy, w, h, pop, false, Math.min(BUBBLE.bark, w - 34));
-    }
-    if (this.heckler && this.heckler.age > 0) {
-      const a = this.heckler.age;
-      const inn = easeOut(clamp(a / 0.25, 0, 1)) * (1 - clamp((a - 2.7) / 0.3, 0, 1));
-      const bird = art(`Birds/Sparrow/${idle(a, 8)}`);
-      const by = h - 6 + (1 - inn) * 26;
-      enlarged(s, bird, 24 - bird.w, Math.round(by) - bird.h * 2, 2);
-      if (a > 0.3 && a < 2.75) bubble(s, this.heckler.text, 999, 34, by - 22, w, h, clamp((a - 0.3) / 0.12, 0, 1), false, Math.min(BUBBLE.heckle, w - 34));
+      if (pop > 0.1) bubble(s, b.text, 999, at.x - cx, at.y - cy, w, h, pop, false, Math.min(BUBBLE.bark, w - 34), { ...b.spot, x: b.spot.x - cx, y: b.spot.y - cy });
     }
     if (this.talk) {
       const who = this.talk.who;
       const tip = who.voice === VOICES.stork ? { x: who.x - 12, y: who.y - 30 } : Cast.beakOf(who);
-      this.talk.draw(s, tip.x - cx, tip.y - cy, w, h, this.t);
+      const text = this.saying;
+      // There is nothing to climb at home.
+      if (text && this.page?.text !== text) this.page = { text, spot: this.findRoom(text, tip, BUBBLE.talk) };
+      const at = this.homecoming.step > 0 ? null : this.page?.spot;
+      this.talk.draw(s, tip.x - cx, tip.y - cy, w, h, this.t, at && { ...at, x: at.x - cx, y: at.y - cy });
       if (this.prompt) drawPrompt(s, w, h, this.prompt, this.thumbs !== null);
     }
     this.finale?.draw(s, w, this.nestY - this.camY.pos - 52, this.device, this.t);

@@ -318,14 +318,6 @@ export function turn(s: Surface, id: SpriteId, x: number, y: number, angle: numb
   }
 }
 
-/** Every dot of a picture made `z` times bigger. */
-export function enlarged(s: Surface, a: Surface, x: number, y: number, z: number): void {
-  for (let j = 0; j < a.h; j++) for (let i = 0; i < a.w; i++) {
-    const c = a.data[j * a.w + i]!;
-    if (c !== CLEAR) s.rect(x + i * z, y + j * z, z, z, c);
-  }
-}
-
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** Ordered dots: true where something that is `amount` (0-1) present should show at this pixel. */
 const dotted = (x: number, y: number, amount: number): boolean => (BAYER[mod(y, 4) * 4 + mod(x, 4)]! + 0.5) / 16 < amount;

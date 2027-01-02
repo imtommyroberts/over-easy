@@ -16,8 +16,8 @@ import { press, quiet, still } from './shot.ts';
 export interface Playthrough {
   game: Game;
   tape: number[];
-  /** Seconds left on the clock at each finish line. */
-  spare: number[];
+  /** Seconds each climb took. */
+  times: number[];
   /** Everything said to the player, in order. */
   heard: string[];
   modes: string[];
@@ -27,7 +27,7 @@ export function autoplay(skill: Skill, seed = 1, samples = 10, idle = 6, level =
   const plans = [0, 1, 2].map((i) => planSection(new Sim(level), i, skill, samples));
   const game = quiet(undefined, level);
   const { sim } = game;
-  const out: Playthrough = { game, tape: [], spare: [], heard: [], modes: [game.mode] };
+  const out: Playthrough = { game, tape: [], times: [], heard: [], modes: [game.mode] };
 
   let log: SimEvent[] = [];
   const step = sim.step.bind(sim);
@@ -43,7 +43,7 @@ export function autoplay(skill: Skill, seed = 1, samples = 10, idle = 6, level =
     if (out.modes[out.modes.length - 1] !== game.mode) out.modes.push(game.mode);
     const said = game.saying;
     if (said && out.heard[out.heard.length - 1] !== said) out.heard.push(said);
-    for (const e of log) if (e.kind === 'goal') out.spare.push(sim.clock);
+    for (const e of log) if (e.kind === 'goal') out.times.push(sim.clock);
     return log;
   };
   const bot = new Bot(sim, skill, seed);
@@ -68,7 +68,7 @@ export function autoplay(skill: Skill, seed = 1, samples = 10, idle = 6, level =
 if (process.argv[1]?.endsWith('autoplay.ts')) {
   const [, , name = 'expert', seed = '1', path] = process.argv;
   const r = autoplay(SKILLS[name]!, Number(seed));
-  console.log(`${name}: ${(r.tape.length / 120).toFixed(0)}s of play, spare time ${r.spare.map((s) => s.toFixed(0)).join(' / ')}s, falls ${r.game.save.falls}, stork rides ${r.game.save.rides}`);
+  console.log(`${name}: ${(r.tape.length / 120).toFixed(0)}s of play, climbs ${r.times.map((s) => s.toFixed(0)).join(' / ')}s, falls ${r.game.save.falls}`);
   console.log(r.modes.join(' > '));
   console.log(r.heard.map((h) => `  "${h}"`).join('\n'));
   if (path) writeFileSync(path, JSON.stringify(r.tape));

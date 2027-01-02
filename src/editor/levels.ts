@@ -51,8 +51,7 @@ async function judge(i: number, stop: AbortSignal): Promise<Verdict | null> {
 const clock = (s: number): string => (s < 100 ? `${Math.round(s)} seconds` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`);
 
 function opinion(i: number, v: Verdict): string {
-  if (v.kind === 'fine') return `${NAMES[i]} can be climbed. A practised robot takes about ${clock(v.seconds)}, and you get three minutes.`;
-  if (v.kind === 'slow') return `${NAMES[i]} can be climbed, but the robot took about ${clock(v.seconds)} and sometimes ran out of time.`;
+  if (v.kind === 'fine') return `${NAMES[i]} can be climbed. A practised robot takes about ${clock(v.seconds)}.`;
   return `The robot could not finish ${NAMES[i]!.toLowerCase()}. It got as far as height ${Math.round(v.height)} and found no way on from there. It can be wrong about unusual jumps.`;
 }
 

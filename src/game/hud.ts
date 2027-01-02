@@ -7,28 +7,11 @@ import type { Level } from './level/types.ts';
 import { climbName, pressStart, say } from './script.ts';
 import type { Device } from './script.ts';
 import type { Muted } from './sound.ts';
-import { SECTION_SECONDS } from './tuning.ts';
 
 export const clockText = (seconds: number): string => {
   const s = Math.ceil(seconds - 1e-6);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
-
-/** Three minutes, counting down. Turns yolk for the last thirty seconds. */
-export function drawClock(s: Surface, viewW: number, seconds: number, running: boolean, t: number): void {
-  const low = seconds <= 30;
-  const beat = running && low ? Math.max(0, 1 - (1 - (seconds % 1)) * 4) : 0;
-  const cx = Math.round(viewW / 2);
-  const y = 6 + (beat > 0.5 ? 1 : 0);
-  const c = low ? YOLK : WHITE;
-  box(s, 'Interface/Box/Dark', cx - 25, y - 1, 50, 28);
-  // Blinks until you set off.
-  if (running || t % 1 > 0.35 || seconds < SECTION_SECONDS) drawText(s, clockText(seconds), cx, y + 3, c, { scale: 2, align: 'center' });
-  const used = art('Interface/Time bar/Used up');
-  const left = low ? 'Interface/Time bar/Nearly gone' : 'Interface/Time bar/Left';
-  s.blit(used, cx - used.w / 2, y + 23 - used.h);
-  part(s, left, cx - art(left).w / 2, y + 23 - art(left).h, Math.round((art(left).w * clamp(seconds, 0, SECTION_SECONDS)) / SECTION_SECONDS), art(left).h);
-}
 
 /** How far up you are, as three stacked climbs and one small bird. */
 export function drawRail(s: Surface, viewW: number, viewH: number, level: Level, eggY: number, section: number): void {
@@ -61,7 +44,8 @@ export function drawAreaName(s: Surface, viewW: number, index: number, age: numb
   const open = Math.min(easeOut(clamp(age / 0.25, 0, 1)), clamp((life - age) / 0.15, 0, 1));
   const half = Math.round((w / 2 + 9) * open);
   if (half < 4) return;
-  const y = 38;
+  // At the very top, unless the buttons are there.
+  const y = cx + w / 2 + 12 < viewW - 90 ? 6 : 34;
   box(s, 'Interface/Box/Dark', cx - half - 1, y - 1, half * 2 + 2, 36);
   if (open < 1) return;
   measure(name, w, viewW - 26);
