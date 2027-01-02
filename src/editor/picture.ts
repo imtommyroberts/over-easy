@@ -1,6 +1,6 @@
 /** Draws a climb the way the game does, but holding still, with everything in its own place. */
 import { drawText } from '../game/art/font.ts';
-import { DIM, LINE } from '../engine/palette.ts';
+import { DIM, WHITE } from '../engine/palette.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
 import { art } from '../game/art/art.ts';
 import type { SpriteId } from '../game/art/art.ts';
@@ -49,7 +49,7 @@ function drawPieces(s: Surface, level: Level, sim: Sim, climb: number): void {
     sim.gone[p.id] = 0;
     props.draw(s, p, 0);
   }
-  for (const h of level.hazards) if (h.section === climb) drawHazard(s, h, happening(h));
+  for (const h of level.hazards) if (h.section === climb) drawHazard(s, level, h, happening(h));
   // Caught in the middle of a gust, as far as there is one.
   for (const sock of level.socks) {
     const w = level.winds.find((q) => sock.y >= q.y0 && sock.y <= q.y1);
@@ -58,7 +58,7 @@ function drawPieces(s: Surface, level: Level, sim: Sim, climb: number): void {
   // Wind comes and goes in the game, so it is marked down the sides instead.
   for (const w of level.winds) {
     if (w.y1 > floor || w.y0 < top) continue;
-    for (let y = Math.ceil(w.y0) + 4; y < w.y1 - 6; y += 16) for (const x of [-14, FIELD + 5]) drawText(s, w.force < 0 ? '\u2190' : '\u2192', x, y, LINE);
+    for (let y = Math.ceil(w.y0) + 4; y < w.y1 - 6; y += 16) for (const x of [-14, FIELD + 5]) drawText(s, w.force < 0 ? '\u2190' : '\u2192', x, y, WHITE);
   }
 }
 
@@ -112,7 +112,7 @@ function cutOut(t: Thing, climb: number): Surface {
   if (t.look === 'gust') {
     const s = new Surface(60, 40);
     [[4, 6, 40], [16, 14, 36], [2, 22, 44], [20, 30, 24]].forEach(([x, y, w]) => s.rect(x!, y!, w!, 2, DIM));
-    drawText(s, '\u2192', 48, 11, LINE);
+    drawText(s, '\u2192', 48, 11, WHITE);
     return trimmed(s);
   }
   // Up in the air and clear of the walls, where nothing else is.

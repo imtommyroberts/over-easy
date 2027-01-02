@@ -1,16 +1,15 @@
 import type { Layer, Tint } from '../engine/frame.ts';
 import { approach, clamp, easeOut, lerp, smoothDamp, smoothstep, TAU } from '../engine/math.ts';
 import type { Spring } from '../engine/math.ts';
-import { DIM, FILL, LINE, WHITE, YOLK } from '../engine/palette.ts';
-import type { Palette } from '../engine/palette.ts';
+import { DIM, WHITE, WHITE_1, YOLK } from '../engine/palette.ts';
 import { Particles } from '../engine/particles.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
 import { art, bend, stand } from './art/art.ts';
 import type { SpriteId } from './art/art.ts';
 import { drawStork, STORK_H, STORK_W, STORK_X, STORK_Y } from './art/birds.ts';
 import { RATES } from './art/layers.ts';
-import { BEAT as DRAWING, breathe, flicker, idle } from './art/motion.ts';
-import { DANCE, diving, marching, PLAYER_BOX, stuck } from './art/player.ts';
+import { BEAT as DRAWING, flicker, idle } from './art/motion.ts';
+import { DANCE, marching, PLAYER_BOX, stuck } from './art/player.ts';
 import { Actor } from './actor.ts';
 import type { Board } from './board.ts';
 import { Cast, VOICES } from './cast.ts';
@@ -21,7 +20,7 @@ import { buildLevel } from './level/index.ts';
 import { FIELD } from './level/types.ts';
 import type { Level, Section } from './level/types.ts';
 import { MARGIN } from './level/builder.ts';
-import { PALETTES } from './palettes.ts';
+import { coloursAt } from './palettes.ts';
 import { drawForeground } from './paint/decor.ts';
 import { drawDust } from './paint/dust.ts';
 import { drawHazard, drawUpdraft } from './paint/hazards.ts';
@@ -284,7 +283,7 @@ export class Game {
     this.flag = [this.save.section > 0 ? 1 : 0, this.save.section > 1 ? 1 : 0];
     this.enter('plunge');
     this.puppet!.vx = 0;
-    this.actor.act = { pose: 'The bird/Diving/Turning round', face: 1 };
+    this.actor.act = { pose: 'The bird/Idle/Idle 1', face: 1 };
     this.out.play('start');
     this.out.tune(0);
   }
@@ -300,7 +299,7 @@ export class Game {
     const along = Math.min((t % lap) / across, 1);
     p.x = this.nestX + way * reach * (along * 2 - 1);
     p.face = way;
-    this.actor.act = { pose: along < 1 ? marching(t) : 'The bird/Diving/Turning round', face: way };
+    this.actor.act = { pose: along < 1 ? marching(t) : 'The bird/Idle/Idle 1', face: way };
   }
 
   private plunge(): void {
@@ -308,7 +307,7 @@ export class Game {
     const target = this.level.sections[this.save.section]!;
     const { act } = this.actor;
     if (this.modeT < WINDUP) {
-      if (this.modeT >= STARE) this.actor.act = { pose: 'The bird/Diving/Ready', face: -1 };
+      if (this.modeT >= STARE) this.actor.act = { pose: 'The bird/Landing/Crouched', face: -1 };
       return;
     }
     if (p.ground >= 0) {
@@ -320,7 +319,7 @@ export class Game {
       this.out.play('jump');
       this.puff(p.x, p.y - 4, 6);
     }
-    act!.pose = p.vy < 0 ? 'The bird/Diving/Leaping' : diving(this.modeT);
+    act!.pose = p.vy < 0 ? 'The bird/Jumping/Up' : 'The bird/Diving/Diving';
     p.vy = Math.min(p.vy + 780 * DT, 1500);
     p.y += p.vy * DT;
     const settle = smoothstep((this.modeT - WINDUP - 0.5) / 1.4);
@@ -503,7 +502,7 @@ export class Game {
     const passed = (s: number): boolean => was < s && h.t >= s;
     const joy = h.t - CHEER_AT;
     // It holds itself together for as long as it can.
-    if (joy < 0) this.actor.act = { pose: joy < -0.5 ? 'The bird/Diving/Turning round' : DANCE.duck, face: 1, x: joy < -0.5 || this.calm ? 0 : Math.sign(Math.sin(h.t * 50)) * 0.5 };
+    if (joy < 0) this.actor.act = { pose: joy < -0.5 ? 'The bird/Idle/Idle 1' : DANCE.duck, face: 1, x: joy < -0.5 || this.calm ? 0 : Math.sign(Math.sin(h.t * 50)) * 0.5 };
     if (passed(CHEER_AT)) {
       h.step = 3;
       this.out.play('cheer');
@@ -634,7 +633,7 @@ export class Game {
         break;
       case 'kick':
         this.out.play('kick');
-        for (let i = 0; i < 5; i++) this.dust.add({ x: ev.x, y: ev.y + i * 2 - 4, vx: -ev.side * (20 + Math.random() * 40), vy: Math.random() * 40 - 10, life: 0.3, size: 3, colour: LINE });
+        for (let i = 0; i < 5; i++) this.dust.add({ x: ev.x, y: ev.y + i * 2 - 4, vx: -ev.side * (20 + Math.random() * 40), vy: Math.random() * 40 - 10, life: 0.3, size: 3, colour: WHITE_1 });
         break;
       case 'land': {
         const k = clamp(ev.impact / 330, 0, 1);
@@ -642,7 +641,7 @@ export class Game {
         if (k > 0.12) this.out.play(p.kind === 'rope' ? 'rope' : 'land', k);
         this.puff(ev.x, ev.y, Math.round(2 + k * 7));
         // A cloud gives a little of itself away.
-        if (cloudy(p)) for (let i = 0; i < 6; i++) this.dust.add({ x: ev.x + i * 3 - 7.5, y: ev.y - COVER, vx: (i - 2.5) * 13, vy: -14 - Math.random() * 22, gravity: 50, drag: 3, life: 0.35 + Math.random() * 0.3, size: 4, colour: FILL, front: true });
+        if (cloudy(p)) for (let i = 0; i < 6; i++) this.dust.add({ x: ev.x + i * 3 - 7.5, y: ev.y - COVER, vx: (i - 2.5) * 13, vy: -14 - Math.random() * 22, gravity: 50, drag: 3, life: 0.35 + Math.random() * 0.3, size: 4, colour: WHITE_1, front: true });
         if (k > 0.9) this.kickCamera(0.22);
         break;
       }
@@ -664,7 +663,7 @@ export class Game {
       case 'bounce': {
         this.props.struck.set(ev.plat, this.t);
         this.out.play('bounce');
-        this.dust.add({ x: ev.x, y: ev.y, life: 0.35, size: 22, kind: 'ring', colour: LINE });
+        this.dust.add({ x: ev.x, y: ev.y, life: 0.35, size: 22, kind: 'ring', colour: WHITE_1 });
         this.kickCamera(0.18);
         break;
       }
@@ -673,7 +672,7 @@ export class Game {
         this.kickCamera(0.35);
         for (let i = 0; i < 9; i++) {
           const a = (i / 9) * TAU;
-          this.dust.add({ x: ev.x, y: ev.y, vx: Math.cos(a) * 85, vy: Math.sin(a) * 85, drag: 4, life: 0.35, size: 3, colour: i % 2 ? YOLK : LINE, front: true });
+          this.dust.add({ x: ev.x, y: ev.y, vx: Math.cos(a) * 85, vy: Math.sin(a) * 85, drag: 4, life: 0.35, size: 3, colour: i % 2 ? YOLK : WHITE_1, front: true });
         }
         break;
       case 'open': case 'shut':
@@ -686,7 +685,7 @@ export class Game {
         for (let x = 3; x < p.w; x += 5) {
           this.dust.add({
             x: p.x + x, y: p.y + 2, vx: Math.random() * 40 - 20, vy: Math.random() * 20, gravity: p.look === 'wisp' ? -20 : 420,
-            life: 0.7, size: 4, colour: p.look === 'wisp' ? FILL : LINE, kind: p.look === 'twig' ? 'leaf' : 'square', drag: 0.5,
+            life: 0.7, size: 4, colour: p.look === 'wisp' ? WHITE : WHITE_1, kind: p.look === 'twig' ? 'leaf' : 'square', drag: 0.5,
           });
         }
         break;
@@ -703,13 +702,13 @@ export class Game {
   private puff(x: number, y: number, n: number): void {
     for (let i = 0; i < n; i++) {
       const d = i % 2 ? 1 : -1;
-      this.dust.add({ x: x + d * 3, y: y - 1, vx: d * (16 + Math.random() * 44), vy: -Math.random() * 26, gravity: 40, drag: 5, life: 0.22 + Math.random() * 0.22, size: 3.4, colour: LINE });
+      this.dust.add({ x: x + d * 3, y: y - 1, vx: d * (16 + Math.random() * 44), vy: -Math.random() * 26, gravity: 40, drag: 5, life: 0.22 + Math.random() * 0.22, size: 3.4, colour: WHITE_1 });
     }
   }
   private burst(x: number, y: number, n: number, v: number): void {
     for (let i = 0; i < n; i++) {
       const a = Math.PI + (i / (n - 1)) * Math.PI;
-      this.dust.add({ x, y: y - 2, vx: Math.cos(a) * v * (0.6 + Math.random() * 0.6), vy: Math.sin(a) * v * (0.4 + Math.random() * 0.7), gravity: 300, drag: 1.5, life: 0.4 + Math.random() * 0.4, size: 4, colour: LINE, front: true });
+      this.dust.add({ x, y: y - 2, vx: Math.cos(a) * v * (0.6 + Math.random() * 0.6), vy: Math.sin(a) * v * (0.4 + Math.random() * 0.7), gravity: 300, drag: 1.5, life: 0.4 + Math.random() * 0.4, size: 4, colour: WHITE_1, front: true });
     }
   }
   private kickCamera(k: number): void {
@@ -736,7 +735,7 @@ export class Game {
       const y = top + Math.random() * h;
       if (Math.random() < 0.34 * blowing && y > windy.y0 && y < windy.y1) {
         const dir = Math.sign(windy.force);
-        this.dust.add({ x: dir > 0 ? left - 4 : left + w + 4, y, vx: dir * (260 + Math.random() * 120), vy: Math.random() * 10 - 5, life: 1.5, size: 1.7, kind: 'streak', colour: Math.random() < 0.7 ? WHITE : LINE, front: true });
+        this.dust.add({ x: dir > 0 ? left - 4 : left + w + 4, y, vx: dir * (260 + Math.random() * 120), vy: Math.random() * 10 - 5, life: 1.5, size: 1.7, kind: 'streak', colour: Math.random() < 0.7 ? WHITE : WHITE_1, front: true });
       }
     } else if (zone === 2 && Math.random() < 0.006) {
       this.dust.add({ x: left + Math.random() * w, y: top - 4, vx: 8, vy: 18, life: 9, kind: 'feather', colour: WHITE });
@@ -886,8 +885,6 @@ export class Game {
     const cy = lerp(this.prev.camY, this.camY.pos, alpha) + jy;
     const ix = Math.floor(cx);
     const iy = Math.floor(cy);
-    const fx = ix - cx;
-    const fy = iy - cy;
 
     // How far the middle of the view is from the middle of the field, and how high it is.
     const aside = cx + w / 2 - FIELD / 2;
@@ -900,7 +897,7 @@ export class Game {
       const px = src.w / 2 - w / 2 + clamp(aside * rate - lean * (1 - rate), -most, most);
       const py = inSlow(middle, sc.top, rate) - h / 2 + src.oy;
       layer.window(src, Math.floor(px), Math.floor(py), empty);
-      return { s: layer, x: Math.floor(px) - px, y: Math.floor(py) - py };
+      return { s: layer, x: 0, y: 0 };
     };
     const backdrop = back(L.backdrop, sc.backdrop, RATES.backdrop, 0);
     const midground = back(L.midground, sc.midground, RATES.midground, CLEAR);
@@ -919,14 +916,14 @@ export class Game {
       return false;
     });
     const near = this.level.hazards.filter((q) => q.y < seenBottom && q.y + q.h + q.drop > seenTop);
-    for (const q of near) if (q.look !== 'spark') drawHazard(world, q, this.sim.t);
+    for (const q of near) if (q.look !== 'spark') drawHazard(world, this.level, q, this.sim.t);
     for (const k of this.level.socks) if (k.y < seenBottom && k.y > seenTop) drawSock(world, k, this.level.winds, this.sim.t);
     this.drawFlags(world);
     this.cast.draw(world, this.t, iy, iy + h, this.talk?.who ?? null, this.talk?.talking ?? false);
     drawDust(world, this.dust, false);
     if ((this.mode === 'ending' || this.mode === 'talk') && this.homecoming.step > 0) this.drawHome(world);
 
-    // The player gets its own layer so it can move between the big pixels.
+    // Every layer is on the one grid of pixels, and so is the player.
     const e = this.egg;
     let ex = lerp(this.prev.eggX, e.x, alpha);
     let ey = lerp(this.prev.eggY, e.y, alpha);
@@ -935,9 +932,12 @@ export class Game {
       if (g.path) ex = e.x - this.sim.px[g.id]! + Math.round(this.sim.px[g.id]!);
       ey = Math.round(g.path ? this.sim.py[g.id]! : e.y);
     }
-    const layers: Layer[] = [backdrop, midground, { s: world, x: fx, y: fy }];
+    const layers: Layer[] = [backdrop, midground, { s: world, x: 0, y: 0 }];
     const o = this.actor.draw(this.playerArt);
-    layers.push({ s: this.playerArt, x: ex + o.x - cx, y: ey + o.y - cy });
+    // On the ground it keeps its place on the ground. In the air it keeps its place on the screen, or it would shiver.
+    const fixed = e.ground >= 0 && !this.puppet;
+    const on = (at: number, cam: number, whole: number): number => (fixed ? Math.round(at) - whole : Math.round(at - cam));
+    layers.push({ s: this.playerArt, x: on(ex, cx, ix) + Math.round(o.x), y: on(ey, cy, iy) + Math.round(o.y) });
     if (this.stork.on) layers.push(this.drawStorkLayer(cx, cy));
 
     const front = L.front;
@@ -945,10 +945,10 @@ export class Game {
     front.at(-ix, -iy);
     // Clouds, and what comes out of them, are in front of the egg.
     for (const p of veils) this.props.draw(front, p, this.t);
-    for (const q of near) if (q.look === 'spark') drawHazard(front, q, this.sim.t);
+    for (const q of near) if (q.look === 'spark') drawHazard(front, this.level, q, this.sim.t);
     for (const g of this.level.winds) drawGust(front, g, this.sim.t, { left: Math.max(ix, -8), right: Math.min(ix + w, FIELD + 8), top: iy, bottom: iy + h });
     drawDust(front, this.dust, true);
-    layers.push({ s: front, x: fx, y: fy });
+    layers.push({ s: front, x: 0, y: 0 });
 
     const fore = L.foreground;
     fore.clear();
@@ -957,7 +957,7 @@ export class Game {
     const ny = middle * rate - h / 2;
     const [kx, ky] = [ix, Math.floor(ny)];
     const seen = drawForeground(fore, this.level, (d) => ({ x: d.x - kx, y: Math.round(d.y * rate) - ky }), this.t, this.calm, { x: ex - cx, y: ey - cy - 8 });
-    if (seen) layers.push({ s: fore, x: fx, y: ky - ny });
+    if (seen) layers.push({ s: fore, x: 0, y: 0 });
 
     L.hud.clear();
     L.hud.at(0, 0);
@@ -968,21 +968,22 @@ export class Game {
   }
 
   private tint(cx: number, cy: number): Tint {
-    const base: Palette = PALETTES[this.pal]!;
+    const tall = this.view.h;
     const falling = this.mode === 'plunge';
     let ring: Tint['ring'] = null;
     if (this.ring) {
       const k = clamp(this.ring.t / 1.1, 0, 1);
-      ring = { x: this.ring.x - cx, y: this.ring.y - cy, r: k * k * (this.view.w + this.view.h) * 0.95 + 6 * Math.min(1, this.ring.t * 12), palette: PALETTES[this.ring.to]! };
+      const { to } = this.ring;
+      ring = { x: this.ring.x - cx, y: this.ring.y - cy, r: k * k * (this.view.w + this.view.h) * 0.95 + 6 * Math.min(1, this.ring.t * 12), row: (y) => coloursAt(to, y, tall) };
     }
-    return { row: falling ? (y) => PALETTES[this.zone(cy + y)]! : () => base, ring };
+    return { row: (y) => coloursAt(falling ? this.zone(cy + y) : this.pal, y, tall), ring };
   }
 
   private drawStorkLayer(cx: number, cy: number): Layer {
     const st = this.stork;
     this.storkArt.clear();
     this.storkArt.blit(drawStork(st.flap), 0, 0, { flip: true });
-    return { s: this.storkArt, x: st.x - (STORK_W - STORK_X) - cx, y: st.y - STORK_Y - cy };
+    return { s: this.storkArt, x: Math.round(st.x - (STORK_W - STORK_X) - cx), y: Math.round(st.y - STORK_Y - cy) };
   }
 
   private drawFlags(s: Surface): void {
@@ -994,14 +995,14 @@ export class Game {
       const fy = y - 12 - up * 27;
       // Tied to the pole on one side, so it ripples more the further out it is.
       const cloth = art('The town/Flag/Cloth');
-      bend(s, 'The town/Flag/Cloth', x + 2 + cloth.w / 2, fy + 11, (u) => ({ x: 0, y: Math.sin(this.t * 6 - u * 7.6) * 1.3 * u * up }));
+      bend(s, 'The town/Flag/Cloth', x + 2 + cloth.w / 2, fy + 12, (u) => ({ x: 0, y: Math.sin(this.t * 6 - u * 7.6) * 1.3 * u * up }));
     });
   }
 
   /** The stork, seeing the player in. */
   private drawHome(s: Surface): void {
     if (this.stork.on) return;
-    const pose = this.talk?.talking ? (flicker(this.t) ? 'Talking' : 'Idle 1') : this.talk ? breathe(this.t) : idle(this.t);
+    const pose = this.talk?.talking ? (flicker(this.t) ? 'Talking' : 'Idle 1') : idle(this.t);
     stand(s, `Birds/Stork/${pose}`, this.nestX + 26, this.nestY + 2, { flip: true });
   }
 

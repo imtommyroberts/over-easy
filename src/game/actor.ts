@@ -1,12 +1,14 @@
 import { approach, clamp, easeOut } from '../engine/math.ts';
 import type { Surface } from '../engine/surface.ts';
-import { dazed, drawPlayer, falling, idling, PLAYER_X, PLAYER_Y, running, tumbling } from './art/player.ts';
+import { drawPlayer, falling, idling, PLAYER_X, PLAYER_Y, running } from './art/player.ts';
 import type { PlayerPose } from './art/player.ts';
 import type { Egg, SimEvent } from './sim.ts';
 
 const FLIP = 0.42;
 /** Seconds the little jump out of the ground takes. */
 const HOP = 0.42;
+
+const BALL: PlayerPose = 'The bird/Tumbling/Ball';
 
 /** What a scene wants the bird to do, instead of whatever its legs would be doing. */
 export interface Act {
@@ -32,6 +34,8 @@ export class Actor {
   private flipDir = 1;
   private hopT = HOP;
   private tumble = 0;
+  /** Quarter turns made, while it is a ball. */
+  private quarters = 0;
   private idle = 0;
   private far = 0;
   private t = 0;
@@ -85,9 +89,10 @@ export class Actor {
     this.idle = still ? this.idle + dt : 0;
 
     this.face = this.gaze && still ? (this.gaze.x < e.x ? -1 : 1) : e.face;
-    this.pose = this.flipT < FLIP ? tumbling(easeOut(this.flipT / FLIP) * this.flipDir)
-      : e.stun > 0 ? dazed(this.t)
-      : this.tumble > 0 ? tumbling(this.tumble)
+    this.quarters = Math.round(4 * (this.flipT < FLIP ? easeOut(this.flipT / FLIP) * this.flipDir : this.tumble));
+    this.pose = this.flipT < FLIP ? BALL
+      : e.stun > 0 ? 'The bird/Hurt/Dazed'
+      : this.tumble > 0 ? BALL
       : e.gripping ? 'The bird/Holding on/Gripping'
       : air ? (e.vy < 0 ? 'The bird/Jumping/Up' : falling(this.t))
       // Nobody in a run stops to crouch.
@@ -99,7 +104,7 @@ export class Actor {
   draw(into: Surface): { x: number; y: number } {
     into.clear();
     const { act } = this;
-    drawPlayer(into, act?.pose ?? this.pose, act?.face ?? this.face);
+    drawPlayer(into, act?.pose ?? this.pose, act?.face ?? this.face, this.quarters);
     const u = this.hopT / HOP;
     return { x: (act?.x ?? 0) - PLAYER_X, y: this.lift - (act?.up ?? 0) - 4 * u * (1 - u) * 18 - PLAYER_Y };
   }

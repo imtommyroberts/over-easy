@@ -1,162 +1,87 @@
 import { Rng } from '../../engine/math.ts';
 import type { Surface } from '../../engine/surface.ts';
-import { art, column, fill, ledge, nearest, row, stand, strand, stretch } from '../art/art.ts';
-import type { SpriteId } from '../art/art.ts';
+import { art, column, fill, ledge, row, slab, stand, strand } from '../art/art.ts';
 import type { Level, Plat, Section } from '../level/types.ts';
 import { looksOf } from './kit.ts';
-import { paintArm, paintTreePieces, paintTrunk, wallBy } from './tree.ts';
+import { paintStrut, paintTreePieces, paintTrunk, wallBy } from './tree.ts';
 
 /** The town's name, and how far up from the square it hangs. */
 export const NAME_BOARD = { art: 'The town/Name board/Upper Perching', x: 136.5, up: 93 } as const;
 
-/** Head and shoulders of somebody at home, for windows and holes. */
-function resident(s: Surface, x: number, y: number, dir: number): void {
-  stand(s, 'The town/Neighbour/At a window', x + dir * 0.5, y + 6, { flip: dir < 0 });
-}
-
 /** Rows of roofs in the distance, and the sky above them. */
 export function paintFarTown(far: Surface, near: Surface, f0: number, f1: number, n0: number, n1: number): void {
   const rng = new Rng(12);
-  for (let i = 0; i < 150; i++) {
-    const x = rng.int(0, far.w) + 0.5;
-    const y = rng.int(f0 + 140, f1);
-    const kind = rng.chance(0.06) ? 'Twinkling' : rng.chance(0.3) ? 'Bright' : 'Faint';
-    stand(far, `The town/Star/${kind}`, x, y + (kind === 'Twinkling' ? 2 : 1));
-  }
+  for (let i = 0; i < 60; i++) stand(far, 'The town/Star/Twinkling', rng.int(0, far.w) + 0.5, rng.int(f0 + 140, f1));
   stand(far, 'The town/Moon/Full', 362, Math.round(f0 + (f1 - f0) * 0.46) + 34);
 
   // Tall thin houses, fewer of them the higher you look, until there is only sky.
-  const n = 26;
+  const roof = art('The town/Distant house/Roof');
+  const storey = art('The town/Distant house/Wall').h;
+  const n = 18;
   for (let i = 0; i < n; i++) {
     const x = Math.round(((i * 0.618034) % 1) * (near.w + 20));
-    const size = rng.pick(['Narrow', 'Medium', 'Wide'] as const);
-    const top = Math.round(n0 + (n1 - n0) * (0.03 + 0.9 * (i / n) ** 0.8));
-    const roof = art(`The town/Distant roof/${size}`);
-    const eaves = top + roof.h;
+    const eaves = Math.round(n0 + (n1 - n0) * (0.03 + 0.9 * (i / n) ** 0.8)) + roof.h;
     // Counted down from the eaves, so that the windows line up with them.
-    const wall = `The town/Distant house/${size}` as const;
-    const storey = art(wall).h;
-    column(near, wall, x, eaves, eaves + Math.ceil((n1 + 110 - eaves) / storey) * storey);
-    stand(near, `The town/Distant roof/${size}`, x, eaves);
+    column(near, 'The town/Distant house/Wall', x, eaves, eaves + Math.ceil((n1 + 110 - eaves) / storey) * storey);
+    stand(near, 'The town/Distant house/Roof', x, eaves);
   }
 }
 
-const WALLS = ['The town/Wall/Boards', 'The town/Wall/Shingles', 'The town/Wall/Bricks', 'The town/Wall/Boards', 'The town/Wall/Plaster'] as const;
-
+/** The houses at either side. They can be kicked, so they have an outline. */
 export function paintTownEdges(s: Surface, sec: Section, margin: number, field: number): void {
   const rng = new Rng(52);
+  const corner = art('The town/House/Corner').w / 2;
   for (const right of [false, true]) {
     const x0 = right ? field : -margin;
-    const inX = (d: number, w: number): number => (right ? field + d : -d - w);
-    let y = sec.floor;
-    while (y > sec.top) {
-      const h = Math.min(rng.int(96, 170), y - sec.top);
-      fill(s, rng.pick(WALLS), x0, y - h, margin, h);
-      for (let k = 0; k < 3; k++) {
-        const d = 9 + k * 44 + rng.int(0, 8);
-        for (let wy = y - h + 22; wy < y - 26; wy += rng.int(40, 58)) {
-          if (rng.chance(0.16)) continue;
-          const lit = rng.chance(0.62);
-          if (rng.chance(0.4)) {
-            const cx = inX(d, 14) + 7;
-            stand(s, lit ? 'The town/Round window/Lit' : 'The town/Round window/Dark', cx, wy + 15);
-            if (lit && rng.chance(0.6)) resident(s, cx, wy + 8, right ? -1 : 1);
-            stand(s, 'The town/Round window/Perch', cx, wy + 20);
-          } else {
-            const wx = inX(d, 11);
-            stand(s, lit ? 'The town/Window/Lit' : 'The town/Window/Dark', wx + 5.5, wy + 16);
-            if (lit && rng.chance(0.4)) resident(s, wx + 5, wy + 8, right ? -1 : 1);
-            stand(s, 'The town/Window/Sill', wx + 5.5, wy + 19);
-          }
-        }
-      }
-      // Eaves between one house and the next.
-      row(s, 'The town/Eaves/Repeats sideways', x0, x0 + margin, y - h + 4);
-      y -= h;
+    fill(s, 'The town/House/Boards', x0, sec.top, margin, sec.floor - sec.top);
+    for (let y = sec.floor - rng.int(96, 170); y > sec.top; y -= rng.int(96, 170)) row(s, 'The town/House/Eaves', x0, x0 + margin, y);
+    for (let k = 0; k < 3; k++) for (let y = sec.floor - 26 - k * 17; y > sec.top + 30; y -= rng.int(62, 96)) {
+      const d = 19 + k * 44;
+      stand(s, rng.chance(0.55) ? 'The town/Window/Lit' : 'The town/Window/Dark', right ? field + d : -d, y);
     }
-    column(s, 'The town/Wall/Corner', right ? field + 0.5 : -0.5, sec.top, sec.floor);
+    column(s, 'The town/House/Corner', right ? field + corner : -corner, sec.top, sec.floor, right);
   }
 }
 
-export function paintBoardwalk(s: Surface, front: Surface, sec: Section, margin: number, field: number): void {
-  const rng = new Rng(61);
-  const y = sec.floor;
-  row(s, 'The town/Boardwalk/Repeats sideways', -margin, field + margin, y + 18);
-  // The forest poking through the planks.
-  for (let x = -margin; x < field + margin; x += rng.int(18, 50)) stand(rng.chance(0.5) ? front : s, rng.chance(0.5) ? 'The woods/Leaves/Sprig' : 'The woods/Leaves/Tuft', x, y + 2);
+export function paintBoardwalk(s: Surface, sec: Section, margin: number, field: number): void {
+  const id = 'The town/Boardwalk/Repeats sideways';
+  row(s, id, -margin, field + margin, sec.floor + art(id).h);
   // Name board, strung over the square.
-  stand(s, NAME_BOARD.art, NAME_BOARD.x, y - NAME_BOARD.up);
+  stand(s, NAME_BOARD.art, NAME_BOARD.x, sec.floor - NAME_BOARD.up);
 }
 
-/** A house built out in the boughs, with its ridge to stand on. An arm of the tree holds it up. */
+/** A house built out in the boughs, with its ridge to stand on. */
 export function paintTreehouse(s: Surface, level: Level, p: Plat): void {
-  const rng = looksOf(p, 131);
-  const { x, y, w } = p;
-  const cx = x + w / 2;
-  paintArm(s, level, cx, y + 72);
-  ledge(s, rng.chance(0.5) ? 'The town/Hill house/Boards' : 'The town/Hill house/Bricks', x, y + 16, w);
-  ledge(s, 'The town/Hill house/Roof', x, y + 3, w);
-  const pane = (at: number, bottom: number, lit: boolean): void => stand(s, lit ? 'The town/Hill window/Lit' : 'The town/Hill window/Dark', at, bottom);
-  const wy = y + 26;
-  if (rng.chance(0.5)) stand(s, 'The town/Hill window/Round', cx, wy + 13);
-  else for (const i of [-8, 8]) pane(cx + i, wy + 12, rng.chance(0.75));
-  pane(cx, wy + 36, rng.chance(0.4));
-  if (rng.chance(0.6)) stand(s, 'The town/Hill house/Chimney', cx + rng.pick([-1, 1]) * (w / 2 + 3) + 0.5, y + 7);
+  const cx = p.x + p.w / 2;
+  paintStrut(s, level, cx, p.y + 52);
+  ledge(s, 'The town/Treehouse/Walls', p.x, p.y + 18, p.w);
+  stand(s, looksOf(p, 131).chance(0.7) ? 'The town/Window/Lit' : 'The town/Window/Dark', cx + 0.5, p.y + 42);
+  ledge(s, 'The town/Treehouse/Roof', p.x, p.y, p.w);
 }
 
-export function paintSill(s: Surface, front: Surface, p: Plat): void {
-  ledge(s, 'The town/Sill/For standing on', p.x, p.y, p.w, p.side === 'r');
-  // A pot of something, tucked against the wall and out of the way.
-  if (looksOf(p, 91).chance(0.7)) stand(front, 'The town/Flowerpot/On the sill', p.side === 'l' ? p.x + 5 : p.x + p.w - 5, p.y);
-}
-
-/** A lamp, on a post if there is something not far below for it to stand on, and otherwise on a bracket. */
+/** A plank, on a post if there is something not far below for it to stand on, and otherwise on a prop. */
 export function paintLamp(s: Surface, level: Level, p: Plat, foot: number): void {
   const cx = p.x + p.w / 2;
-  if (foot - p.y < 90) {
-    column(s, 'The town/Lamp/Post', cx, p.y + 14, foot);
-    stand(s, 'The town/Lamp/Foot', cx, foot);
-  } else paintBracket(s, level, p);
-  stand(s, 'The town/Lamp/Lantern', cx, p.y + 14);
+  if (foot - p.y < 90) column(s, 'The town/Strut/Wooden', cx, p.y + 12, foot);
+  else paintStrut(s, level, cx, p.y + 10);
+  ledge(s, 'The town/Plank/For standing on', p.x, p.y, p.w);
 }
 
-/** What holds up a lamp or a sign that hangs beside the trunk or a house. */
-function paintBracket(s: Surface, level: Level, p: Plat): void {
+/** What holds up something flat that is fixed to the trunk or a house at one end. */
+function paintShelf(s: Surface, level: Level, p: Plat): void {
   const wall = wallBy(level, p.x + p.w / 2, p.y);
-  const from = wall > p.x ? p.x + p.w : wall;
-  const long = wall > p.x ? wall - from : p.x - wall;
-  if (long > 3) ledge(s, 'The town/Shop sign/Bracket', from, p.y, long);
+  if (wall <= p.x) paintStrut(s, level, p.x + p.w * 0.7, p.y + 5, wall);
+  else if (wall >= p.x + p.w) paintStrut(s, level, p.x + p.w * 0.3, p.y + 5, wall);
 }
 
-/** A prop from a loose end down to the nearest wall. Everything in the town is fixed to the tree or to a house. */
-function paintStrut(s: Surface, level: Level, x: number, y: number): void {
-  const wall = wallBy(level, x, y);
-  const away = Math.abs(wall - x);
-  if (away > 3) strand(s, 'The town/Awning/Pole', x, y, wall, y + Math.min(away, 46));
-}
-
-export function paintCrate(s: Surface, p: Plat): void {
-  const { x, y, w, h } = p;
-  const [id, cw, ch]: [SpriteId, number, number] = w < 26 ? ['The town/Crate/Small', 24, 20] : ['The town/Crate/Large', 28, 24];
-  stretch(s, id, x + w / 2, y + h, w - cw, h - ch);
-}
-
-/** A shop sign doing an extra job. */
-export function paintSign(s: Surface, level: Level, p: Plat): void {
-  paintBracket(s, level, p);
-  const wares: SpriteId[] = ['The town/Shop sign/Worms', 'The town/Shop sign/Loaves', 'The town/Shop sign/Hats'];
-  stretch(s, wares[p.seed % 3]!, p.x + p.w / 2, p.y + 19, p.w - 24, 0);
-}
-
-/** Trestle and goods under the big awning on the square. */
-export function paintStall(s: Surface, awning: Plat, ground: number): void {
-  const cx = awning.x + awning.w / 2;
-  stand(s, 'The town/Seed stall/Table', cx, ground);
-  for (const d of [-15, 0, 15]) stand(s, 'The town/Seeds/Sack', cx + d, ground - 12);
-}
-
-export function paintPulley(s: Surface, p: Plat): void {
-  if (p.path?.kind === 'lift') stand(s, 'The town/Bucket/Pulley', p.x + p.w / 2, p.y - p.path.rise - 41);
+/** The wheel over a bucket, on a bar from the nearest wall. */
+export function paintPulley(s: Surface, level: Level, p: Plat): void {
+  if (p.path?.kind !== 'lift') return;
+  const x = Math.round(p.x + p.w / 2);
+  const y = Math.round(p.y - p.path.rise - 41);
+  const hub = y - Math.round(art('The town/Washing line/Wheel').h / 2);
+  strand(s, 'The town/Strut/Wooden', x, hub, wallBy(level, x, hub), hub);
+  stand(s, 'The town/Washing line/Wheel', x, y);
 }
 
 /** Everything in the town that stands still, back to front. */
@@ -178,18 +103,20 @@ export function paintTown(s: Surface, front: Surface, level: Level, sec: Section
   for (const look of ['washing', 'wire']) for (const p of of(look)) for (const x of [p.x, p.x + p.w]) paintStrut(s, level, x, p.y + 4);
   paintTreePieces(s, front, level, all);
   for (const p of of('lamp')) paintLamp(s, level, p, footing(p.x + p.w / 2, p.y));
-  for (const p of of('sign')) paintSign(s, level, p);
-  for (const p of of('bucket')) paintPulley(s, p);
-  if (backdrop) paintBoardwalk(s, front, sec, margin, field);
-  // The lowest awning on the square shades a stall.
+  if (backdrop) paintBoardwalk(s, sec, margin, field);
   for (const p of of('awning')) {
-    if (sec.floor - p.y < 70 && p.w > 50) paintStall(s, p, sec.floor);
-    else for (const x of [p.x + 2, p.x + p.w - 2]) paintStrut(s, level, x, p.y + 8);
+    // The lowest awning on the square shades a stall.
+    const stall = sec.floor - p.y < 70 && p.w > 50;
+    if (stall) stand(s, 'The town/Seed stall/Table', p.x + p.w / 2, sec.floor);
+    for (const x of [p.x + 3, p.x + p.w - 3]) {
+      if (stall) column(s, 'The town/Strut/Wooden', x, p.y + 6, sec.floor);
+      else paintStrut(s, level, x, p.y + 8);
+    }
   }
-  for (const p of of('crate')) paintCrate(s, p);
-  for (const p of of('roof')) ledge(s, 'The town/Roof ridge/For standing on', p.x, p.y, p.w);
-  for (const p of of('bridge')) ledge(s, nearest(p.w, ['The town/Bridge/Short', 'The town/Bridge/Medium', 'The town/Bridge/Long']), p.x, p.y, p.w);
-  for (const p of of('balcony')) ledge(s, nearest(p.w, ['The town/Balcony/Small', 'The town/Balcony/Large']), p.x, p.y, p.w, p.side === 'r');
-  for (const p of of('sill')) paintSill(s, front, p);
-  for (const p of of('peg')) ledge(s, 'The town/Peg/For standing on', p.x, p.y, p.w, p.side === 'r');
+  for (const look of ['sign', 'sill', 'balcony']) for (const p of of(look)) paintShelf(s, level, p);
+  for (const p of of('sign')) ledge(s, 'The town/Shop sign/Hanging', p.x, p.y, p.w);
+  for (const p of of('crate')) slab(s, 'The town/Crate/Wooden', p.x, p.y, p.w, p.h);
+  for (const p of of('balcony')) ledge(s, 'The town/Balcony/For standing on', p.x, p.y, p.w, p.side === 'r');
+  for (const p of of('bucket')) paintPulley(s, level, p);
+  for (const look of ['bridge', 'sill', 'peg']) for (const p of of(look)) ledge(s, 'The town/Plank/For standing on', p.x, p.y, p.w);
 }

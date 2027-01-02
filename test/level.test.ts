@@ -108,7 +108,7 @@ test('a decoration is drawn in its own layer and no other', () => {
   const layers = ['backdrop', 'midground', 'back', 'front', 'foreground'] as const;
   for (const layer of layers) {
     const t = newThing('decor');
-    Object.assign(t.s, { layer, art: 'The town/Crate/Small' });
+    Object.assign(t.s, { layer, art: 'The town/Crate/Wooden' });
     t.n.h = 100;
     assert.equal(layerOfThing(t), layer === 'back' || layer === 'front' ? 'gameplay' : layer);
     const level = buildLevel([[t], [], []]);

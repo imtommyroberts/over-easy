@@ -13,7 +13,7 @@ export interface Layer {
 export interface Tint {
   row(y: number): Palette;
   /** Inside this circle a different palette applies: how one section bleeds into the next. */
-  ring: { x: number; y: number; r: number; palette: Palette } | null;
+  ring: { x: number; y: number; r: number; row(y: number): Palette } | null;
 }
 
 /** Turn a layer's palette indices into pixels. `out` must hold at least w * h entries. */
@@ -34,7 +34,8 @@ export function colourize(l: Layer, tint: Tint, out: Uint32Array): void {
         const a = start + clamp(Math.floor(ring.x - half - l.x), 0, w);
         const b = start + clamp(Math.ceil(ring.x + half - l.x), 0, w);
         for (; k < a; k++) out[k] = pal[data[k]!]!;
-        for (; k < b; k++) out[k] = ring.palette[data[k]!]!;
+        const inside = ring.row(sy);
+        for (; k < b; k++) out[k] = inside[data[k]!]!;
       }
     }
     for (; k < end; k++) out[k] = pal[data[k]!]!;

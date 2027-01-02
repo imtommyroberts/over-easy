@@ -18,9 +18,9 @@ export function drawSock(s: Surface, sock: Sock, winds: readonly Wind[], t: numb
   const soon = w ? brewing(w, t) : 0;
   let pose: SpriteId = 'The sky/Odd sock/Hanging';
   if (blowing > 0.4) pose = mod(t * 9, 2) < 1 ? 'The sky/Odd sock/Flying 1' : 'The sky/Odd sock/Flying 2';
-  // It lifts, drops back, and lifts further.
-  else if (soon > 0.45) pose = mod(t * 6, 2) < 1 ? 'The sky/Odd sock/Stirring 1' : 'The sky/Odd sock/Stirring 2';
-  else if (blowing > 0.05 || (soon > 0 && mod(t * 6, 2) < 1)) pose = 'The sky/Odd sock/Stirring 1';
+  // It lifts and drops back.
+  else if (soon > 0.45) pose = mod(t * 6, 2) < 1 ? 'The sky/Odd sock/Hanging' : 'The sky/Odd sock/Flying 2';
+  else if (blowing > 0.05) pose = 'The sky/Odd sock/Flying 2';
   stand(s, pose, sock.x, sock.y - stick.h + art(pose).h, { flip: !!w && w.force < 0 });
 }
 
@@ -43,8 +43,7 @@ export function drawGust(s: Surface, w: Wind, t: number, view: { left: number; r
     if (soon) {
       const k = clamp(soon * 1.5 - late * 0.5, 0, 1);
       if (k <= 0) continue;
-      const id = k < 0.35 ? 'Effects/Gust/Gathering 1' : 'Effects/Gust/Gathering 2';
-      stand(s, id, from + dir * (8 + k * 16 + Math.round(Math.sin(t * 20 + row * 2))), y, { flip: dir < 0 });
+      stand(s, 'Effects/Gust/Gathering', from + dir * (8 + k * 16 + Math.round(Math.sin(t * 20 + row * 2))), y, { flip: dir < 0 });
       continue;
     }
     const gone = age - late * 0.35;

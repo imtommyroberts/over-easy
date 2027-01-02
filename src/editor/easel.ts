@@ -1,5 +1,5 @@
 /** Where one sprite is drawn. */
-import { BLACK, DIM, FAR, FILL, GLOW, LINE, MID, SKY, WHITE, YOLK } from '../engine/palette.ts';
+import * as slot from '../engine/palette.ts';
 import { CLEAR, Surface } from '../engine/surface.ts';
 import { LEDGES, repaint } from '../game/art/art.ts';
 import type { LedgeId, SpriteId } from '../game/art/art.ts';
@@ -11,12 +11,18 @@ import { css, el, magnify, pale, paint, SCENES } from './paper.ts';
 import { parts, title } from './store.ts';
 import type { Store } from './store.ts';
 
-const COLOURS = [
-  [BLACK, 'Black', 'Always dark'], [WHITE, 'White', 'Always pale'], [YOLK, 'Yolk', 'The one accent colour'],
-  [LINE, 'Line', 'Pale at night, dark by day'], [FILL, 'Fill', 'Inside solid things: dark at night, pale by day'],
-  [MID, 'Mid', 'Quiet detail'], [DIM, 'Dim', 'Louder detail'], [FAR, 'Far', 'Things in the distance, barely there'],
-  [GLOW, 'Glow', 'The sun, the moon and warm air'], [SKY, 'Sky', 'The same colour as the sky behind'],
-] as const;
+/** Every colour, in ramps from dark to light. The number keys pick the first ten. */
+const COLOURS: readonly (readonly [slot: number, label: string, about: string])[] = [
+  [slot.BLACK, 'Outline', 'One pixel round everything that can be touched'],
+  ...([[slot.WHITE_3, 'deep shade'], [slot.WHITE_2, 'shade'], [slot.WHITE_1, 'half shade'], [slot.WHITE, 'lit']] as const).map(([c, how]) => [c, 'White', how] as const),
+  ...([[slot.RUST, 'deep shade'], [slot.ORANGE, 'shade'], [slot.YOLK, 'base'], [slot.YOLK_LIGHT, 'lit']] as const).map(([c, how]) => [c, 'Yolk', how] as const),
+  ...([[slot.WINE, 'shade'], [slot.RED, 'base'], [slot.PINK, 'lit']] as const).map(([c, how]) => [c, 'Red', how] as const),
+  ...([[slot.NAVY, 'shade'], [slot.BLUE, 'base'], [slot.ICE, 'lit']] as const).map(([c, how]) => [c, 'Blue', how] as const),
+  ...([['Wood', slot.WOOD], ['Leaf', slot.LEAF], ['Stone', slot.STONE], ['Trunk', slot.TRUNK]] as const)
+    .flatMap(([name, ramp]) => ramp.map((c, i) => [c, name, `${i + 1} of ${ramp.length}, dark to light`] as const)),
+  [slot.MID, 'Mid ground', 'Shapes a long way off'], [slot.DIM, 'Mid ground, lit', 'Their lit edges'], [slot.FAR, 'Backdrop', 'Shapes further off still'],
+  [slot.GLOW, 'Glow', 'The sun, the moon and the stars'], [slot.SKY, 'Sky', 'Changes down the screen in the game'],
+];
 
 const TOOLS = [
   ['pencil', 'Pencil', 'B'], ['eraser', 'Eraser', 'E'], ['line', 'Line', 'L'], ['fill', 'Fill', 'G'], ['pick', 'Pick colour', 'I'], ['move', 'Move', 'V'],
@@ -26,7 +32,7 @@ type Tool = (typeof TOOLS)[number][0];
 const BIGGEST = 220;
 
 /** Kept from one sprite to the next. */
-const hand = { tool: 'pencil' as Tool, colour: BLACK as number, brush: 1, mirror: false, grid: true, scene: 0 };
+const hand = { tool: 'pencil' as Tool, colour: slot.BLACK as number, brush: 1, mirror: false, grid: true, scene: 0 };
 
 interface Spot {
   x: number;
