@@ -17,16 +17,20 @@ const until = (h: Hazard, t: number): number => {
 
 /** `t` must be the simulation's own clock, or what you see is not what hits you. */
 export function drawHazard(s: Surface, level: Level, h: Hazard, t: number): void {
-  if (h.look === 'bramble') bramble(s, h);
+  if (h.look === 'bramble') bramble(s, level, h);
   else if (h.look === 'acorn') acorn(s, level, h, t);
   else if (h.look === 'cuckoo') cuckoo(s, h, t);
   else spark(s, h, t);
 }
 
-function bramble(s: Surface, h: Hazard): void {
-  // Each shares an outline with the next.
-  const n = Math.max(2, Math.round((h.w - 1) / 4));
-  for (let i = 0; i < n; i++) stand(s, 'The tree/Bramble/Thorn', h.x + h.w / 2 + (i - (n - 1) / 2) * 4, h.y + h.h, { flip: i % 2 === 1 });
+function bramble(s: Surface, level: Level, h: Hazard): void {
+  // Each shares an outline with the next, and none hangs over the end of the ledge.
+  const n = Math.max(2, Math.floor((h.w - 1) / 4));
+  const half = (n * 4 + 1) / 2;
+  const on = level.plats.find((p) => Math.abs(p.y - h.y - h.h) < 3 && h.x + h.w > p.x && h.x < p.x + p.w);
+  // The ends of a branch are rounded.
+  const cx = on ? clamp(h.x + h.w / 2, on.x + half + 2, on.x + on.w - half - 2) : h.x + h.w / 2;
+  for (let i = 0; i < n; i++) stand(s, 'The tree/Bramble/Thorn', cx + (i - (n - 1) / 2) * 4, h.y + h.h);
 }
 
 function acorn(s: Surface, level: Level, h: Hazard, t: number): void {
@@ -44,9 +48,11 @@ function acorn(s: Surface, level: Level, h: Hazard, t: number): void {
   stand(s, `Birds/Jay/${ducking ? 'Letting go' : idle(t)}`, cx + (right ? 5 : -5), h.y - 5, { flip: right });
   // Old shells, so it is clear where not to stand before the first one lands.
   stand(s, 'The woods/Acorn/Where they land', cx, h.y + h.drop + 8);
-  if (ducking) return nut(s, cx, h.y - 3);
+  // It drops through the floor of the next climb, if that is where the jay is.
+  const under = held && level.sections.some((sec) => Math.abs(sec.top - h.y) < 12) ? art('The town/Boardwalk/Repeats sideways').h : 0;
+  if (ducking) return under ? undefined : nut(s, cx, h.y - 3);
   const fallen = threat(h, t);
-  if (fallen >= 0) return nut(s, cx, h.y + fallen + 4);
+  if (fallen >= 0) return fallen < under ? undefined : nut(s, cx, h.y + fallen + 4);
   // Bits, for a moment, where it landed.
   const since = beatAt(h.beat!, t) * h.beat!.period - h.beat!.on * h.beat!.period;
   if (since < 0.22) for (const d of [-1, 1]) stand(s, 'Effects/Dust/Small', cx + d * (3 + since * 40), h.y + h.drop + 8 - since * 30 + since * since * 130);

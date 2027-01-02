@@ -67,7 +67,7 @@ export function paintCloud(front: Surface, p: Plat): void {
 export function paintNest(s: Surface, front: Surface, p: Plat): void {
   const cx = p.x + p.w / 2;
   // Whoever is home sits between the two.
-  stand(s, 'The sky/Nest/Back', cx, p.y + 26);
+  stand(s, 'The sky/Nest/Back', cx, p.y + 34);
   stand(front, 'The sky/Nest/Front', cx, p.y + 23);
 }
 

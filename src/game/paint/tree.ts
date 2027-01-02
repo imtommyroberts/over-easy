@@ -37,8 +37,8 @@ export function wallBy(level: Level, x: number, y: number): number {
 export function paintTrunk(s: Surface, level: Level, sec: Section): void {
   const i = level.sections.indexOf(sec);
   const last = i === level.sections.length - 1;
-  // Up to where the boughs under the nest begin to fork.
-  const top = last ? sec.top + 22 : sec.top;
+  // Up to the bowl of the nest, which hides the end of it.
+  const top = last ? sec.top + 14 : sec.top;
   taper(s, 'The tree/Trunk/Bark', top, sec.floor, (y) => trunkAt(level, y));
   // In the town, whatever sticks out of the face of the trunk is somebody's doorstep.
   const face = level.plats.filter((p) => p.section === i && p.look !== 'floor' && inTrunk(level, p));
@@ -77,7 +77,15 @@ export const paintShelf = (s: Surface, p: Plat): void => ledge(s, 'The tree/Brac
 export function paintTreePieces(s: Surface, front: Surface, level: Level, plats: readonly Plat[]): void {
   const of = (look: string): Plat[] => plats.filter((p) => p.look === look);
   // Every prop before any limb, so that none of them crosses a side that can be kicked. Limbs in front of the trunk are the sides of a split in it.
-  for (const p of of('limb')) if (!inTrunk(level, p)) paintStrut(s, level, p.x + p.w / 2, p.y + p.h - 6, wallBy(level, p.side === 'l' ? p.x : p.x + p.w, p.y + p.h));
+  for (const p of of('limb')) {
+    if (inTrunk(level, p)) continue;
+    const foot = p.y + p.h;
+    const [l, r] = [wallBy(level, p.x, foot), wallBy(level, p.x + p.w, foot)];
+    // From the other side if a bucket goes up and down in the way.
+    const busy = (to: number): boolean => plats.some((q) => q.path?.kind === 'lift' && q.x < Math.max(to, p.x) && q.x + q.w > Math.min(to, p.x + p.w) && foot < q.y + 60 && foot + 40 > q.y - q.path.rise);
+    const [own, other] = p.side === 'l' ? [l, r] : [r, l];
+    paintStrut(s, level, p.x + p.w / 2, foot - 6, busy(own) ? other : own);
+  }
   for (const p of of('limb')) paintLimb(s, p);
   for (const p of of('shelf')) paintShelf(s, p);
   for (const p of of('branch')) paintBranch(s, front, p);

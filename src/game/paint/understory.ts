@@ -19,7 +19,7 @@ export function paintForestFloor(s: Surface, front: Surface, sec: Section, margi
   // In front, so that feet sink into it a little.
   row(front, 'The woods/Grass/In front', -margin, field + margin, y + 2);
   // The owl's stump.
-  slab(s, 'The tree/Limb/Bark', 99, y - 9, 26, 10);
+  slab(s, 'The tree/Limb/Bark', 99, y - 10, 26, 11);
 }
 
 /** The leafy ceiling that is also the floor of the town. */
