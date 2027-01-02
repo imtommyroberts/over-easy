@@ -1,6 +1,6 @@
 import { clamp, easeOut, mod, Rng, TAU } from '../../engine/math.ts';
 import { CLEAR, Surface } from '../../engine/surface.ts';
-import { ALARM, art, emerge, faded, heightened, ledge, LEDGES, lengthened, row, stand } from '../art/art.ts';
+import { ALARM, art, emerge, faded, heightened, ledge, LEDGES, lengthened, outline, row, stand } from '../art/art.ts';
 import type { LedgeId } from '../art/art.ts';
 import { idle } from '../art/motion.ts';
 import { style } from '../art/style.ts';
@@ -167,6 +167,7 @@ export function drawShutter(s: Surface, p: Plat, t: number): void {
   const leaf: LedgeId = 'The town/Shutter/Open';
   // It turns red as well as rattling.
   if (open) return ledge(s, leaf, x, y + rattle, w, right, undefined, 0, wait < 0.5 ? ALARM : undefined);
+  outline(s, leaf, x, y, w);
   const shut = heightened(art('The town/Shutter/Shut'), w - 26);
   s.blit(shut, (right ? x + w - shut.w : x) + rattle, y + 4 - shut.h, { flip: right });
   // Where it will be.

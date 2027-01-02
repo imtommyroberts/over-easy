@@ -121,6 +121,7 @@ The owner asked for the first climb in 8-bit and 16-bit, and then for the whole 
 - World y points down; the level file gives heights up from the section floor. The field is 320 wide.
 - `sim.ts` must stay deterministic and free of drawing. `Math.random` is for visuals and sound only.
 - Whoever calls `sim.step` must empty `sim.events`. `Game.update` does.
+- A ledge that goes and comes back to the same place leaves a dashed outline there until it does (the owner's rule). Call `outline` in `art.ts` for any new kind.
 - Hazards, shutters and feathers run on `sim.t`. Draw them with that clock, not the game's own, or what the player sees is not what hits them.
 - Never make a crumbling ledge the only place to wait for something timed. The player has to be able to stand still and watch first.
 - A chain of falling feathers must start its descent out of reach of everything but the ledge meant to board it, or people get on one that is already too low.
