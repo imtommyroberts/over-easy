@@ -30,9 +30,8 @@ export const STORK_W = 56;
 export const STORK_H = 52;
 
 /** The stork, flying right: the same bird, and the same size, as when it stands. Its wings go round once as `flap` does. */
-export function drawStork(flap: number, holding = false): Surface {
+export function drawStork(flap: number): Surface {
   const s = new Surface(STORK_W, STORK_H).at(STORK_X, STORK_Y);
   stand(s, `Birds/Stork/Flying ${mod(flap, TAU) < Math.PI ? 1 : 2}`, 3, 8);
-  if (holding) stand(s, 'Birds/Stork/Sling', 17, 24);
   return s;
 }

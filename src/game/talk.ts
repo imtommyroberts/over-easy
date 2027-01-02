@@ -25,9 +25,9 @@ export interface Page {
 }
 
 const CPS = 46;
-/** How wide the words in a bubble may be: somebody talking to you, a remark in passing, and the sparrow in the corner. */
-export const BUBBLE = { talk: 158, bark: 128, heckle: 150 };
-/** Any taller and a bubble reaches the clock. */
+/** How wide the words in a bubble may be: somebody talking to you, and a remark in passing. */
+export const BUBBLE = { talk: 158, bark: 128 };
+/** Any taller and a bubble fills the screen. */
 const MOST_LINES = 5;
 
 /** A bird speaking, one page at a time. The player turns the pages. */
@@ -86,31 +86,93 @@ export class Talk {
     }
   }
 
-  draw(s: Surface, sx: number, sy: number, viewW: number, viewH: number, t: number): void {
+  /** `spot` is where the bubble goes on the screen, for when that has been worked out. */
+  draw(s: Surface, sx: number, sy: number, viewW: number, viewH: number, t: number, spot: Spot | null = null): void {
     if (this.over) return;
     const pop = easeOutBack(clamp(this.age / 0.16, 0, 1));
     const more = !this.talking && t % 0.8 < 0.5;
-    bubble(s, this.text, Math.floor(this.shown), sx, sy, viewW, viewH, pop, more, Math.min(BUBBLE.talk, viewW - 34));
+    bubble(s, this.text, Math.floor(this.shown), sx, sy, viewW, viewH, pop, more, Math.min(BUBBLE.talk, viewW - 34), spot);
   }
 }
 
-/** White box, black type, small tail. `shown` characters are visible. */
+/** A rectangle, and for something to be kept in sight, how much it matters. */
+export interface Patch {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  matters: number;
+}
+/** Where a bubble's top left corner goes, and how wide its words may be. */
+export interface Spot {
+  x: number;
+  y: number;
+  room: number;
+}
+
+/** How big a bubble is around these lines. */
+export const sizeOf = (lines: readonly string[]): { w: number; h: number } => ({ w: Math.max(...lines.map((l) => textWidth(l))) + 14, h: lines.length * LINE_HEIGHT + 9 });
+
+/** How far a bubble may be from whoever is speaking, sideways and up or down, and how fine the search is. */
+const STRAY = { x: 30, y: 72, step: 4 };
+/** How many pixels of something that matters are worth covering to be one pixel nearer the speaker. */
+const NEARER = 0.5;
+
+/**
+ * The best place for a bubble: inside `view`, near the beak at `tip`, and on top of as little as possible of
+ * what is in `keep`. All of them are measured from the same corner. Longer, narrower bubbles are tried as well.
+ */
+export function findSpot(text: string, maxWidth: number, tip: { x: number; y: number }, view: Omit<Patch, 'matters'>, keep: readonly Patch[]): Spot {
+  let best: Spot = { x: tip.x, y: tip.y, room: maxWidth };
+  let least = Infinity;
+  const seen = new Set<string>();
+  for (let room = maxWidth; room >= 64; room -= 8) {
+    const lines = wrapText(text, room);
+    if (lines.length > MOST_LINES) break;
+    const { w, h } = sizeOf(lines);
+    if (seen.has(`${w} ${h}`)) continue;
+    seen.add(`${w} ${h}`);
+    const [left, right] = [Math.max(view.x + 6, tip.x - w - STRAY.x), Math.min(view.x + view.w - w - 6, tip.x + STRAY.x)];
+    const [top, bottom] = [Math.max(view.y + 5, tip.y - 9 - h - STRAY.y), Math.min(view.y + view.h - h - 5, tip.y + 30 + STRAY.y)];
+    for (let y = top; y <= bottom; y += STRAY.step) {
+      // Level with the speaker there is nowhere for the tail to go.
+      if (y + h > tip.y - 9 && y < tip.y + 30) continue;
+      const away = y < tip.y ? tip.y - 9 - h - y : y - tip.y - 30;
+      for (let x = left; x <= right; x += STRAY.step) {
+        const aside = Math.max(0, x + 8 - tip.x, tip.x - (x + w - 9));
+        let cost = (away + aside * 2 + Math.abs(x + w * 0.42 - tip.x) * 0.1) * NEARER;
+        for (const k of keep) {
+          const over = Math.min(x + w + 1, k.x + k.w) - Math.max(x - 1, k.x);
+          const deep = Math.min(y + h + 1, k.y + k.h) - Math.max(y - 1, k.y);
+          if (over > 0 && deep > 0) cost += over * deep * k.matters;
+          if (cost >= least) break;
+        }
+        if (cost < least) {
+          least = cost;
+          best = { x, y, room };
+        }
+      }
+    }
+  }
+  return best;
+}
+
+/** White box, black type, small tail. `shown` characters are visible. Without a `spot` it goes just above the speaker. */
 export function bubble(
   s: Surface, text: string, shown: number, tipX: number, tipY: number,
-  viewW: number, viewH: number, pop: number, more: boolean, maxWidth: number,
+  viewW: number, viewH: number, pop: number, more: boolean, maxWidth: number, spot: Spot | null = null,
 ): void {
-  const lines = wrapText(text, maxWidth);
-  const widest = Math.max(...lines.map((l) => textWidth(l)));
+  const lines = wrapText(text, spot?.room ?? maxWidth);
+  const { w, h: full } = sizeOf(lines);
+  const widest = w - 14;
   measure(text, widest, maxWidth);
   measure(text, lines.length, MOST_LINES, 'lines');
-  const w = widest + 14;
-  const full = lines.length * LINE_HEIGHT + 9;
   const h = Math.max(6, Math.round(full * pop));
-  const x = Math.round(clamp(tipX - w * 0.42, 6, viewW - w - 6));
-  let y = Math.round(tipY - 9 - h);
-  const below = y < 30 && tipY + 12 + h < viewH;
-  if (below) y = Math.round(tipY + 30);
-  y = Math.max(5, y);
+  const x = Math.round(spot?.x ?? clamp(tipX - w * 0.42, 6, viewW - w - 6));
+  const above = Math.round(tipY - 9 - h);
+  const below = spot ? spot.y > tipY : above < 30 && tipY + 12 + h < viewH;
+  // It grows away from its tail.
+  const y = spot ? Math.round(below ? spot.y : spot.y + full - h) : Math.max(5, below ? Math.round(tipY + 30) : above);
   const tail = Math.round(clamp(tipX, x + 8, x + w - 9));
   box(s, 'Interface/Box/Light', x - 1, y - 1, w + 2, h + 2);
   // Each tail covers one row of the box, to open up its edge.

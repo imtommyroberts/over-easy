@@ -156,10 +156,18 @@ test('one trunk goes from the forest floor to the nest, and is never off the scr
   assert.ok(Math.abs(last.x - nest.x - nest.w / 2) < 1, 'It does not reach the nest');
 });
 
+test('the nest is in the middle, on top of the trunk', () => {
+  const nest = buildLevel().plats.find((p) => p.look === 'nest' && p.goal >= 0)!;
+  assert.equal(nest.x + nest.w / 2, FIELD / 2);
+});
+
 test('a fall from the last jump to the nest is a long one', () => {
   const level = buildLevel();
   const last = level.plats.filter((p) => p.section === 2 && p.look === 'cloud').reduce((a, b) => (b.y < a.y ? b : a));
   const trunk = trunkAt(level, last.y).x;
-  const caught = level.plats.filter((p) => p !== last && p.y > last.y && p.y < last.y + 600 && p.x + p.w > last.x && p.x < trunk);
+  const [left, right] = [Math.min(trunk, last.x), Math.max(trunk, last.x + last.w)];
+  const caught = level.plats.filter((p) => p !== last && p.y > last.y && p.y < last.y + 600 && p.x + p.w > left && p.x < right
+    // The leaves that blow across are only there for a moment.
+    && p.path?.kind !== 'loop');
   assert.deepEqual(caught.map((p) => p.look), []);
 });

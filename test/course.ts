@@ -287,4 +287,4 @@ bird x=247 h=1424 face=-1 hat=none say="Feathers only go down. Do not stay for t
 `,
 };
 
-export const course = (): Level => buildLevel(readLayout(LAYOUT), [1710, 2000, 2100], 160);
+export const course = (): Level => buildLevel(readLayout(LAYOUT), [1710, 2000, 2100]);

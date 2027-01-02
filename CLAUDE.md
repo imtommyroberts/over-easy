@@ -6,7 +6,9 @@ Browser climbing game. `README.md` covers controls, commands and where files liv
 
 > Browser based game. Typescript engine. Vertical parkour (think Getting Over It with Bennett Foddy). It should have a timer, with three sections. You have 3 minutes for each section. At the end of each section, there's a checkpoint. If the time runs out, a bird carries you back down. You can also fall easily. 2D, pixel art (style inspiration is 'Minit' but with a minimal approach to colours). Jumping should feel satisfying and 'smooth' (not 'slidy'). The theme is that it's a world populated by birds. The second level is their town. At the checkpoint, a bird should tell you 'well done'. A bird should also introduce you to the game.
 
-Everything else was the first agent's choice and is open to change: the title, the owl, mayor, rooster and stork, the dance at the end, the jokes, and the one accent colour ("yolk") that spreads as you climb. Running out of time returns you to the last checkpoint, not the bottom.
+Everything else was the first agent's choice and is open to change: the title, the owl, mayor and rooster, the stork who welcomes you home, the dance at the end, the jokes, and the one accent colour ("yolk") that spreads as you climb.
+
+Since the brief, the owner has dropped the time limit, the clock on the screen, the bird that carries you down, and the sparrow that commented on falls. Time is still counted, unseen, for the card at the end and the leaderboard: `save.time` only goes up while `sim.running`.
 
 ## Shipping
 
@@ -45,8 +47,9 @@ Everything else was the first agent's choice and is open to change: the title, t
 - The owner wants every word a player can read to be editable there, including anything added later. So every one is an entry in `text.ts` named `Place/What it is` or `Place/What it is/Which one`, fetched with `say` or `lines` from `script.ts`, or it is a bird's `say` in `layout.ts`. `test/text.test.ts` fails when code outside those has words of its own. `index.html` takes its words from there too, as `{{the name}}`.
 - A comment above an entry is shown in the editor, so write it for the owner. An entry that starts on a new line is a list, and the owner may add, remove and reorder its lines.
 - `src/editor/stage.ts` has the pictures. It draws each with the game's own functions on the narrowest screen (230) and notes which entries they ask for. A text shown somewhere new needs a picture there, and the test says so.
-- The voice: RuneScape's deadpan and British understatement. Birds talk in whole, ordinary sentences, each with a small concern of their own (the mayor's begonias, the stork's other deliveries). The owner reads a lot and dislikes anything that sounds like AI: strings of clipped fragments ("Three minutes. Same stork."), "not X but Y", sayings, neat threes, a knowing last line. The owl's first lines are the owner's own, and the best example to copy. Labels and prompts stay plain.
+- The voice: RuneScape's deadpan and British understatement. Birds talk in whole, ordinary sentences, each with a small concern of their own (the mayor's begonias, the owl's parcel). The owner reads a lot and dislikes anything that sounds like AI: strings of clipped fragments ("Three minutes. Same stork."), "not X but Y", sayings, neat threes, a knowing last line. The owl's first lines are the owner's own, and the best example to copy. Labels and prompts stay plain.
 - Tests must not expect particular words, because that stops the owner's edits from going live. Compare with `lines` or `say` from `script.ts`.
+- A bubble must not cover anything the player needs to see (the owner's rule). `findSpot` in `talk.ts` finds the room and `inTheWay` in `game.ts` lists what to keep clear of, so a new kind of hazard goes in there. `test/bubbles.test.ts` checks every bird in the climbs.
 - What fits is measured where it is drawn: pass `room` to `drawText`, or call `measure`, when text has to keep inside something narrower than the screen.
 
 ## Layers
@@ -69,7 +72,7 @@ Everything else was the first agent's choice and is open to change: the title, t
 - The owner wants three even steps to a climb, each building on the one before. Steps start early: at about 5, 27 and 53% of the height now, so that the last 40% or so needs all three. Every step opens with a sign, not a bird: the owner had the birds that explained hazards removed. Every hazard has to be easy to see, and to give warning before it acts.
 - The owner found the town's old wall-jump section unrecognisable and too linear. Keep more than one way up. Two walls can be climbed between when they are 24 to 72 apart and face each other for 60 or more.
 - There is one wind in the sky, on one clock, blowing one way, so that it cannot seem to follow the player. `gale` and `brewing` in `sim.ts` say what it is doing, and `WIND` in `tuning.ts` how long the warning is. Keep a `sock` in sight wherever it blows.
-- The owner wants the end of the sky to be tantalising, like the end of Jump King: simple jumps on small ledges, the nest in sight off to the right for a while before it is in reach, and a harsh fall from the last one. So the nest is right of the middle (`SUMMIT` in `level/index.ts`), the trunk under it is bare, and nothing between the last cloud and the trunk may catch anyone for the next 600 down.
+- The owner wants the end of the sky to be tantalising, like the end of Jump King: simple jumps on small ledges, the nest in sight for a while before it is in reach, and a harsh fall from the last one. The nest used to be off to the right, and the owner asked for it and the trunk to go back to the middle. So a leaf now carries you underneath the nest and out the other side, and three small jumps come back to it. The trunk under it is bare, and nothing between the last cloud and the trunk may catch anyone for the next 600 down.
 - Tests that need birds or ledges in known places use `test/course.ts` too. The heights of the climbs are in `level/index.ts`, and the scenery lines have to be spread out again when one changes.
 - What birds say can also be changed in the text editor. `carryWords` in `layoutfile.ts` puts those changes together with a climb that is being rearranged.
 - `src/editor/robot.ts` is both the editor's "Can it be climbed?" and that test. It uses `tools/planner.ts` and `tools/bot.ts`, so those must run in a browser.
@@ -92,11 +95,11 @@ Everything else was the first agent's choice and is open to change: the title, t
 ## Checking a change
 
 - Always `npm test`. It includes a robot finishing the whole game.
-- Levels or `tuning.ts`: also run `tools/playtest.ts` for each section and skill. Baseline share of runs inside 3:00: novice about 30 / 26 / 22%, decent 99 / 98 / 88%, expert 98 to 100% throughout. Baseline median seconds: novice 251 / 285 / 345, decent 78 / 87 / 110, expert 52 / 60 / 86. A few novices never finish.
-- How hard a climb is, is judged by the novice's mistakes for its height: falls and knocks for each 1000 up, about 10.8 / 7.2 / 9.9 now. It was 4.9 / 2.7 / 4.9 before the owner asked for the game to be punishing. A climb made longer gets slower without getting harder, so do not judge it by the time.
+- Levels or `tuning.ts`: also run `tools/playtest.ts` for each section and skill. There is no time limit, but the share of runs inside 3:00 still tells one version of a climb from the next. Baseline: novice about 30 / 26 / 15%, decent 99 / 98 / 91%, expert 98 to 100% throughout. Baseline median seconds: novice 251 / 285 / 450, decent 78 / 87 / 113, expert 52 / 60 / 80. A few novices never finish, and in the sky up to a quarter or more.
+- How hard a climb is, is judged by the novice's mistakes for its height: falls and knocks for each 1000 up, about 10.8 / 7.2 / 12.7 now (the sky over 4 seeds; the version before it measured the same). It was 4.9 / 2.7 / 4.9 before the owner asked for the game to be punishing. A climb made longer gets slower without getting harder, so do not judge it by the time.
 - Spikes at the near end of a ledge (`bramble` where you come from) are only fair when the ledge is at most about 24 above the lowest point of the one before. At the far end, 38 is fine. A bending branch does not sink at its root, so that is where to wait on one.
-- Over 4 seeds, novice shares moved by 6 points at most, novice medians by 13 s and the others by 7 s. Before believing a smaller change, run more seeds (fifth argument). `ROBOT STUCK` means the result is about the robot, not the level: fix `tools/bot.ts`.
-- Visuals: `tools/scenes.ts <dir>` photographs the checkpoints, stork and ending without a browser; `tools/strip.ts` draws a section. Look at the images.
+- Over 4 seeds, novice shares moved by 6 points at most, novice medians by 13 s and the others by 7 s, except in the sky, where the novice went from 10 to 23% and from 355 to 583 s. Before believing a smaller change, run more seeds (fifth argument). `ROBOT STUCK` means the result is about the robot, not the level: fix `tools/bot.ts`.
+- Visuals: `tools/scenes.ts <dir>` photographs the owl, checkpoints and ending without a browser; `tools/strip.ts` draws a section. Look at the images.
 
 ## Not yet known
 

@@ -8,8 +8,6 @@
 import { CLEAR, Surface } from '../engine/surface.ts';
 import { art, bend, box, BOXES, fill, ledge, LEDGES, REPEATS, SPANS, stand, stretch, turn } from '../game/art/art.ts';
 import type { BoxId, LedgeId, RepeatId, SpanId, SpriteId } from '../game/art/art.ts';
-import { SPRITES } from '../game/art/sprites.ts';
-import { drawStork, STORK_H, STORK_W, STORK_X, STORK_Y } from '../game/art/birds.ts';
 import { BEAT } from '../game/art/motion.ts';
 import { BREEZE } from '../game/art/layers.ts';
 import { DANCE } from '../game/art/player.ts';
@@ -87,15 +85,6 @@ function moved(id: string): Still[] | null {
   return null;
 }
 
-const all = (start: string): string[] => Object.keys(SPRITES).filter((id) => id.startsWith(start));
-/** The stork, with somebody in its sling. */
-const carrying = (): Still[] => [0, 1, 0, 1].map((n) => {
-  const s = new Surface(STORK_W, STORK_H);
-  stand(s, 'The bird/Carried/Sulking', STORK_X + 16, STORK_Y + 23);
-  s.blit(drawStork(n * Math.PI, true), 0, 0);
-  return { art: s, secs: BEAT };
-});
-
 /** Things the game puts together from several drawings. */
 const WHOLE: Record<string, () => Still[]> = {
   // The start of the game, in order.
@@ -109,7 +98,6 @@ const WHOLE: Record<string, () => Still[]> = {
     stand(s, DANCE[d.pose], Math.round(d.x), -Math.round(d.hop), { flip: d.flip });
     return { art: s, secs: TWO_STEPS / 12 };
   }),
-  'Birds/Stork': () => [...acting(all('Birds/Stork/').filter((id) => id !== 'Birds/Stork/Sling')), ...carrying()],
   'The town/Flag': () => {
     const pole = pic('The town/Flag/Pole');
     const cloth = pic('The town/Flag/Cloth');
@@ -256,7 +244,6 @@ export function inUse(id: string, ids: readonly string[]): Still[] {
   const pose = poseOf(id);
   const [category] = id.split('/');
   const sizes = [0, 6, 0, -6];
-  if (id === 'Birds/Stork/Sling') return carrying();
   if (id in LEDGES) {
     // Somebody standing on it, at a few of the widths it might have to be.
     const [base, below] = LEDGES[id as LedgeId];

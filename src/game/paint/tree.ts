@@ -6,19 +6,17 @@ import { FIELD } from '../level/types.ts';
 import type { Level, Plat, Section } from '../level/types.ts';
 
 /**
- * The one tree, which every climb goes up. It stands straight through the woods and the town, and then leans
- * over and thins out until it is holding the nest.
+ * The one tree, which every climb goes up. It stands straight through all three, and thins out in the sky until
+ * it is holding the nest.
  */
-const MIDDLE = 160;
+const MIDDLE = FIELD / 2;
 const GIRTH = { foot: 72, tip: 20 };
 
 /** The middle of the trunk at world height `y`, and how wide it is there. */
 export function trunkAt(level: Level, y: number): { x: number; w: number } {
   const sky = level.sections[level.sections.length - 1]!;
-  const nest = level.plats.find((p) => p.look === 'nest' && p.goal >= 0);
   const u = clamp((sky.floor - y) / (sky.floor - sky.top), 0, 1);
-  const x = nest ? nest.x + nest.w / 2 : MIDDLE;
-  return { x: MIDDLE + (x - MIDDLE) * u ** 1.4, w: Math.round((GIRTH.foot + (GIRTH.tip - GIRTH.foot) * u) / 2) * 2 };
+  return { x: MIDDLE, w: Math.round((GIRTH.foot + (GIRTH.tip - GIRTH.foot) * u) / 2) * 2 };
 }
 
 /** Whether the middle of something is in front of the trunk. */
@@ -41,7 +39,7 @@ export function paintTrunk(s: Surface, level: Level, sec: Section): void {
   const i = level.sections.indexOf(sec);
   const last = i === level.sections.length - 1;
   // Up to where the boughs under the nest begin to fork.
-  const top = last ? sec.top + 30 : sec.top;
+  const top = last ? sec.top + 24 : sec.top;
   taper(s, 'The woods/Great tree/Trunk', top, sec.floor, (y) => trunkAt(level, y));
   // In the town, whatever sticks out of the face of the trunk is somebody's doorstep.
   const face = level.plats.filter((p) => p.section === i && p.look !== 'floor' && inTrunk(level, p));

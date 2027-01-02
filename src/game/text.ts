@@ -24,7 +24,7 @@ export const TEXT = {
 
   // ---- The names of the climbs
 
-  // Shown as the clock starts, and on the first screen.
+  // Shown as you set off, and on the first screen.
   'The names of the climbs/First climb': `Lower Perching`,
   'The names of the climbs/Second climb': `Upper Perching`,
   'The names of the climbs/Third climb': `Much Higher`,
@@ -37,10 +37,9 @@ export const TEXT = {
 Why did you do that?
 You'll have to climb back up to your nest now...
 You'll have to climb through the forest, the undercity, and the clouds to reach it.
-You get three minutes for each of them. After that a stork carries you back down, because he's paid by the trip.
+Take as long as you like. I'm only in because I'm waiting for a parcel.
 {how to play}
 You can jump off walls, too. I don't know why.
-The clock won't start until you jump, so have a stretch first if you like.
 `,
   'The owl/How to play/On a keyboard': `Use the arrow keys to run and space to jump. If you hold space down, you'll jump higher.`,
   'The owl/How to play/On a phone': `Use your left thumb to run and your right thumb to jump. If you hold it down, you'll jump higher.`,
@@ -52,15 +51,8 @@ The clock won't start until you jump, so have a stretch first if you like.
   'The owl/Turning the page/Before the page is clicked': `Click to continue`,
   // For players who have done this before.
   'The owl/Meeting again': `
-Have you jumped out of your nest again? You still only get three minutes for each climb, I'm afraid.
+Have you jumped out of your nest again? You do know there's a perfectly good bed in it.
 `,
-  // One of these, when the stork drops you back in the woods.
-  'The owl/Back at the bottom': `
-I kept your place in the queue, although there isn't really a queue.
-Bad luck! I was going to shout, but it seemed rude.
-Would you like a biscuit before you go back up?
-`,
-
   // ---- The mayor
 
   // At the first checkpoint.
@@ -68,11 +60,11 @@ Would you like a biscuit before you go back up?
 Well done!
 Welcome to Upper Perching! I'm the mayor, which is why they let me have the hat.
 I'm sorry about the stairs. We did have some, but everybody who lives here can fly.
-You've got three minutes to get to the top of the town. I'd come with you, but I have a meeting about a bin.
+It's a long way to the top of the town. I'd come with you, but I have a meeting about a bin.
 `,
-  // One of these, when the stork drops you back in the town.
-  'The mayor/Back at the bottom': `
-Could you ask the stork not to land on my begonias?
+  // One of these, when you come back to the game at the start of the town.
+  'The mayor/Welcome back': `
+Could you try not to land on my begonias?
 I saved you some cake and then I ate it, which I do regret.
 Somebody rang to say a bird fell past their window. I said I'd look into it.
 `,
@@ -88,8 +80,8 @@ That's supposed to be my job. I'm going to do it anyway, if you don't mind.
   'The rooster/After crowing': `
 Right, I feel much better. It's all clouds from here, and the leaves won't stop for you.
 `,
-  // One of these, when the stork drops you back at the start of the sky.
-  'The rooster/Back at the bottom': `
+  // One of these, when you come back to the game at the start of the sky.
+  'The rooster/Welcome back': `
 Good morning! I have to say that, even in the afternoon.
 Did you see my house from up there? I've just had the roof done.
 One of the sparrows says you trod on him.
@@ -97,44 +89,15 @@ One of the sparrows says you trod on him.
 
   // ---- The stork
 
-  // When the clock runs out. The first time it is the first line, then the second, and so on round.
-  'The stork/Out of time': `
-That's your three minutes, I'm afraid. Hop in.
-Could you keep still, please? I have dropped people before.
-I'm supposed to be delivering a baby in ten minutes.
-If you want to complain, you have to fill in a form at the top.
-You're a lot heavier than a baby, if you don't mind me saying.
-You're very good for business, you know. I'm paid by the trip.
-`,
-  // Instead of the next line above, when you got further than before.
-  'The stork/Out of time, but higher': `You got further up that time. It took me ages to find you.`,
   // At the nest, once you are home.
   'The stork/Welcome home': `
 Well done.
-{how many rides}
+I could have given you a lift, you know. You only had to ask.
 I'd stay in the nest for a bit now, if I were you.
 `,
-  'The stork/How many rides/None': `I didn't have to carry you once, and I'd kept the whole afternoon free for it.`,
-  'The stork/How many rides/One': `I only had to carry you down once, which was very considerate of you.`,
-  'The stork/How many rides/More': `I had to carry you down {rides} times, so some of today's babies are going to be very late.`,
 
   // ---- Birds in passing
 
-  // A sparrow pops up in the corner with one of these after a really long drop. They come in any order.
-  'Birds in passing/Sparrow, after a long fall': `
-Are you all right? That was quite a long way.
-I think you dropped something. Oh no, it was you.
-Have you tried flapping?
-Sorry, I wasn't watching. Could you do it again?
-If you see my keys down there, give me a shout.
-That's the furthest I've seen anybody fall this week.
-Don't worry, there were only about forty of us watching.
-I bet my brother a worm that you'd make it.
-You were doing really well until you fell off.
-My cousin fell off that once, and then he remembered he could fly.
-Ooh, that looked sore.
-I'd have gone left there, but I didn't like to say.
-`,
   // As you pass the balloon in the sky.
   'Birds in passing/Sparrow in the balloon': `Excuse me, this is a private balloon!`,
 
@@ -170,7 +133,6 @@ I'd have gone left there, but I didn't like to say.
   'The card at the end/Your time': `Your time`,
   'The card at the end/Your jumps': `Jumps`,
   'The card at the end/Your falls': `Falls`,
-  'The card at the end/Your stork rides': `Stork rides`,
   'The card at the end/Your best time': `Best time`,
   'The card at the end/Button/Play again': `Go again`,
   'The card at the end/Button/Join the leaderboard': `Add my name`,
@@ -184,11 +146,9 @@ I'd have gone left there, but I didn't like to say.
   // ---- Adding your name
 
   'Adding your name/Title': `What's your name?`,
-  'Adding your name/Your climb': `{time}, {falls}, {rides}`,
+  'Adding your name/Your climb': `{time}, {falls}`,
   'Adding your name/Falls/One': `{number} fall`,
   'Adding your name/Falls/None or several': `{number} falls`,
-  'Adding your name/Stork rides/One': `{number} stork ride`,
-  'Adding your name/Stork rides/None or several': `{number} stork rides`,
   'Adding your name/Button/Add': `Add`,
   'Adding your name/Button/Go back': `No thanks`,
   // Under the card, while typing.

@@ -98,5 +98,3 @@ export const WIND = {
 
 /** Seconds of warning before a cuckoo comes out. */
 export const CUCKOO_WARN = 1.1;
-
-export const SECTION_SECONDS = 180;

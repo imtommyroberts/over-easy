@@ -12,7 +12,6 @@ export interface Part {
 export interface Climb {
   seconds: number;
   falls: number;
-  rides: number;
   /** The woods, the town and the sky, or null if some of it was climbed before these were counted. */
   parts: readonly Part[] | null;
 }
@@ -93,11 +92,12 @@ export class OnlineBoard implements Board {
     this.climb = climb;
     this.card.name = checked.name;
     this.memory.write(JSON.stringify(this.card));
-    const { seconds, falls, rides } = climb;
+    const { seconds, falls } = climb;
     const ms = (s: number): number => Math.round(s * 1000);
     // The service keeps the parts to itself. They are not for showing in the game.
     const parts = climb.parts?.map((p) => ({ ms: ms(p.seconds), jumps: p.jumps }));
-    return this.ask('/scores', { course: COURSE, player: this.card.id, name: checked.name, ms: ms(seconds), falls, rides, jumps: jumpsOf(climb), parts });
+    // It still asks how often the stork had to help, from when he did.
+    return this.ask('/scores', { course: COURSE, player: this.card.id, name: checked.name, ms: ms(seconds), falls, rides: 0, jumps: jumpsOf(climb), parts });
   }
 
   private async ask(path: string, body?: object): Promise<Standings | Refusal> {

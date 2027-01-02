@@ -339,7 +339,7 @@ export class Bot {
     s.dipV.fill(0);
     s.t = this.rng.range(0, 40);
     s.section = p.look === 'floor' && p.goal >= 0 ? p.goal + 1 : p.section;
-    s.clock = 1e9;
+    s.clock = 0;
     s.running = true;
     s.limp = false;
     s.step({ x: 0, jump: false, pressed: false });

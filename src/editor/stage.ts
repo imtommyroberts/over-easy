@@ -6,17 +6,17 @@ import { checkName, NAME_LENGTH, tidyName } from '../../leaderboard/names.ts';
 import { MIN_W } from '../engine/display.ts';
 import { SKY } from '../engine/palette.ts';
 import { Surface } from '../engine/surface.ts';
-import { art, enlarged, row, stand } from '../game/art/art.ts';
+import { row, stand } from '../game/art/art.ts';
 import type { SpriteId } from '../game/art/art.ts';
-import { drawSparrow, drawStork, HATS, STORK_X, STORK_Y } from '../game/art/birds.ts';
+import { drawSparrow, HATS } from '../game/art/birds.ts';
 import type { Hat } from '../game/art/birds.ts';
 import { critic, drawable } from '../game/art/font.ts';
 import type { Tight } from '../game/art/font.ts';
 import type { Refusal } from '../game/board.ts';
 import { Finale } from '../game/finale.ts';
-import { drawAreaName, drawClock, drawNote, drawPause, drawPrompt, drawStart } from '../game/hud.ts';
+import { drawAreaName, drawNote, drawPause, drawPrompt, drawStart } from '../game/hud.ts';
 import { LONGEST, plain } from '../game/level/things.ts';
-import { audience, introLines, lines, say, storkLines, turnPage, wording } from '../game/script.ts';
+import { audience, introLines, lines, say, turnPage, wording } from '../game/script.ts';
 import type { Device, TextId } from '../game/script.ts';
 import { BUBBLE, bubble } from '../game/talk.ts';
 import { linesOf } from './textfile.ts';
@@ -45,11 +45,6 @@ const sparrow = (hat = 'none'): Actor => (s, x, ground) => {
   drawSparrow(s, x, ground, 1, hat in HATS ? hat as Hat : null);
   return 12;
 };
-const flyingStork: Actor = (s, x, ground) => {
-  s.blit(drawStork(1.2, true), x - STORK_X, ground - 20 - STORK_Y);
-  return 30;
-};
-
 const BEHIND: readonly (readonly [SpriteId, number, number])[][] = [
   [['The woods/Distant tree/Leafy', 196, 8], ['The woods/Distant tree/Slim', 120, 4], ['The woods/Distant tree/Stout', 20, 10]],
   [['The town/Moon/Full', 176, -40], ['The town/Distant house/Narrow', 92, 10], ['The town/Distant house/Medium', 128, 24], ['The town/Distant house/Wide', 212, 14]],
@@ -82,10 +77,10 @@ const talk = (of: TextId, climb: number, who: Actor, said: () => string[], width
 const still = { x: 0, jump: false, pressed: false };
 const never = new Promise<Refusal>(() => {});
 /** The card at the end, on one of its pages. */
-const card = (device: Device, set: (f: Finale, n: number) => void, more: { falls?: number; rides?: number; of?: TextId; alone?: boolean } = {}): Shot => ({
+const card = (device: Device, set: (f: Finale, n: number) => void, more: { falls?: number; of?: TextId; alone?: boolean } = {}): Shot => ({
   climb: 2, tall: 122, ...(more.of && { of: more.of }),
   draw: (s, n) => {
-    const climb = { seconds: 754, falls: more.falls ?? 88, rides: more.rides ?? 12, parts: [{ seconds: 754, jumps: 1204 }] };
+    const climb = { seconds: 754, falls: more.falls ?? 88, parts: [{ seconds: 754, jumps: 1204 }] };
     const f = new Finale(climb, 698, more.alone ? null : { name: '', look: () => never, add: () => never }, () => {}, () => {});
     f.update(2, still);
     set(f, n);
@@ -101,13 +96,6 @@ const start = (device: Device | 'click', climb: number | null, best = 0): Shot =
   },
 });
 const DEVICES = ['keys', 'touch', 'pad'] as const;
-const inPassing = (s: Surface, n: number): void => {
-  scenery(s, 0, s.h - 10);
-  const bird = art('Birds/Sparrow/Idle 1');
-  enlarged(s, bird, 24 - bird.w, s.h - 6 - bird.h * 2, 2);
-  bubble(s, lines('Birds in passing/Sparrow, after a long fall')[n] ?? '', 999, 34, s.h - 28, s.w, s.h, 1, false, BUBBLE.heckle);
-};
-
 /** Each text is shown in the first of these that it turns up in, and has to fit in all of them. */
 const SHOTS: readonly Shot[] = [
   talk('The owl/First meeting', 0, standing('Birds/Owl/Talking'), () => introLines('keys')),
@@ -120,33 +108,27 @@ const SHOTS: readonly Shot[] = [
     },
   })),
   talk('The owl/Meeting again', 0, standing('Birds/Owl/Talking'), () => lines('The owl/Meeting again')),
-  talk('The owl/Back at the bottom', 0, standing('Birds/Owl/Talking'), () => lines('The owl/Back at the bottom'), BUBBLE.bark),
   talk('The mayor/Welcome', 1, standing('Birds/Mayor/Talking'), () => lines('The mayor/Welcome')),
-  talk('The mayor/Back at the bottom', 1, standing('Birds/Mayor/Talking'), () => lines('The mayor/Back at the bottom'), BUBBLE.bark),
+  talk('The mayor/Welcome back', 1, standing('Birds/Mayor/Talking'), () => lines('The mayor/Welcome back'), BUBBLE.bark),
   talk('The rooster/Before crowing', 1, standing('Birds/Rooster/Talking'), () => lines('The rooster/Before crowing')),
   talk('The rooster/After crowing', 2, standing('Birds/Rooster/Talking'), () => lines('The rooster/After crowing')),
-  talk('The rooster/Back at the bottom', 2, standing('Birds/Rooster/Talking'), () => lines('The rooster/Back at the bottom'), BUBBLE.bark),
-  talk('The stork/Out of time', 0, flyingStork, () => lines('The stork/Out of time'), BUBBLE.bark),
-  talk('The stork/Out of time, but higher', 1, flyingStork, () => [say('The stork/Out of time, but higher')], BUBBLE.bark),
-  talk('The stork/Welcome home', 2, standing('Birds/Stork/Talking', 30), () => storkLines(0)),
-  ...([['None', 0], ['One', 1], ['More', 12]] as const).map(([which, rides]) => talk(`The stork/How many rides/${which}`, 2, standing('Birds/Stork/Talking', 30), () => [say(`The stork/How many rides/${which}`, { rides })])),
-  { climb: 0, tall: SPEECH_TALL, of: 'Birds in passing/Sparrow, after a long fall', draw: inPassing },
+  talk('The rooster/Welcome back', 2, standing('Birds/Rooster/Talking'), () => lines('The rooster/Welcome back'), BUBBLE.bark),
+  talk('The stork/Welcome home', 2, standing('Birds/Stork/Talking', 30), () => lines('The stork/Welcome home')),
   talk('Birds in passing/Sparrow in the balloon', 2, sparrow('cap'), () => [say('Birds in passing/Sparrow in the balloon')], BUBBLE.bark),
   ...[0, 1, 2].map((i): Shot => ({ climb: i, tall: 100, draw: (s) => {
     scenery(s, i, 84);
-    drawAreaName(s, s.w, i, 2);
+    drawAreaName(s, s.w, 400, i, 2);
   } })),
   start('touch', null), start('pad', null), start('click', null), start('keys', null),
   start('touch', 0), start('pad', 1), start('keys', 2), start('keys', null, 698),
   { climb: 1, tall: 140, draw: (s) => drawPause(s, s.w, s.h, 'keys') },
   { climb: 1, tall: 90, draw: (s) => drawPause(s, s.w, s.h, 'touch') },
   ...(['Music/On', 'Music/Off', 'Game sounds/On', 'Game sounds/Off'] as const).map((which): Shot => ({ climb: 0, tall: 60, draw: (s) => {
-    drawClock(s, s.w, 154, true, 0);
     drawNote(s, s.w, say(`Notes in the corner/${which}`));
   } })),
   ...DEVICES.map((d) => card(d, page('stats'))),
   ...(['keys', 'pad'] as const).map((d) => card(d, page('stats'), { alone: true })),
-  card('keys', page('name')), card('keys', page('name'), { falls: 1, rides: 1 }), card('touch', page('name')),
+  card('keys', page('name')), card('keys', page('name'), { falls: 1 }), card('touch', page('name')),
   ...(['empty', 'rude', 'unlikely', 'busy', 'away'] as const).map((why) => card('keys', page('name', why))),
   card('keys', (f) => void Object.assign(f, { page: 'name', busy: true })),
   card('pad', (f, n) => {

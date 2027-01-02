@@ -142,7 +142,7 @@ test('the game and the service understand each other', async (t) => {
     worker.fetch(new Request(url, { ...init, headers: { ...init.headers, origin: 'https://game.example' } }), env));
   let kept: string | null = null;
   const memory = { read: () => kept, write: (v: string) => void (kept = v) };
-  const climb: Climb = { seconds: 401.23, falls: 2, rides: 1, parts: [{ seconds: 100.0774, jumps: 80 }, { seconds: 150.0774, jumps: 90 }, { seconds: 151.0752, jumps: 99 }] };
+  const climb: Climb = { seconds: 401.23, falls: 2, parts: [{ seconds: 100.0774, jumps: 80 }, { seconds: 150.0774, jumps: 90 }, { seconds: 151.0752, jumps: 99 }] };
   const a = new OnlineBoard('https://board.example', memory);
   assert.equal(await a.add('fuck', climb), 'rude');
   assert.equal(kept, null);

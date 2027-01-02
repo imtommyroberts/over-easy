@@ -199,13 +199,13 @@ export class Finale {
   }
 
   private get stats(): (readonly [what: string, much: string])[] {
-    const { seconds, falls, rides } = this.climb;
+    const { seconds, falls } = this.climb;
     const jumps = jumpsOf(this.climb);
     return [
       [say('The card at the end/Your time'), clockText(seconds)],
       ...(jumps === null ? [] : [[say('The card at the end/Your jumps'), String(jumps)] as const]),
       [say('The card at the end/Your falls'), String(falls)],
-      [say('The card at the end/Your stork rides'), String(rides)], [say('The card at the end/Your best time'), clockText(this.best)],
+      [say('The card at the end/Your best time'), clockText(this.best)],
     ];
   }
 
@@ -218,7 +218,7 @@ export class Finale {
   }
 
   private drawName(s: Surface, x: number, y: number, t: number): void {
-    const { seconds, falls, rides } = this.climb;
+    const { seconds, falls } = this.climb;
     const field = { x: x + 12, y, w: WIDTH - 24, h: 17 };
     this.box = field;
     box(s, 'Interface/Name box/Empty', field.x, field.y, field.w, field.h);
@@ -228,7 +228,7 @@ export class Finale {
     drawText(s, this.text, this.typedAt(0), field.y + 5, BLACK);
     if (!this.busy && !marked && t % 1 < 0.6) stand(s, 'Interface/Name box/Cursor', this.typedAt(this.caret ?? this.text.length) + 0.5, field.y + 13);
     const note = this.busy ? say('Adding your name/Please wait') : this.problem ? refused(this.problem)
-      : say('Adding your name/Your climb', { time: clockText(seconds), falls: count('Falls', falls), rides: count('Stork rides', rides) });
+      : say('Adding your name/Your climb', { time: clockText(seconds), falls: count(falls) });
     drawText(s, note, x + WIDTH / 2, y + 26, BLACK, { align: 'center', room: WIDTH - 16 });
   }
 

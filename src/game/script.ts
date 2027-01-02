@@ -34,20 +34,11 @@ export const climbName = (section: number): string => say(`The names of the clim
 
 export const introLines = (device: Device): string[] => lines('The owl/First meeting', { 'how to play': say(`The owl/How to play/${WITH[device]}`) });
 
-export const storkLines = (rides: number): string[] =>
-  lines('The stork/Welcome home', { 'how many rides': say(`The stork/How many rides/${rides === 0 ? 'None' : rides === 1 ? 'One' : 'More'}`, { rides }) });
-
-export function rideLine(n: number, better: boolean): string {
-  if (n > 1 && better) return say('The stork/Out of time, but higher');
-  const all = lines('The stork/Out of time');
-  return all[(n - 1) % all.length]!;
-}
-
-/** Said by whoever is on the ground when the stork drops you off. */
-export const againLines = (section: number): string[] => lines((['The owl/Back at the bottom', 'The mayor/Back at the bottom', 'The rooster/Back at the bottom'] as const)[section]!);
+/** Said at a checkpoint to somebody who has come back to the game there. */
+export const againLines = (section: number): string[] => lines(section === 1 ? 'The mayor/Welcome back' : 'The rooster/Welcome back');
 
 /** "2 falls". */
-export const count = (what: 'Falls' | 'Stork rides', number: number): string => say(`Adding your name/${what}/${number === 1 ? 'One' : 'None or several'}`, { number });
+export const count = (number: number): string => say(`Adding your name/Falls/${number === 1 ? 'One' : 'None or several'}`, { number });
 
 /** Why a name or a climb was not written down. */
 export const refused = (why: Refusal): string => say(({
