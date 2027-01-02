@@ -85,7 +85,7 @@ export const REPEATS = {
   'The woods/Edge tree/Bark': 'up', 'The woods/Edge tree/In the dark': 'both',
   'The woods/Distant tree/Far': 'up', 'The woods/Distant tree/Near': 'up', 'The woods/Bushes/Repeats sideways': 'across',
   'The woods/Forest floor/Repeats sideways': 'across', 'The woods/Grass/In front': 'across', 'The woods/Canopy/Repeats sideways': 'across',
-  'The town/House/Boards': 'both', 'The town/House/Corner': 'up', 'The town/House/Eaves': 'across', 'The town/Distant house/Wall': 'up',
+  'The town/House/Boards': 'both', 'The town/House/Corner': 'up', 'The town/House/Eaves': 'across', 'The town/Distant house/Wall': 'up', 'The town/Far house/Wall': 'up',
   'The town/Boardwalk/Repeats sideways': 'across', 'The town/Strut/Wooden': 'up',
   'The town/Washing line/Rope': 'across', 'The town/Cuckoo/Spring': 'across',
   'The sky/Cloud floor/Repeats sideways': 'across', 'The sky/Cloud bank/Repeats upwards': 'up',

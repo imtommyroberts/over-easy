@@ -43,19 +43,22 @@ const across = ([a, b]: Span, [l, r]: Span, great: boolean): boolean => {
 
 /** Every tree in the distance on one layer, the further ones first. `moon` is how high the moon is, if it is on this layer. */
 export function paintForestBehind(s: Surface, y0: number, y1: number, ground: number, moon: number | null, trunk: { x: number; w: number } | null = null): void {
-  const rng = new Rng(3);
+  const rng = new Rng(trunk ? 21 : 3);
   if (moon !== null) paintMoon(s, s.w / 2 + 92, moon);
   const left = -s.ox;
   // On the same layer as the great tree, nothing else separates the trees, so they have to stand apart.
   const great: Span | null = trunk && [trunk.x - trunk.w / 2, trunk.x + trunk.w / 2];
   const trunks: Span[] = [];
   const crowded = (x: number, half: number, leafy: boolean): boolean => {
+    // With its trunk out of sight, its twigs would seem to grow on the great tree.
+    if (x - half >= great![0] && x + half <= great![1]) return true;
     if (trunks.some(([l, r]) => x - half < r + 4 && x + half > l - 4)) return true;
     return leafy && ([[x - 31, x - 11], [x + 11, x + 31]] as const).some((c) => across(c, great!, true) || trunks.some((o) => across(c, o, false)));
   };
-  for (const [id, least, most, half] of great ? [NEAR, FAR] : [FAR, NEAR]) {
+  for (const [id, least, most, half] of [FAR, NEAR]) {
     for (let x = left + rng.int(0, 20); x < left + s.w; x += rng.int(least, most)) {
-      if (great) {
+      // The furthest are so pale that it does no harm if something nearer is in front of them.
+      if (great && half > 5) {
         for (let n = 0; n < 60 && crowded(x, half, half > 5); n++) x++;
         if (crowded(x, half, half > 5)) continue;
         trunks.push([x - half, x + half]);

@@ -28,15 +28,24 @@ export function paintFarTown(far: Surface, near: Surface, f0: number, f1: number
 }
 
 /** The houses over the road, when they are on the same layer as the climb: where each is, and how much of the climb it reaches up. */
-const OVER_THE_ROAD = [[26, 0.7], [84, 0.82], [234, 0.78], [292, 0.84]] as const;
+const OVER_THE_ROAD = [[26, 0.7], [292, 0.84]] as const;
+/** The street behind that, nearly lost in the fog. */
+const FURTHER_OFF = [[78, 0.9], [110, 0.24], [214, 0.3], [244, 0.93]] as const;
 
 export function paintTownBehind(s: Surface, sec: Section): void {
   const tall = sec.floor - sec.top;
   const wall = 'The town/Distant house/Wall';
   const rng = new Rng(7);
+  const further = 'The town/Far house/Wall';
+  FURTHER_OFF.forEach(([x, up], i) => {
+    // Whole storeys, for the roof to fit on the highest.
+    const eaves = sec.floor + i * 23 - Math.round((tall * up) / art(further).h) * art(further).h;
+    fill(s, further, x - art(further).w / 2, eaves, art(further).w, sec.floor - eaves, 0, -i * 23);
+    stand(s, 'The town/Far house/Roof', x, eaves);
+  });
   OVER_THE_ROAD.forEach(([x, up], i) => {
     // Whole storeys, so that the top one has its windows. Their floors are not level with each other.
-    const down = [0, 41, 70, 19][i]!;
+    const down = [0, 19][i]!;
     const eaves = sec.floor - Math.round((tall * up) / art(wall).h) * art(wall).h + down;
     fill(s, wall, x - art(wall).w / 2, eaves, art(wall).w, sec.floor - eaves, 0, -down);
     // About half of them have nobody in, or the houses look printed.
