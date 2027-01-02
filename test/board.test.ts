@@ -6,7 +6,7 @@ import { beforeEach, test } from 'node:test';
 import { checkName, NAME_LENGTH, tidyName } from '../leaderboard/names.ts';
 import worker from '../leaderboard/worker.ts';
 import type { Database, Env } from '../leaderboard/worker.ts';
-import { BLACK, YOLK } from '../src/engine/palette.ts';
+import { BLACK } from '../src/engine/palette.ts';
 import { Surface } from '../src/engine/surface.ts';
 import { OnlineBoard } from '../src/game/board.ts';
 import { COURSE } from '../src/game/level/layout.ts';
@@ -230,23 +230,24 @@ test('pointing at a name finds the nearest gap between its letters, and selected
   const f = g.finale!;
   g.update(press);
   g.draw(1);
-  const { x, y, w, h } = f.field!;
+  const { x, y, w } = f.field!;
   assert.deepEqual([f.letterAt(x), f.letterAt(x + w)], [0, 4]);
   const found = Array.from({ length: w }, (_, i) => f.letterAt(x + i));
   assert.deepEqual([...new Set(found)], [0, 1, 2, 3, 4], 'every gap, in order');
-  const yellow = (): number => {
+  // Whatever the marking looks like: the owner can redraw it. Late in the blink, so that there is no typing point.
+  const painted = (): Uint8Array => {
     const s = new Surface(g.view.w, g.view.h, BLACK);
     f.draw(s, g.view.w, y + 60, 'keys', 0.9);
-    const b = f.field!;
-    let n = 0;
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (s.get(b.x + i, b.y + j) === YOLK) n++;
-    return n;
+    return s.data.slice();
   };
-  assert.equal(yellow(), 0);
-  f.selected = [0, 2];
-  const two = yellow();
-  f.selected = [0, 4];
-  assert.ok(two > 20 && yellow() > two);
+  const plain = painted();
+  const marked = (from: number, to: number): number => {
+    f.selected = [from, to];
+    return painted().filter((c, i) => c !== plain[i]).length;
+  };
+  assert.equal(marked(2, 2), 0);
+  const two = marked(0, 2);
+  assert.ok(two > 20 && marked(0, 4) > two);
 });
 
 test('when the board does not answer, the player keeps the name and can try again', async () => {
