@@ -3,7 +3,7 @@
  * in this list and rewrites it in place, so a new text only has to be added here and fetched with `say` or `lines`.
  *
  * The name says where it turns up: Place/What it is, or Place/What it is/Which one. A comment above a text is
- * shown in the editor. A text that starts on a new line is a list, one line to a speech bubble or a choice.
+ * shown in the editor. A text that starts on a new line is a list, one line to a page of a conversation or a choice.
  * {Things in braces} are filled in by the game. Only letters that have a sprite can be drawn.
  * Keep to this layout: `src/editor/textfile.ts` reads and writes it.
  */

@@ -1,6 +1,5 @@
 import { mod, Rng, smoothstep } from '../../engine/math.ts';
-import { CLEAR } from '../../engine/surface.ts';
-import type { Surface } from '../../engine/surface.ts';
+import { CLEAR, Surface } from '../../engine/surface.ts';
 import { art, ledge, stand } from '../art/art.ts';
 import type { Level, Plat, Section } from '../level/types.ts';
 import { paintStorm } from './hazards.ts';
@@ -64,7 +63,12 @@ export function paintCloudBanks(s: Surface, sec: Section, margin: number, field:
 
 /** Where the town stops and the sky starts: the last of its boards, and the chimney with the weathercock on it. */
 export function paintLookout(s: Surface, level: Level, sec: Section, field: number): void {
-  stand(s, 'The town/Chimney/Tallest', field / 2, sec.floor + 15);
+  // Only as much of it as there is above the boards.
+  const a = art('The town/Chimney/Tallest');
+  const tall = a.h - 15;
+  const chimney = new Surface(a.w, tall);
+  chimney.blit(a, 0, 0);
+  s.blit(chimney, Math.round(field / 2 - a.w / 2), sec.floor - tall);
   paintDeck(s, level, sec);
 }
 

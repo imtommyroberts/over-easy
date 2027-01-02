@@ -14,7 +14,7 @@ test('a crate in the way is something to jump, from either side', () => {
   assert.equal(crates.length, 2);
   for (const skill of Object.values(SKILLS)) {
     const bot = new Bot(sim, skill, 3);
-    for (const crate of crates) for (const x of [60, 250]) for (let i = 0; i < 20; i++) {
+    for (const crate of crates) for (const x of [80, 212]) for (let i = 0; i < 20; i++) {
       bot.place(floor.id);
       sim.egg.x = x;
       const r = bot.hop({ to: crate.id, then: -1, shaft: null });
@@ -37,7 +37,7 @@ for (const [section, name] of [[1, 'expert'], [2, 'decent']] as const) {
       while (sim.egg.y > plan.sec.top + 0.5 && t < 900) {
         const r = climber.hop();
         assert.ok(r, `stuck on ${sim.level.plats[laneOf(sim.level.plats, sim.egg.ground)]?.look}`);
-        t += r.time;
+        t += r.time + climber.recover();
       }
       if (t > 180) slow++;
     }

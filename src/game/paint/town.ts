@@ -27,9 +27,11 @@ export function paintFarTown(far: Surface, near: Surface, f0: number, f1: number
 }
 
 /** The houses over the road, when they are on the same layer as the climb: where each is, and how much of the climb it reaches up. */
-const OVER_THE_ROAD = [[26, 0.7], [292, 0.84]] as const;
+export const OVER_THE_ROAD = [[26, 0.7], [292, 0.84]] as const;
 /** The street behind that, nearly lost in the fog. */
 const FURTHER_OFF = [[78, 0.9], [110, 0.24], [214, 0.3], [244, 0.93]] as const;
+/** How far below the square each of those goes. */
+const FOOT = [30, 52, 64, 41] as const;
 
 export function paintTownBehind(s: Surface, sec: Section): void {
   const tall = sec.floor - sec.top;
@@ -39,7 +41,8 @@ export function paintTownBehind(s: Surface, sec: Section): void {
   FURTHER_OFF.forEach(([x, up], i) => {
     // Whole storeys, for the roof to fit on the highest.
     const eaves = sec.floor + i * 23 - Math.round((tall * up) / art(further).h) * art(further).h;
-    fill(s, further, x - art(further).w / 2, eaves, art(further).w, sec.floor - eaves, 0, -i * 23);
+    // No two of them reach down to the same height either.
+    fill(s, further, x - art(further).w / 2, eaves, art(further).w, sec.floor + FOOT[i]! - eaves, 0, FOOT[i]! - i * 23);
     stand(s, 'The town/Far house/Roof', x, eaves);
   });
   OVER_THE_ROAD.forEach(([x, up], i) => {
@@ -55,6 +58,7 @@ export function paintTownBehind(s: Surface, sec: Section): void {
       if (!lit) unlit(s, x - art(wall).w / 2, y, art(wall).w, Math.min(floor, sec.floor - y));
     }
     stand(s, 'The town/Distant house/Roof', x, eaves, { flip: i % 2 === 1 });
+    row(s, 'The town/Distant house/Beams', x - art(wall).w / 2, x + art(wall).w / 2, sec.floor + art('The town/Distant house/Beams').h);
   });
 }
 
@@ -67,6 +71,7 @@ export function paintTownEdges(s: Surface, sec: Section, margin: number, field: 
     fill(s, 'The town/House/Boards', x0, sec.top, margin, sec.floor - sec.top);
     for (let y = sec.floor - rng.int(96, 170); y > sec.top; y -= rng.int(96, 170)) row(s, 'The town/House/Eaves', x0, x0 + margin, y);
     column(s, 'The town/House/Corner', right ? field + corner : -corner, sec.top, sec.floor, right);
+    row(s, 'The town/House/Eaves', x0, x0 + margin, sec.floor + art('The town/House/Eaves').h);
   }
 }
 

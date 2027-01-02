@@ -1046,7 +1046,7 @@ export class Game {
     if (this.mode === 'title') return this.drawTitle(s);
     const climbing = this.mode === 'play' || this.mode === 'talk' || this.mode === 'cheer';
     if (climbing) {
-      drawRail(s, w, h, this.level, this.egg.y);
+      if (!this.talk) drawRail(s, w, h, this.level, this.egg.y);
       if (this.mode === 'play') drawAreaName(s, w, h, this.at, this.areaAge);
     }
     this.talk?.draw(s, w, this.t);

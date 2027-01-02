@@ -1,5 +1,5 @@
 /**
- * Photographs the scripted moments: the owl, both checkpoints, and the ending.
+ * Photographs the scripted moments: the three conversations, and the ending.
  *   node tools/scenes.ts outDir [viewW] [viewH] [zoom]
  */
 import { join } from 'node:path';

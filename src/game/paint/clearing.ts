@@ -32,6 +32,8 @@ export function paintMoon(s: Surface, x: number, y: number): void {
 /** Each kind of tree, how far apart they are at the least and the most, and half the width of a trunk. */
 const FAR = ['The woods/Distant tree/Far', 30, 52, 5] as const;
 const NEAR = ['The woods/Distant tree/Near', 84, 120, 11] as const;
+/** How much further up the trees go that have no house on them. Houses in front hide where they end. */
+export const INDOORS = 60;
 type Span = readonly [left: number, right: number];
 /** Whether the leaves between `a` and `b` run across a trunk. Being wholly behind it, or mostly beside the great one, is fine. */
 const across = ([a, b]: Span, [l, r]: Span, great: boolean): boolean => {
@@ -39,8 +41,11 @@ const across = ([a, b]: Span, [l, r]: Span, great: boolean): boolean => {
   return out < b - a && (great ? out > 0 && out < 13 : true);
 };
 
-/** Every tree in the distance on one layer, the further ones first. `moon` is how high the moon is, if it is on this layer. */
-export function paintForestBehind(s: Surface, y0: number, y1: number, ground: number, moon: number | null, trunk: { x: number; w: number } | null = null): void {
+/**
+ * Every tree in the distance on one layer, the further ones first. `moon` is how high the moon is, if it is on this
+ * layer. `homes` is where houses stand on top of the nearer trees, which hides the ends of them.
+ */
+export function paintForestBehind(s: Surface, y0: number, y1: number, ground: number, moon: number | null, trunk: { x: number; w: number } | null = null, homes: readonly number[] = []): void {
   const rng = new Rng(trunk ? 21 : 3);
   if (moon !== null) paintMoon(s, s.w / 2 + 92, moon);
   const left = -s.ox;
@@ -55,10 +60,13 @@ export function paintForestBehind(s: Surface, y0: number, y1: number, ground: nu
   };
   for (const [id, least, most, half] of [FAR, NEAR]) {
     for (let x = left + rng.int(0, 20); x < left + s.w; x += rng.int(least, most)) {
+      let home: number | undefined;
       // The furthest are so pale that it does no harm if something nearer is in front of them.
       if (great && half > 5) {
         for (let n = 0; n < 60 && crowded(x, half, half > 5); n++) x++;
         if (crowded(x, half, half > 5)) continue;
+        home = homes.find((h) => Math.abs(h - x) < 31);
+        x = home ?? x;
         trunks.push([x - half, x + half]);
         if (half > 5) trunks.push([x - 31, x - 11], [x + 11, x + 31]);
       }
@@ -68,7 +76,7 @@ export function paintForestBehind(s: Surface, y0: number, y1: number, ground: nu
       const cut = (at: number): boolean => half > 5 && [20, 70].some((c) => (y1 + at + c + 11 - y0) % tall < 57);
       while (great && cut(down)) down++;
       // The wind is always from the left, and so are the limbs.
-      column(s, id, x, y0, y1 + down, rng.chance(0.5) && style.bits !== 8);
+      column(s, id, x, home === undefined ? y0 : y0 + INDOORS, y1 + down, rng.chance(0.5) && style.bits !== 8);
     }
   }
   const bushes = 'The woods/Bushes/Repeats sideways';
