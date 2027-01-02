@@ -85,7 +85,7 @@ const never = new Promise<Refusal>(() => {});
 const card = (device: Device, set: (f: Finale, n: number) => void, more: { falls?: number; rides?: number; of?: TextId; alone?: boolean } = {}): Shot => ({
   climb: 2, tall: 122, ...(more.of && { of: more.of }),
   draw: (s, n) => {
-    const climb = { seconds: 754, falls: more.falls ?? 88, rides: more.rides ?? 12 };
+    const climb = { seconds: 754, falls: more.falls ?? 88, rides: more.rides ?? 12, parts: [{ seconds: 754, jumps: 1204 }] };
     const f = new Finale(climb, 698, more.alone ? null : { name: '', look: () => never, add: () => never }, () => {}, () => {});
     f.update(2, still);
     set(f, n);
@@ -155,6 +155,7 @@ const SHOTS: readonly Shot[] = [
   }, { of: 'Adding your name/Suggested names' }),
   card('keys', page('board')),
   card('keys', (f) => void Object.assign(f, { page: 'board', standings: { top: [], you: null } })),
+  card('keys', (f) => void Object.assign(f, { page: 'board', standings: { top: lines('Adding your name/Suggested names').slice(0, 4).map((name, i) => ({ rank: i + 1, name, ms: 698_000 + i * 31_000, jumps: 1071 + i * 133, you: i === 1 })), you: null } })),
   ...(['busy', 'away'] as const).map((why) => card('keys', page('board', why))),
 ];
 

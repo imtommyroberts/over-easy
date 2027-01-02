@@ -168,6 +168,7 @@ I'd have gone left there, but I didn't like to say.
 
   'The card at the end/Title': `You're home`,
   'The card at the end/Your time': `Your time`,
+  'The card at the end/Your jumps': `Jumps`,
   'The card at the end/Your falls': `Falls`,
   'The card at the end/Your stork rides': `Stork rides`,
   'The card at the end/Your best time': `Best time`,
@@ -214,6 +215,9 @@ Doreen
   // ---- The leaderboard
 
   'The leaderboard/Title': `Pecking order`,
+  // Headings over the numbers.
+  'The leaderboard/Above the jumps': `Jumps`,
+  'The leaderboard/Above the times': `Time`,
   'The leaderboard/Please wait': `Fetching the list...`,
   'The leaderboard/Empty': `Nobody's on here yet.`,
   'The leaderboard/Too many people': `There's a queue. Try in a minute.`,

@@ -4,15 +4,26 @@ import { COURSE } from './level/layout.ts';
 /** Where the leaderboard service lives. If this is empty, the game does not mention a leaderboard. */
 export const BOARD_URL = 'https://over-easy.lovefromtommy.workers.dev';
 
+/** What one of the three climbs took. */
+export interface Part {
+  seconds: number;
+  jumps: number;
+}
 export interface Climb {
   seconds: number;
   falls: number;
   rides: number;
+  /** The woods, the town and the sky, or null if some of it was climbed before these were counted. */
+  parts: readonly Part[] | null;
 }
+/** Every jump of a climb, or null if they were not all counted. */
+export const jumpsOf = ({ parts }: Climb): number | null => parts && parts.reduce((n, p) => n + p.jumps, 0);
 export interface Entry {
   rank: number;
   name: string;
   ms: number;
+  /** Missing from entries made before jumps were counted. */
+  jumps?: number | null;
   you: boolean;
 }
 export interface Standings {
@@ -83,7 +94,10 @@ export class OnlineBoard implements Board {
     this.card.name = checked.name;
     this.memory.write(JSON.stringify(this.card));
     const { seconds, falls, rides } = climb;
-    return this.ask('/scores', { course: COURSE, player: this.card.id, name: checked.name, ms: Math.round(seconds * 1000), falls, rides });
+    const ms = (s: number): number => Math.round(s * 1000);
+    // The service keeps the parts to itself. They are not for showing in the game.
+    const parts = climb.parts?.map((p) => ({ ms: ms(p.seconds), jumps: p.jumps }));
+    return this.ask('/scores', { course: COURSE, player: this.card.id, name: checked.name, ms: ms(seconds), falls, rides, jumps: jumpsOf(climb), parts });
   }
 
   private async ask(path: string, body?: object): Promise<Standings | Refusal> {
