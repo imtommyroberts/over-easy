@@ -117,7 +117,7 @@ const SHOTS: readonly Shot[] = [
   talk('Birds in passing/Sparrow in the balloon', 2, sparrow('cap'), () => [say('Birds in passing/Sparrow in the balloon')], BUBBLE.bark),
   ...[0, 1, 2].map((i): Shot => ({ climb: i, tall: 100, draw: (s) => {
     scenery(s, i, 84);
-    drawAreaName(s, s.w, i, 2);
+    drawAreaName(s, s.w, 400, i, 2);
   } })),
   start('touch', null), start('pad', null), start('click', null), start('keys', null),
   start('touch', 0), start('pad', 1), start('keys', 2), start('keys', null, 698),

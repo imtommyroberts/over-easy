@@ -1011,7 +1011,7 @@ export class Game {
     const climbing = this.mode === 'play' || (this.mode === 'talk' && this.homecoming.step === 0) || this.mode === 'cheer';
     if (climbing) {
       drawRail(s, w, h, this.level, this.egg.y, this.sim.section);
-      if (this.mode === 'play') drawAreaName(s, w, this.sim.section, this.areaAge);
+      if (this.mode === 'play') drawAreaName(s, w, h, this.sim.section, this.areaAge);
     }
     for (const b of this.cast.barks) {
       const at = b.at();

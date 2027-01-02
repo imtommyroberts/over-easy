@@ -35,7 +35,8 @@ export function drawRail(s: Surface, viewW: number, viewH: number, level: Level,
   });
 }
 
-export function drawAreaName(s: Surface, viewW: number, index: number, age: number): void {
+/** Shown as you set off, so it goes below the floor you are leaving. Where there is not the room, the top of the screen is far enough away. */
+export function drawAreaName(s: Surface, viewW: number, viewH: number, index: number, age: number): void {
   const life = 3;
   if (age > life) return;
   const name = climbName(index);
@@ -44,8 +45,7 @@ export function drawAreaName(s: Surface, viewW: number, index: number, age: numb
   const open = Math.min(easeOut(clamp(age / 0.25, 0, 1)), clamp((life - age) / 0.15, 0, 1));
   const half = Math.round((w / 2 + 9) * open);
   if (half < 4) return;
-  // At the very top, unless the buttons are there.
-  const y = cx + w / 2 + 12 < viewW - 90 ? 6 : 34;
+  const y = viewH < 300 ? Math.round(viewH) - 37 : 34;
   box(s, 'Interface/Box/Dark', cx - half - 1, y - 1, half * 2 + 2, 36);
   if (open < 1) return;
   measure(name, w, viewW - 26);
