@@ -2,7 +2,9 @@ import { clamp, easeOut, lerp } from '../engine/math.ts';
 import { BLACK, WHITE, YOLK } from '../engine/palette.ts';
 import type { Surface } from '../engine/surface.ts';
 import { art, box, fill, part, stand } from './art/art.ts';
-import { drawText, measure, textWidth } from './art/font.ts';
+import type { SpriteId } from './art/art.ts';
+import { drawText, LINE_HEIGHT, measure, textWidth, wrapText } from './art/font.ts';
+import { style } from './art/style.ts';
 import type { Level } from './level/types.ts';
 import { climbName, pressStart, say } from './script.ts';
 import type { Device } from './script.ts';
@@ -18,9 +20,10 @@ export function drawRail(s: Surface, viewW: number, viewH: number, level: Level,
   const x = Math.round(viewW) - 11;
   const seg = 34;
   const gap = 4;
-  const total = seg * 3 + gap * 2;
+  const climbs = style.short ? level.sections.slice(0, 1) : level.sections;
+  const total = climbs.length * (seg + gap) - gap;
   const bottom = Math.round(viewH / 2 + total / 2);
-  level.sections.forEach((sec, i) => {
+  climbs.forEach((sec, i) => {
     const y = bottom - i * (seg + gap) - seg;
     const u = clamp((sec.floor - eggY) / (sec.floor - sec.top), 0, 1);
     stand(s, 'Interface/Height bar/To climb', x + 1, y + seg + 1);
@@ -41,7 +44,8 @@ export function drawAreaName(s: Surface, viewW: number, viewH: number, index: nu
   if (age > life) return;
   const name = climbName(index);
   const cx = Math.round(viewW / 2);
-  const w = textWidth(name, 2);
+  const scale = style.capitals ? 1 : 2;
+  const w = textWidth(name, scale);
   const open = Math.min(easeOut(clamp(age / 0.25, 0, 1)), clamp((life - age) / 0.15, 0, 1));
   const half = Math.round((w / 2 + 9) * open);
   if (half < 4) return;
@@ -50,17 +54,8 @@ export function drawAreaName(s: Surface, viewW: number, viewH: number, index: nu
   if (open < 1) return;
   measure(name, w, viewW - 26);
   drawText(s, say('The names of the climbs/Above the name', { number: index + 1 }), cx, y + 4, YOLK, { align: 'center', room: w + 12 });
-  drawText(s, name.slice(0, Math.floor((age - 0.25) * 32)), cx - w / 2, y + 14, WHITE, { scale: 2 });
+  drawText(s, name.slice(0, Math.floor((age - 0.25) * 32)), cx - w / 2, y + (scale > 1 ? 14 : 18), WHITE, { scale });
 }
-
-const ICONS = {
-  pause: art('Interface/Buttons/Pause'),
-  resume: art('Interface/Buttons/Resume'),
-  music: art('Interface/Buttons/Music on'),
-  noMusic: art('Interface/Buttons/Music off'),
-  sounds: art('Interface/Buttons/Sound on'),
-  noSounds: art('Interface/Buttons/Sound off'),
-};
 
 export type CornerButton = 'pause' | keyof Muted;
 
@@ -78,14 +73,15 @@ export function cornerButtonAt(viewW: number, x: number, y: number, canPause: bo
 
 /** Sounds in the corner, then music, then pause, which is only there while there is a climb to pause. */
 export function drawCornerButtons(s: Surface, viewW: number, canPause: boolean, paused: boolean, muted: Muted): void {
-  const button = (slot: number, icon: Surface): void => {
+  const button = (slot: number, picture: SpriteId): void => {
+    const icon = art(picture);
     const x = Math.round(viewW) - INSET - BUTTON - slot * (BUTTON + 6);
     box(s, 'Interface/Box/Dark', x - 1, INSET - 2, BUTTON + 2, BUTTON + 2);
     s.blit(icon, x + (BUTTON - icon.w) / 2, INSET - 1 + (BUTTON - icon.h) / 2);
   };
-  button(0, muted.sounds ? ICONS.noSounds : ICONS.sounds);
-  button(1, muted.music ? ICONS.noMusic : ICONS.music);
-  if (canPause) button(2, paused ? ICONS.resume : ICONS.pause);
+  button(0, muted.sounds ? 'Interface/Buttons/Sound off' : 'Interface/Buttons/Sound on');
+  button(1, muted.music ? 'Interface/Buttons/Music off' : 'Interface/Buttons/Music on');
+  if (canPause) button(2, paused ? 'Interface/Buttons/Resume' : 'Interface/Buttons/Pause');
 }
 
 /** Left of this many pixels runs left; from here to the middle of the screen runs right. */
@@ -134,12 +130,43 @@ export function drawPause(s: Surface, viewW: number, viewH: number, device: Devi
   const rows = device === 'touch'
     ? [[say('Pausing/On a phone/Do this'), say('Pausing/On a phone/To')]] as const
     : (['Carry on', 'Checkpoint', 'Music', 'Game sounds', 'Run', 'Jump'] as const).map((what) => [say(`Pausing/${what}/Key`), say(`Pausing/${what}/What it does`)] as const);
-  const tall = 38 + rows.length * 12;
+  // Wide letters need a wider box, and sometimes a second line.
+  const wide = style.capitals ? 238 : 176;
+  const split = style.capitals ? 48 : 44;
+  const room = wide - 16 - split;
+  const said = rows.map(([key, what]) => [key, style.capitals ? wrapText(what, room) : [what]] as const);
+  const tall = 38 + said.reduce((n, [, what]) => n + 1 + what.length * LINE_HEIGHT, 0);
   const y = Math.round((viewH - tall) / 2);
-  box(s, 'Interface/Box/Light', x - 88, y - 1, 176, tall + 2);
-  drawText(s, say('Pausing/Title'), x, y + 8, BLACK, { scale: 2, align: 'center', room: 160 });
-  rows.forEach(([key, what], i) => {
-    drawText(s, key, x - 44, y + 32 + i * 12, BLACK, { align: 'right', room: 38 });
-    drawText(s, what, x - 34, y + 32 + i * 12, BLACK, { room: 116 });
+  const left = Math.round(x - wide / 2);
+  const ink = style.dark ? WHITE : BLACK;
+  box(s, 'Interface/Box/Light', left, y - 1, wide, tall + 2);
+  drawText(s, say('Pausing/Title'), x, y + 8, ink, { scale: style.capitals ? 1 : 2, align: 'center', room: 160 });
+  let down = y + 32;
+  for (const [key, what] of said) {
+    drawText(s, key, left + split, down, ink, { align: 'right', room: split - 6 });
+    for (const line of what) {
+      drawText(s, line, left + split + 10, down, ink, { room });
+      down += LINE_HEIGHT;
+    }
+    down++;
+  }
+}
+
+/** When the first climb is all there is: how it went, and how to do it again. */
+export function drawCurtain(s: Surface, viewW: number, viewH: number, device: Device, went: { seconds: number; jumps: number; falls: number }, t: number): void {
+  const x = Math.round(viewW / 2);
+  const title = say('The first climb by itself/Title');
+  const again = say(`The first climb by itself/Again/${device === 'touch' ? 'On a phone' : device === 'pad' ? 'With a gamepad' : 'On a keyboard'}`);
+  const rows = [[say('The card at the end/Your time'), clockText(went.seconds)], [say('The card at the end/Your jumps'), String(went.jumps)], [say('The card at the end/Your falls'), String(went.falls)]] as const;
+  const wide = Math.max(150, textWidth(title) + 28, textWidth(again) + 28);
+  const y = Math.round(viewH * 0.3 - 46);
+  const half = style.capitals ? 76 : 52;
+  const ink = style.dark ? WHITE : BLACK;
+  box(s, 'Interface/Box/Light', Math.round(x - wide / 2), y, wide, 92);
+  drawText(s, title, x, y + 10, ink, { align: 'center', room: viewW - 24 });
+  rows.forEach(([what, n], i) => {
+    drawText(s, what, x - half, y + 29 + i * 13, ink, { room: half + 8 });
+    drawText(s, n, x + half, y + 29 + i * 13, ink, { align: 'right', room: 40 });
   });
+  if (t % 1.1 < 0.75) drawText(s, again, x, y + 74, ink, { align: 'center', room: viewW - 24 });
 }

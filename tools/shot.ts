@@ -2,12 +2,16 @@
  * Runs the real game without a browser and photographs it.
  *   node tools/shot.ts out.png <scenario> [viewW] [viewH] [zoom]
  */
+import { bits } from './dress.ts';
 import { writePng } from './png.ts';
 import { colourize } from '../src/engine/frame.ts';
 import { Game, emptySave } from '../src/game/game.ts';
 import type { Save } from '../src/game/game.ts';
 import type { Level } from '../src/game/level/types.ts';
 import type { Controls } from '../src/game/sim.ts';
+
+/** The size of the picture when nobody asks for another. */
+export const SIZE = bits === 8 ? [256, 240] : bits === 16 ? [320, 224] : [384, 240];
 
 export const still: Controls = { x: 0, jump: false, pressed: false };
 export const press: Controls = { x: 0, jump: true, pressed: true };

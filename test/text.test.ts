@@ -101,11 +101,11 @@ test('all the words are in the list, where the editor can find them', () => {
   }
   assert.match(read('index.html'), /<title>\{\{.+\}\}<\/title>/);
   assert.ok(worded('<title>{{Around the game/Browser tab}}</title>').length > '<title></title>'.length);
-  assert.doesNotMatch(worded(read('index.html')), /\{\{/);
+  for (const page of ['', '8-bit/', '16-bit/', '32-bit/']) assert.doesNotMatch(worded(read(`${page}index.html`)), /\{\{/);
 });
 
 test('every text is used by the game', () => {
-  const code = ['index.html', 'src/main.ts', ...readdirSync(join(root, 'src/game'), { encoding: 'utf8' }).filter((f) => f.endsWith('.ts') && f !== 'text.ts').map((f) => `src/game/${f}`)].map(read).join('\n');
+  const code = ['index.html', '8-bit/index.html', '16-bit/index.html', '32-bit/index.html', 'src/main.ts', ...readdirSync(join(root, 'src/game'), { encoding: 'utf8' }).filter((f) => f.endsWith('.ts') && f !== 'text.ts').map((f) => `src/game/${f}`)].map(read).join('\n');
   for (const id of Object.keys(TEXT)) {
     // Either the whole name, or its beginning with the rest filled in.
     const parts = id.split('/');

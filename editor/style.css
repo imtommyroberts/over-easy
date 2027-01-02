@@ -27,6 +27,9 @@ button[aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1p
 .shop .layers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 20px; color: var(--soft); }
 .shop .layers button { padding: 5px 12px; }
 .shop .layers button[aria-pressed=true] { color: var(--ink); }
+.shop .layers a { padding: 5px 12px; border: 1px solid var(--rule); text-decoration: none; }
+.shop .layers a:hover, .shop .layers a[aria-current] { border-color: var(--ink); color: var(--ink); }
+.shop .layers a[aria-current] { box-shadow: inset 0 0 0 1px var(--ink); }
 .shop .layers span { margin-left: 10px; }
 .jumps { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .shop section { margin-top: 40px; scroll-margin-top: 24px; }

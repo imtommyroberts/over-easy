@@ -29,7 +29,23 @@ export const WOOD = [22, 23, 24, 25, 26] as const;
 export const LEAF = [27, 28, 29, 30] as const;
 export const STONE = [31, 32, 33, 34] as const;
 export const TRUNK = [35, 36, 37, 38] as const;
-export const SLOTS = 39;
+export const SLOTS = 51;
+
+/** The letter each slot is written with in a sprite. */
+export const LETTERS: Readonly<Record<string, number>> = {
+  '#': BLACK,
+  s: SKY, f: FAR, m: MID, d: DIM, g: GLOW,
+  u: WHITE_3, v: WHITE_2, w: WHITE_1, o: WHITE,
+  A: RUST, a: ORANGE, y: YOLK, h: YOLK_LIGHT,
+  R: WINE, r: RED, P: PINK,
+  B: NAVY, b: BLUE, c: ICE,
+  ...Object.fromEntries([...'12345'].map((ch, i) => [ch, WOOD[i]!])),
+  ...Object.fromEntries([...'6789'].map((ch, i) => [ch, LEAF[i]!])),
+  ...Object.fromEntries([...'eixz'].map((ch, i) => [ch, STONE[i]!])),
+  ...Object.fromEntries([...'HJKM'].map((ch, i) => [ch, TRUNK[i]!])),
+  // Only the 16-bit woods use these, for more steps in some of the ramps.
+  ...Object.fromEntries([...'DEFGljXLNSCW'].map((ch, i) => [ch, 39 + i])),
+};
 
 export type Palette = Uint32Array;
 

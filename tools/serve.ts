@@ -21,7 +21,7 @@ createServer(async (req, res) => {
     req.on('close', () => listeners.delete(res));
     return;
   }
-  if (['/editor', '/editor/levels', '/editor/text'].includes(url)) return void res.writeHead(302, { location: `${url}/` }).end();
+  if (['/editor', '/editor/levels', '/editor/text', '/editor/8-bit', '/editor/16-bit', '/8-bit', '/16-bit', '/32-bit'].includes(url)) return void res.writeHead(302, { location: `${url}/` }).end();
   const path = join(root, normalize(url.endsWith('/') ? `${url}index.html` : url));
   if (!path.startsWith(root)) return void res.writeHead(403).end();
   try {
@@ -36,7 +36,7 @@ createServer(async (req, res) => {
 }).listen(port, () => console.log(`Over Easy is at http://localhost:${port} and its editors at http://localhost:${port}/editor/`));
 
 let timer: NodeJS.Timeout | undefined;
-for (const dir of ['src', 'leaderboard', 'editor', 'index.html']) {
+for (const dir of ['src', 'leaderboard', 'editor', '8-bit', '16-bit', '32-bit', 'index.html']) {
   watch(join(root, dir), { recursive: dir !== 'index.html' }, () => {
     clearTimeout(timer);
     timer = setTimeout(() => listeners.forEach((l) => l.write('data: reload\n\n')), 80);

@@ -4,6 +4,7 @@ import { CLEAR, Surface } from '../engine/surface.ts';
 import { LEDGES, repaint } from '../game/art/art.ts';
 import type { LedgeId, SpriteId } from '../game/art/art.ts';
 import { layerOf, LAYERS } from '../game/art/layers.ts';
+import { broken, style } from '../game/art/style.ts';
 import { written } from './format.ts';
 import { inUse, showing, thingOf } from './motion.ts';
 import type { Still } from './motion.ts';
@@ -12,7 +13,13 @@ import { parts, title } from './store.ts';
 import type { Store } from './store.ts';
 
 /** Every colour, in ramps from dark to light. The number keys pick the first ten. */
-const COLOURS: readonly (readonly [slot: number, label: string, about: string])[] = [
+/** The colours of an old style, by the sets that can be used together. */
+const inSets = (): (readonly [number, string, string])[] => {
+  const all = new Map<number, string[]>([[slot.BLACK, []]]);
+  for (const [name, letters] of Object.entries(style.sets)) for (const ch of letters) all.set(slot.LETTERS[ch]!, [...(all.get(slot.LETTERS[ch]!) ?? []), name]);
+  return [...all].map(([c, names]) => [c, names[0] ?? 'Black', names.length ? `Goes with: ${names.join('; ')}` : 'Goes with everything'] as const);
+};
+const COLOURS: readonly (readonly [slot: number, label: string, about: string])[] = style.sets && Object.keys(style.sets).length ? inSets() : [
   [slot.BLACK, 'Outline', 'One pixel round everything that can be touched'],
   ...([[slot.WHITE_3, 'deep shade'], [slot.WHITE_2, 'shade'], [slot.WHITE_1, 'half shade'], [slot.WHITE, 'lit']] as const).map(([c, how]) => [c, 'White', how] as const),
   ...([[slot.RUST, 'deep shade'], [slot.ORANGE, 'shade'], [slot.YOLK, 'base'], [slot.YOLK_LIGHT, 'lit']] as const).map(([c, how]) => [c, 'Yolk', how] as const),
@@ -380,6 +387,12 @@ export class Easel {
     this.notice.replaceChildren();
     if (store.overtaken(id)) {
       this.notice.append('This sprite has changed on GitHub since you started. Pushing replaces it with yours. ', button('Use the one on GitHub', true, () => this.revert(), 'link'));
+    }
+    const wrong = broken(this.s);
+    if (wrong.length) {
+      this.notice.append(style.tile
+        ? `${wrong.length === 1 ? 'One 8x8 square mixes' : `${wrong.length} of the 8x8 squares mix`} colours from different sets, which the machine could not do. The first starts ${wrong[0]!.x} across and ${wrong[0]!.y} down. It will still work.`
+        : 'This mixes colours from different sets, which the machine could not do. It will still work.');
     }
     this.sizes();
     const all = this.kin.map((e) => store.surface(e));

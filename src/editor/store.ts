@@ -2,6 +2,7 @@
 import { sprite } from '../engine/sprite.ts';
 import type { Surface } from '../engine/surface.ts';
 import { SPRITES } from '../game/art/sprites.ts';
+import { style } from '../game/art/style.ts';
 import { readSprites, replaceSprite } from './format.ts';
 import type { Entry } from './format.ts';
 import * as github from './github.ts';
@@ -13,7 +14,10 @@ interface Draft {
   base: string;
 }
 
-const DRAFTS = 'over-easy-editor-drafts';
+/** Which list of sprites this page is for. */
+const WORK = github.spriteWork(style.bits);
+const FILE = WORK.files[0]!;
+const DRAFTS = `over-easy-editor-drafts${style.bits === 32 ? '' : `-${style.bits}`}`;
 
 export const parts = (id: string): { category: string; name: string; pose: string } => {
   const [category = '', name = '', pose = ''] = id.split('/');
@@ -23,7 +27,7 @@ export const title = (id: string): string => `${parts(id).name}, ${parts(id).pos
 
 export class Store extends github.Desk {
   /** Until GitHub answers, the sprites this page was built with. */
-  entries: Entry[] = Object.entries(SPRITES).map(([id, art]) => ({ id, art: art.replace(/^\n/, ''), note: '' }));
+  entries: Entry[] = Object.entries<string>(style.bits === 32 ? SPRITES : style.sprites).map(([id, art]) => ({ id, art: art.replace(/^\n/, ''), note: '' }));
   /** Sprites the open pull request changes. */
   waiting = new Set<string>();
   private drafts: Record<string, Draft> = {};
@@ -38,9 +42,9 @@ export class Store extends github.Desk {
   }
 
   async load(): Promise<void> {
-    const pull = await github.openPull(github.SPRITE_WORK);
-    const main = readSprites((await github.readFile(github.SPRITES_FILE, 'main')).text);
-    const now = pull ? readSprites((await github.readFile(github.SPRITES_FILE, pull.branch)).text) : main;
+    const pull = await github.openPull(WORK);
+    const main = readSprites((await github.readFile(FILE, 'main')).text);
+    const now = pull ? readSprites((await github.readFile(FILE, pull.branch)).text) : main;
     // Before this file exists on GitHub there is nothing to learn from it.
     if (!now.length) return;
     this.entries = now;
@@ -97,7 +101,7 @@ export class Store extends github.Desk {
     if (!this.me) throw new Error('Connect to GitHub first.');
     const sending = ids.map((id) => ({ id, art: this.art(id) }));
     const names = sending.length > 2 ? `${sending.length} sprites` : sending.map((s) => title(s.id)).join(' and ');
-    const { pull, texts } = await github.push(github.SPRITE_WORK, (t) => sending.reduce((all, s) => replaceSprite(all, s.id, s.art), t), `Redraw ${names}`, this.me);
+    const { pull, texts } = await github.push(WORK, (t) => sending.reduce((all, s) => replaceSprite(all, s.id, s.art), t), `Redraw ${names}`, this.me);
     // Drawing may have carried on in the meantime: keep that, measured from what was sent.
     for (const s of sending) {
       const d = this.drafts[s.id];
@@ -110,6 +114,6 @@ export class Store extends github.Desk {
   }
 
   async merge(): Promise<void> {
-    if (this.pull && (await this.land(github.SPRITE_WORK))) this.waiting.clear();
+    if (this.pull && (await this.land(WORK))) this.waiting.clear();
   }
 }

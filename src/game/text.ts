@@ -143,6 +143,14 @@ I'd stay in the nest for a bit now, if I were you.
   'The card at the end/Only one button/On a keyboard': `Space to go again`,
   'The card at the end/Only one button/With a gamepad': `A to pick`,
 
+  // ---- The first climb by itself
+
+  // On the 8-bit and 16-bit pages, which stop after the mayor has spoken.
+  'The first climb by itself/Title': `That was the first climb`,
+  'The first climb by itself/Again/On a keyboard': `Press space to do it again`,
+  'The first climb by itself/Again/On a phone': `Tap to do it again`,
+  'The first climb by itself/Again/With a gamepad': `Press A to do it again`,
+
   // ---- Adding your name
 
   'Adding your name/Title': `What's your name?`,
@@ -188,6 +196,9 @@ Doreen
 
   // On the browser tab, and on the card people see when somebody sends them the link.
   'Around the game/Browser tab': `Over Easy`,
+  'Around the game/Browser tab in 8-bit': `Over Easy in 8-bit`,
+  'Around the game/Browser tab in 16-bit': `Over Easy in 16-bit`,
+  'Around the game/Browser tab in 32-bit': `Over Easy, the first climb`,
   // Never seen, but read out to players who cannot see the screen.
   'Around the game/Read out/The game': `Over Easy, a climbing game. Use the arrow keys to run and space to jump.`,
   'Around the game/Read out/The name box': `Your name for the leaderboard`,

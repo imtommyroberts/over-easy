@@ -8,6 +8,7 @@ import { art, bend, stand } from './art/art.ts';
 import type { SpriteId } from './art/art.ts';
 import { drawStork, STORK_H, STORK_W, STORK_X, STORK_Y } from './art/birds.ts';
 import { RATES } from './art/layers.ts';
+import { style } from './art/style.ts';
 import { BEAT as DRAWING, flicker, idle } from './art/motion.ts';
 import { DANCE, marching, PLAYER_BOX, stuck } from './art/player.ts';
 import { Actor } from './actor.ts';
@@ -15,8 +16,8 @@ import type { Board, Part } from './board.ts';
 import { Cast, VOICES } from './cast.ts';
 import { BEAT, danceStep } from './dance.ts';
 import { Finale } from './finale.ts';
-import { drawAreaName, drawCornerButtons, drawNote, drawPause, drawPrompt, drawRail, drawStart, drawThumbs } from './hud.ts';
-import { buildLevel } from './level/index.ts';
+import { drawAreaName, drawCornerButtons, drawCurtain, drawNote, drawPause, drawPrompt, drawRail, drawStart, drawThumbs } from './hud.ts';
+import { buildLevel, firstClimb } from './level/index.ts';
 import { FIELD } from './level/types.ts';
 import type { Level, Section } from './level/types.ts';
 import { MARGIN } from './level/builder.ts';
@@ -102,7 +103,7 @@ const fingerprint = (level: Level): string => {
 const storable = (s: SimSnapshot): SimSnapshot =>
   Object.fromEntries(Object.entries(s).map(([k, v]) => [k, ArrayBuffer.isView(v) ? Array.from(v as Float64Array) : v])) as unknown as SimSnapshot;
 
-type Mode = 'title' | 'plunge' | 'wake' | 'talk' | 'play' | 'cheer' | 'ending';
+type Mode = 'title' | 'plunge' | 'wake' | 'talk' | 'play' | 'cheer' | 'ending' | 'done';
 
 /** Seconds from the end of the stork's speech until the bird is beside itself, and from then until it dances. */
 const CHEER_AT = 1;
@@ -185,7 +186,7 @@ export class Game {
   /** The card at the end, once it is up. */
   finale: Finale | null = null;
 
-  constructor(out: Outside, level = buildLevel()) {
+  constructor(out: Outside, level = style.short ? firstClimb() : buildLevel()) {
     this.out = out;
     this.level = level;
     this.levelId = fingerprint(level);
@@ -220,10 +221,13 @@ export class Game {
   }
 
   private get nestY(): number {
+    // With only the one climb, it starts and ends on the ground.
+    if (style.short) return this.level.sections[0]!.floor;
     return this.level.sections[2]!.top;
   }
   /** The middle of the nest. */
   private get nestX(): number {
+    if (style.short) return FIELD / 2;
     const p = this.level.plats.find((q) => q.goal === 2)!;
     return p.x + p.w / 2;
   }
@@ -232,6 +236,7 @@ export class Game {
     return this.mode === 'title' || this.mode === 'ending' || (this.mode === 'talk' && this.homecoming.step > 0);
   }
   private titleCamera(): number {
+    if (style.short) return this.framing(this.nestY);
     return this.nestY - Math.max(this.view.h * 0.68, 142);
   }
   /** The page of dialogue on screen, in full. */
@@ -263,7 +268,7 @@ export class Game {
 
   private toTitle(): void {
     this.enter('title');
-    this.pal = 2;
+    this.pal = style.short ? 0 : 2;
     this.ring = null;
     this.stork.on = false;
     this.homecoming = { step: 0, t: 0 };
@@ -276,7 +281,7 @@ export class Game {
     this.camX = { pos: this.wantX(), vel: 0 };
     this.flag = [this.save.section > 0 ? 1 : 0, this.save.section > 1 ? 1 : 0];
     this.snap();
-    this.out.tune(3);
+    this.out.tune(style.short ? 1 : 3);
   }
 
   /** Leave the nest. Pressing jump on the title really is what starts all this. */
@@ -317,8 +322,9 @@ export class Game {
     }
     if (p.ground >= 0) {
       p.ground = -1;
-      p.vx = -84;
-      p.vy = -250;
+      // From the ground it has to get over the owl as well.
+      p.vx = style.short ? -117 : -84;
+      p.vy = style.short ? -300 : -250;
       p.face = -1;
       p.peak = p.y;
       this.out.play('jump');
@@ -327,7 +333,7 @@ export class Game {
     act!.pose = p.vy < 0 ? 'The bird/Jumping/Up' : 'The bird/Diving/Diving';
     p.vy = Math.min(p.vy + 780 * DT, 1500);
     p.y += p.vy * DT;
-    const settle = smoothstep((this.modeT - WINDUP - 0.5) / 1.4);
+    const settle = style.short ? 0 : smoothstep((this.modeT - WINDUP - 0.5) / 1.4);
     p.x = settle <= 0 ? p.x + p.vx * DT : lerp(p.x, target.spawnX, settle * 0.05);
     p.peak = Math.min(p.peak, p.y);
     this.out.wind(clamp(p.vy / 1500, 0, 1));
@@ -429,6 +435,11 @@ export class Game {
   private after: { at: number; run: () => void } | null = null;
 
   private nextSection(): void {
+    if (style.short) {
+      this.talk = null;
+      this.out.tune(4);
+      return this.enter('done');
+    }
     this.sim.advance();
     this.out.tune(this.sim.section + 1);
     this.play();
@@ -443,6 +454,7 @@ export class Game {
       const a = (i / 26) * TAU;
       this.dust.add({ x: e.x, y: e.y - 8, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95 - 30, gravity: 130, drag: 1.4, life: 0.9 + Math.random() * 0.4, size: 3, colour: i % 2 ? YOLK : WHITE, front: true });
     }
+    if (style.short) return this.out.save({ ...emptySave(), met: true });
     if (section === 0) this.bloom(e.x, e.y - 8, 1);
     if (section === 2) return this.startEnding();
     // Bank it now: the player may leave before the bird has finished talking.
@@ -566,6 +578,10 @@ export class Game {
     else if (this.mode === 'title' && pad.pressed && this.modeT > 0.3) {
       this.begin(false);
       if (this.paused) return;
+    } else if (this.mode === 'done' && pad.pressed && this.modeT > 0.6) {
+      this.out.play('page');
+      this.save = this.out.load();
+      return this.toTitle();
     } else if (this.finale) {
       this.finale.update(DT, pad);
       if (!this.finale) return;
@@ -806,7 +822,7 @@ export class Game {
     if (this.mode === 'plunge') {
       const k = smoothstep((this.modeT - WINDUP - 0.15) / 0.9);
       const floor = this.level.sections[this.save.section]!.floor;
-      this.camY.pos = Math.min(lerp(this.titleCamera(), e.y - h * 0.4, k), floor - h * 0.6);
+      this.camY.pos = style.short ? this.titleCamera() : Math.min(lerp(this.titleCamera(), e.y - h * 0.4, k), floor - h * 0.6);
       this.camY.vel = 0;
       return;
     }
@@ -922,6 +938,8 @@ export class Game {
       const y = this.sim.py[p.id]!;
       if (p.kind === 'still' || y > seenBottom + 60 || y < seenTop - 90) return false;
       if (cloudy(p)) return true;
+      // A branch that sticks out from behind the title looks like part of a letter.
+      if (style.short && this.mode === 'title' && this.behindLogo(p.x - ix, y - iy, p.w)) return false;
       this.props.draw(world, p, this.t);
       return false;
     });
@@ -966,7 +984,7 @@ export class Game {
     // Sideways it goes with the climb: sliding in from the edge would cover ledges.
     const ny = middle * rate - h / 2;
     const [kx, ky] = [ix, Math.floor(ny)];
-    const seen = drawForeground(fore, this.level, (d) => ({ x: d.x - kx, y: Math.round(d.y * rate) - ky }), this.t, this.calm, { x: ex - cx, y: ey - cy - 8 });
+    const seen = style.planes > 0 && drawForeground(fore, this.level, (d) => ({ x: d.x - kx, y: Math.round(d.y * rate) - ky }), this.t, this.calm, { x: ex - cx, y: ey - cy - 8 });
     if (seen) layers.push({ s: fore, x: 0, y: 0 });
 
     L.hud.clear();
@@ -1040,19 +1058,30 @@ export class Game {
       if (this.prompt) drawPrompt(s, w, h, this.prompt, this.thumbs !== null);
     }
     this.finale?.draw(s, w, this.nestY - this.camY.pos - 52, this.device, this.t);
+    if (this.mode === 'done') drawCurtain(s, w, h, this.device, { seconds: this.save.time, falls: this.save.falls, jumps: this.save.parts[0]?.jumps ?? 0 }, this.t);
     if (this.thumbs && climbing) drawThumbs(s, w, h, this.thumbs);
     this.drawToast(s);
     if (this.paused) drawPause(s, w, h, this.device);
+  }
+
+  /** How far down the title goes. */
+  private logoY(): number {
+    const { w, h } = this.view;
+    const logo = art('Interface/Title/Logo');
+    // In a small square window the corner buttons would be on top of it.
+    return Math.max(w < logo.w + 110 ? 32 : 8, Math.round(h * 0.2 - logo.h / 2 + 10));
+  }
+  private behindLogo(x: number, y: number, w: number): boolean {
+    const logo = art('Interface/Title/Logo');
+    const [left, top] = [this.view.w / 2 - logo.w / 2, this.logoY()];
+    return x < left + logo.w + 4 && x + w > left - 4 && y < top + logo.h + 4 && y > top - 12;
   }
 
   private drawTitle(s: Surface): void {
     const { w, h } = this.view;
     const logo = art('Interface/Title/Logo');
     const bob = Math.round(Math.sin(this.t * 1.6) * 1.5);
-    // In a small square window the corner buttons would be on top of it.
-    const least = w < logo.w + 110 ? 32 : 8;
-    const y = Math.max(least, Math.round(h * 0.2 - logo.h / 2 + 10)) + bob;
-    s.blit(logo, w / 2 - logo.w / 2, y);
+    s.blit(logo, w / 2 - logo.w / 2, this.logoY() + bob);
     drawStart(s, w, h, this.pressing, this.underway ? this.save.section : null, this.save.best, this.t);
     this.drawToast(s);
   }

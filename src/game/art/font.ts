@@ -2,6 +2,7 @@ import type { Surface } from '../../engine/surface.ts';
 import { double } from '../../engine/sprite.ts';
 import { art } from './art.ts';
 import type { SpriteId } from './art.ts';
+import { style } from './style.ts';
 
 /**
  * A proportional pixel face: capitals seven high, lower case five, descenders two. Every letter is a
@@ -17,10 +18,11 @@ const MARKS: Record<string, SpriteId> = {
 };
 
 const TALL = 9;
-const SPACE = 2;
+const space = (): number => (style.capitals ? 7 : 2);
 
 /** The sprite for a character, or null for a space. Anything there is no sprite for is a question mark. */
-function glyph(ch: string): Surface | null {
+function glyph(given: string): Surface | null {
+  const ch = style.capitals ? given.toUpperCase() : given;
   if (ch === ' ') return null;
   if (/^[A-Z]$/.test(ch)) return art(`Lettering/Capitals/${ch}` as SpriteId);
   if (/^[a-z]$/.test(ch)) return art(`Lettering/Small letters/${ch}` as SpriteId);
@@ -35,7 +37,7 @@ export const LINE_HEIGHT = 11;
 
 export function textWidth(text: string, scale = 1): number {
   let w = 0;
-  for (const ch of text) w += (glyph(ch)?.w ?? SPACE) + 1;
+  for (const ch of text) w += (glyph(ch)?.w ?? space()) + 1;
   return Math.max(0, w - 1) * scale;
 }
 
@@ -81,7 +83,7 @@ export function drawText(dst: Surface, text: string, x: number, y: number, c: nu
       const g = glyph(ch);
       // Letters that have been made taller grow upwards.
       if (g) dst.blit(scale > 1 ? big(g) : g, cx, y + dy + (TALL - g.h) * scale, { solid: colour });
-      cx += ((g?.w ?? SPACE) + 1) * scale;
+      cx += ((g?.w ?? space()) + 1) * scale;
     }
   };
   if (edge !== undefined) {

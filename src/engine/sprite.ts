@@ -1,21 +1,8 @@
-import * as slot from './palette.ts';
+import { LETTERS } from './palette.ts';
 import { CLEAR, Surface } from './surface.ts';
 
 /** The letters sprites are written in. */
-export const INK: Record<string, number> = {
-  '.': CLEAR,
-  ' ': CLEAR,
-  '#': slot.BLACK,
-  s: slot.SKY, f: slot.FAR, m: slot.MID, d: slot.DIM, g: slot.GLOW,
-  u: slot.WHITE_3, v: slot.WHITE_2, w: slot.WHITE_1, o: slot.WHITE,
-  A: slot.RUST, a: slot.ORANGE, y: slot.YOLK, h: slot.YOLK_LIGHT,
-  R: slot.WINE, r: slot.RED, P: slot.PINK,
-  B: slot.NAVY, b: slot.BLUE, c: slot.ICE,
-  ...Object.fromEntries([...'12345'].map((ch, i) => [ch, slot.WOOD[i]!])),
-  ...Object.fromEntries([...'6789'].map((ch, i) => [ch, slot.LEAF[i]!])),
-  ...Object.fromEntries([...'eixz'].map((ch, i) => [ch, slot.STONE[i]!])),
-  ...Object.fromEntries([...'HJKM'].map((ch, i) => [ch, slot.TRUNK[i]!])),
-};
+export const INK: Record<string, number> = { '.': CLEAR, ' ': CLEAR, ...LETTERS };
 
 /** Turn rows of text into a surface. */
 export function sprite(art: string): Surface {
