@@ -16,7 +16,7 @@ export type ClimbKey = keyof typeof LAYOUT;
 export const CLIMBS: readonly { key: ClimbKey; name: string; height: number; spawnX: number; walled: boolean; deck: Deck | null }[] = [
   { key: 'woods', name: 'The woods', height: 2140, spawnX: 70, walled: true, deck: null },
   { key: 'town', name: 'The town', height: 2400, spawnX: 92, walled: true, deck: { x: 72, w: 190 } },
-  { key: 'sky', name: 'The sky', height: 2310, spawnX: 92, walled: false, deck: { x: 44, w: 232 } },
+  { key: 'sky', name: 'The sky', height: 2310, spawnX: 92, walled: false, deck: { x: 30, w: 260 } },
 ];
 
 export const readLayout = (layout: Record<ClimbKey, string>): Line[][] => CLIMBS.map((c, i) => readClimb(layout[c.key], i));
